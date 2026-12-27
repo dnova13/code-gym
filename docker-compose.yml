@@ -1,0 +1,31 @@
+services:
+  app:
+    build: { context: ., target: app }
+    restart: unless-stopped
+    ports: ["127.0.0.1:${APP_PORT:-4300}:4300"]
+    environment:
+      RUNNER_URL: http://runner:4301
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?.env에 RUNNER_TOKEN을 적어 주세요}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-admin}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    volumes: ["data:/app/data"]
+    networks: [default, inside]
+    depends_on: [runner]
+
+  # Docker 제어 권한이 있으므로 밖으로 포트를 열지 않는다
+  runner:
+    build: { context: ., target: runner }
+    restart: unless-stopped
+    environment:
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?.env에 RUNNER_TOKEN을 적어 주세요}
+      RUNNER_CONCURRENCY: ${RUNNER_CONCURRENCY:-2}
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    networks: [inside]
+
+networks:
+  inside:
+    internal: true
+
+volumes:
+  data:
