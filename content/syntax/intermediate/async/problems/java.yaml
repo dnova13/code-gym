@@ -1,0 +1,116 @@
+- id: 1
+  type: blank
+  title: 동시에 시작하고 기다리기
+  prompt: 두 작업을 동시에 시작하고 결과를 더하세요.
+  code: |
+    import java.util.concurrent.CompletableFuture;
+
+    public class Main {
+        static int load(int id) {
+            return id * 10;
+        }
+
+        public static void main(String[] args) {
+            var a = CompletableFuture.⟦supplyAsync⟧(() -> load(1));
+            var b = CompletableFuture.supplyAsync(() -> load(2));
+            System.out.println(a.⟦join⟧() + b.join());
+        }
+    }
+  expected: "30"
+  hints:
+    - "`runAsync`는 결과가 없습니다. 값을 '공급(supply)'하는 쪽을 씁니다."
+    - "끝날 때까지 기다렸다가 합류한다는 뜻의 이름입니다."
+  explain: "`get()`도 되지만 확인된 예외를 처리해야 해서 `join()`이 간단합니다."
+- id: 2
+  type: write
+  title: 여러 개를 동시에
+  prompt: 모든 id를 **동시에** 불러와 순서대로 담은 리스트를 반환하는 `loadAll`을 완성하세요.
+  code: |
+    import java.util.*;
+    import java.util.concurrent.*;
+
+    public class Main {
+        static int load(int id) {
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return id * 10;
+        }
+
+        static List<Integer> loadAll(List<Integer> ids) {
+            // <solve> return ids.stream().map(Main::load).toList();
+            try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+                var futures = ids.stream()
+                    .map(id -> CompletableFuture.supplyAsync(() -> load(id), pool))
+                    .toList();
+                return futures.stream().map(CompletableFuture::join).toList();
+            }
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            long start = System.nanoTime();
+            System.out.println(loadAll(List.of(1, 2, 3, 4, 5)));
+            long ms = (System.nanoTime() - start) / 1_000_000;
+            System.out.println(ms < 700 ? "동시에 실행" : "하나씩 실행");
+        }
+    }
+  expected: |
+    [10, 20, 30, 40, 50]
+    동시에 실행
+  hints:
+    - "기본 실행기는 CPU 수만큼만 동시에 돕니다. `Executors`로 만든 실행기를 함께 넘기세요."
+    - "먼저 `toList()`로 모두 시작한 다음, 새 스트림에서 `join`합니다."
+  explain: 스트림은 하나씩 흘러가므로, 한 스트림에서 시작과 `join`을 이어 쓰면 차례로 실행됩니다. 중간에 `toList()`가 꼭 필요합니다.
+- id: 3
+  type: fix
+  title: 숫자가 모자란다
+  prompt: 두 스레드가 `count`를 함께 바꿔서 결과가 `200000`보다 작게 나옵니다. 고치세요.
+  buggy: |
+    public class Main {
+        static int count = 0;
+
+        static void work() {
+            for (int i = 0; i < 100_000; i++) count++;
+        }
+
+        public static void main(String[] args) throws InterruptedException {
+            Thread a = new Thread(Main::work);
+            Thread b = new Thread(Main::work);
+            a.start();
+            b.start();
+            a.join();
+            b.join();
+            System.out.println(count);
+        }
+    }
+  code: |
+    import java.util.concurrent.atomic.AtomicInteger;
+
+    public class Main {
+        static final AtomicInteger count = new AtomicInteger();
+
+        static void work() {
+            for (int i = 0; i < 100_000; i++) count.incrementAndGet();
+        }
+
+        public static void main(String[] args) throws InterruptedException {
+            Thread a = new Thread(Main::work);
+            Thread b = new Thread(Main::work);
+            a.start();
+            b.start();
+            a.join();
+            b.join();
+            System.out.println(count.get());
+        }
+    }
+  expected: "200000"
+  requires:
+    - { pattern: 'Atomic|synchronized|Lock|LongAdder', message: "`AtomicInteger`나 `synchronized`로 함께 바꾸는 값을 보호하세요." }
+    - { pattern: 'new Thread|Executor|CompletableFuture', message: "스레드는 그대로 쓰세요." }
+  hints:
+    - "`count++`은 읽기, 더하기, 쓰기의 세 단계입니다."
+    - "`AtomicInteger`의 `incrementAndGet()`을 쓰거나 `synchronized`로 감쌉니다."
+  explain: "`volatile`만 붙이는 것으로는 부족합니다. 값은 바로 보이지만 세 단계가 겹치는 문제는 그대로입니다."

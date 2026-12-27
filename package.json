@@ -1,0 +1,29 @@
+{
+  "name": "code-gym",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "images": "./scripts/build-images.sh",
+    "dev": "concurrently -k -n runner,server,web \"npm run dev -w apps/runner\" \"npm run dev -w apps/server\" \"npm run dev -w apps/web\"",
+    "build": "npm run build -w apps/web",
+    "start": "concurrently -k -n runner,server \"npm start -w apps/runner\" \"npm start -w apps/server\"",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm test -w apps/server",
+    "verify": "tsx scripts/verify.ts"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/tar-stream": "^3.1.5",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "tsx": "^4.23.16",
+    "typescript": "5.9",
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,126 @@
+# 전체 주제 목록. 폴더에 guide.md가 생기면 화면에서 열리고, 없으면 "준비 중"으로 보인다.
+# core: 속성 모드에 나오는 핵심 주제, langs: 일부 언어에만 있는 주제
+syntax:
+  basic:
+    - { id: variables, title: 변수·상수, core: true }
+    - { id: basic-types, title: 기본 타입 }
+    - { id: type-conversion, title: 타입 변환, core: true }
+    - { id: strings, title: 문자열, core: true }
+    - { id: operators, title: 연산자 }
+    - { id: conditionals, title: 조건문, core: true }
+    - { id: loops, title: 반복문, core: true }
+    - { id: functions, title: 함수 선언, core: true }
+    - { id: list-map, title: 리스트·맵, core: true }
+    - { id: class-basics, title: 클래스 기본, core: true }
+    - { id: input-output, title: 입출력 }
+    - { id: lambda, title: 익명 함수, core: true }
+    - { id: null-handling, title: null 처리, core: true }
+    - { id: error-handling, title: 에러 처리, core: true }
+    - { id: inheritance, title: 상속·인터페이스 }
+    - { id: access-control, title: 접근 제한 }
+    - { id: map-filter, title: map/filter }
+    - { id: pointers, title: 포인터·참조, core: true, langs: [c, cpp] }
+    - { id: array-memory, title: 배열과 문자열의 메모리 구조, langs: [c, cpp] }
+  intermediate:
+    - { id: async, title: 비동기·동시성 }
+    - { id: generics, title: 제네릭 }
+    - { id: closures, title: 클로저 활용 }
+    - { id: data-class, title: 데이터 클래스·구조 분해 }
+    - { id: enum-pattern, title: enum·패턴 매칭 }
+    - { id: extensions, title: 확장·데코레이터 }
+    - { id: lazy, title: 지연 처리 }
+    - { id: dynamic-memory, title: 동적 메모리, langs: [c, cpp] }
+  advanced:
+    - { id: kotlin-inline, title: inline과 reified, langs: [kotlin] }
+    - { id: kotlin-delegation, title: 위임(by), langs: [kotlin] }
+    - { id: kotlin-dsl, title: DSL 만들기, langs: [kotlin] }
+    - { id: kotlin-flow, title: Flow, langs: [kotlin] }
+    - { id: kotlin-cancellation, title: 코루틴 취소와 예외 처리, langs: [kotlin] }
+    - { id: java-reflection, title: 리플렉션, langs: [java] }
+    - { id: java-annotations, title: 어노테이션 만들기, langs: [java] }
+    - { id: java-concurrency, title: 동시성 도구, langs: [java] }
+    - { id: java-gc, title: JVM 메모리·GC, langs: [java] }
+    - { id: go-context, title: context, langs: [go] }
+    - { id: go-select, title: select, langs: [go] }
+    - { id: go-sync, title: sync, langs: [go] }
+    - { id: go-reflection, title: 리플렉션, langs: [go] }
+    - { id: go-allocation, title: 메모리 할당, langs: [go] }
+    - { id: python-metaclass, title: 메타클래스, langs: [python] }
+    - { id: python-descriptor, title: 디스크립터, langs: [python] }
+    - { id: python-context-manager, title: 컨텍스트 매니저, langs: [python] }
+    - { id: python-gil, title: GIL, langs: [python] }
+    - { id: ts-conditional, title: 조건부 타입, langs: [typescript] }
+    - { id: ts-mapped, title: mapped type, langs: [typescript] }
+    - { id: ts-infer, title: infer, langs: [typescript] }
+    - { id: ts-template-literal, title: 템플릿 리터럴 타입, langs: [typescript] }
+    - { id: js-prototype, title: 프로토타입, langs: [javascript] }
+    - { id: js-event-loop, title: 이벤트 루프, langs: [javascript] }
+    - { id: js-proxy, title: Proxy, langs: [javascript] }
+    - { id: js-weakmap, title: WeakMap, langs: [javascript] }
+    - { id: c-function-pointer, title: 함수 포인터 활용, langs: [c] }
+    - { id: c-macro, title: 매크로·전처리기, langs: [c] }
+    - { id: c-memory-layout, title: 메모리 배치·비트 연산, langs: [c] }
+    - { id: c-undefined-behavior, title: 정의되지 않은 동작, langs: [c] }
+    - { id: cpp-raii, title: RAII·스마트 포인터, langs: [cpp] }
+    - { id: cpp-move, title: 이동 의미론, langs: [cpp] }
+    - { id: cpp-templates, title: 템플릿 심화·concepts, langs: [cpp] }
+    - { id: cpp-operator, title: 연산자 오버로딩, langs: [cpp] }
+algorithm:
+  basic:
+    - { id: complexity, title: 시간 복잡도 }
+    - { id: traversal, title: 배열·문자열 순회 }
+    - { id: hash, title: 해시, core: true }
+    - { id: stack-queue, title: 스택·큐, core: true }
+    - { id: recursion, title: 재귀 }
+    - { id: basic-sort, title: 기본 정렬 }
+    - { id: binary-search, title: 이분 탐색, core: true }
+  intermediate:
+    - { id: two-pointers, title: 투 포인터·슬라이딩 윈도우, core: true }
+    - { id: prefix-sum, title: 누적 합 }
+    - { id: linked-list, title: 연결 리스트 }
+    - { id: tree-traversal, title: 트리 순회 }
+    - { id: heap, title: 힙·우선순위 큐 }
+    - { id: bfs-dfs, title: BFS·DFS, core: true }
+    - { id: backtracking, title: 백트래킹 }
+    - { id: greedy, title: 그리디 }
+    - { id: divide-conquer, title: 분할 정복 }
+    - { id: bitmask, title: 비트마스킹 }
+  advanced:
+    - { id: dp, title: 동적 계획법(DP), core: true }
+    - { id: dijkstra, title: 다익스트라 }
+    - { id: bellman-floyd, title: 벨만-포드·플로이드-워셜 }
+    - { id: union-find, title: 유니온 파인드 }
+    - { id: mst, title: 최소 신장 트리 }
+    - { id: topological-sort, title: 위상 정렬 }
+    - { id: trie, title: 트라이 }
+    - { id: segment-tree, title: 세그먼트 트리 }
+ai-data:
+  basic:
+    - { id: numpy-shape, title: 배열과 shape }
+    - { id: numpy-broadcasting, title: 인덱싱·브로드캐스팅 }
+    - { id: dataframe, title: DataFrame 기본 }
+    - { id: selection, title: 선택·필터링, core: true }
+    - { id: missing-values, title: 결측치·타입 변환 }
+    - { id: groupby, title: groupby 집계, core: true }
+    - { id: merge-pivot, title: merge·피벗, core: true }
+    - { id: plotting, title: Matplotlib 그래프 }
+  intermediate:
+    - { id: train-test-split, title: 학습/테스트 데이터 나누기 }
+    - { id: preprocessing, title: 전처리 }
+    - { id: regression-classification, title: 회귀·분류 }
+    - { id: metrics, title: 평가 지표 }
+    - { id: overfitting, title: 과적합·교차 검증 }
+    - { id: tensors, title: 텐서, core: true }
+    - { id: autograd, title: 자동 미분 }
+    - { id: nn-module, title: nn.Module }
+    - { id: dataloader, title: Dataset·DataLoader }
+    - { id: training-loop, title: 학습 루프, core: true }
+  advanced:
+    - { id: cnn, title: CNN }
+    - { id: rnn-lstm, title: RNN·LSTM }
+    - { id: embedding, title: 임베딩 }
+    - { id: attention, title: 어텐션 }
+    - { id: transformer, title: 트랜스포머 블록 }
+    - { id: transfer-learning, title: 전이 학습 }
+    - { id: training-stability, title: 학습 안정화 }
+    - { id: save-inference, title: 모델 저장·추론 }

@@ -1,0 +1,84 @@
+- id: 1
+  type: blank
+  title: 함수 리터럴 기본 모양
+  prompt: 두 수를 더하는 익명 함수를 완성하세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	add := ⟦func⟧(a, b int) ⟦int⟧ { ⟦return⟧ a + b }
+    	fmt.Println(add(2, 3))
+    }
+  expected: "5"
+  hints:
+    - "일반 함수에서 이름만 뺀 모양입니다."
+    - "반환 타입과 `return`을 생략할 수 없습니다."
+  explain: Go에는 짧은 화살표 문법이 없습니다. 항상 `func`로 시작합니다.
+- id: 2
+  type: write
+  title: 숫자를 기억하는 함수
+  prompt: 부를 때마다 1씩 커지는 값을 반환하는 함수를 만들어 주는 `makeCounter`를 완성하세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    func makeCounter() func() int {
+    	// <solve> return nil
+    	count := 0
+    	return func() int {
+    		count++
+    		return count
+    	}
+    	// <end>
+    }
+
+    func main() {
+    	a := makeCounter()
+    	b := makeCounter()
+    	fmt.Println(a(), a(), a())
+    	fmt.Println(b())
+    }
+  expected: |
+    1 2 3
+    1
+  hints:
+    - "안쪽 함수가 바깥의 `count`를 기억합니다."
+    - "`count := 0`은 안쪽 함수 **바깥**에 둡니다."
+  explain: "`makeCounter`를 부를 때마다 `count`가 새로 생기므로 `a`와 `b`는 따로 셉니다."
+- id: 3
+  type: fix
+  title: defer가 컴파일되지 않는다
+  prompt: "`작업`, `정리` 순서로 나와야 하는데 컴파일이 안 됩니다. 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	defer func() {
+    		fmt.Println("정리")
+    	}
+    	fmt.Println("작업")
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	defer func() {
+    		fmt.Println("정리")
+    	}()
+    	fmt.Println("작업")
+    }
+  expected: |
+    작업
+    정리
+  requires:
+    - { pattern: '\bdefer\b', message: "`defer`는 남겨 두세요." }
+  hints:
+    - "`defer` 뒤에는 함수가 아니라 함수 **호출**이 와야 합니다."
+  explain: "`func() { ... }`는 함수를 만들기만 하고, 뒤에 `()`를 붙여야 실행합니다. `go func() { ... }()`도 같습니다."

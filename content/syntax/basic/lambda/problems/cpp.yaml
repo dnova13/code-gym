@@ -1,0 +1,81 @@
+- id: 1
+  type: blank
+  title: 람다 기본 모양
+  prompt: 두 수를 더하는 람다와, **큰 수부터** 정렬하는 기준을 완성하세요.
+  code: |
+    #include <algorithm>
+    #include <iostream>
+    #include <vector>
+
+    int main() {
+        auto add = ⟦[]⟧(int a, int b) { return a + b; };
+        std::cout << add(2, 3) << "\n";
+
+        std::vector<int> v{3, 9, 1};
+        std::sort(v.begin(), v.end(), [](int a, int b) { return ⟦a > b⟧; });
+        for (int n : v) std::cout << n << " ";
+    }
+  expected: |
+    5
+    9 3 1
+  hints:
+    - "C++ 람다는 대괄호로 시작합니다."
+    - "정렬 기준은 '`a`가 앞에 와야 하면 `true`'입니다."
+  explain: "`a >= b`는 쓰면 안 됩니다. 같은 값에서 `true`를 반환하면 `std::sort`의 규칙을 어깁니다."
+- id: 2
+  type: fix
+  title: 바뀐 값을 못 본다
+  prompt: "`30`이 나와야 하는데 `20`이 나옵니다. 람다가 `rate`를 잡는 방법을 고치세요."
+  buggy: |
+    #include <iostream>
+
+    int main() {
+        int rate = 2;
+        auto price = [rate](int x) { return x * rate; };
+        rate = 3;
+        std::cout << price(10) << "\n";
+    }
+  code: |
+    #include <iostream>
+
+    int main() {
+        int rate = 2;
+        auto price = [&rate](int x) { return x * rate; };
+        rate = 3;
+        std::cout << price(10) << "\n";
+    }
+  expected: "30"
+  requires:
+    - { pattern: '\[\s*&', message: "`[]` 안을 고쳐서 해결하세요." }
+  hints:
+    - "`[rate]`는 람다를 만드는 순간의 값을 복사합니다."
+    - "`&`를 붙이면 원래 변수를 봅니다."
+  explain: 참조로 잡은 변수가 사라진 뒤에 람다를 부르면 위험합니다. 함수 밖으로 내보낼 람다는 복사로 잡으세요.
+- id: 3
+  type: write
+  title: 숫자를 기억하는 람다
+  prompt: 부를 때마다 1씩 커지는 값을 반환하는 람다를 만들어 주는 `make_counter`를 완성하세요.
+  code: |
+    #include <iostream>
+
+    auto make_counter() {
+        // <solve> return []() { return 0; };
+        return [count = 0]() mutable { return ++count; };
+        // <end>
+    }
+
+    int main() {
+        auto a = make_counter();
+        auto b = make_counter();
+        a();
+        a();
+        std::cout << a() << "\n";
+        std::cout << b() << "\n";
+    }
+  expected: |
+    3
+    1
+  hints:
+    - "`[count = 0]`처럼 람다 안에 변수를 만들 수 있습니다."
+    - "복사로 잡은 값을 바꾸려면 `mutable`이 필요합니다."
+  explain: "지역 변수를 `[&count]`로 잡으면 함수가 끝날 때 사라져서 안 됩니다."

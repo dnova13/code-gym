@@ -1,0 +1,119 @@
+- id: 1
+  type: blank
+  title: 만들고 넘기기
+  prompt: "`unique_ptr`을 만들고 소유권을 함수에 넘기세요."
+  code: |
+    #include <iostream>
+    #include <memory>
+    #include <utility>
+
+    void consume(std::unique_ptr<int> p) {
+        std::cout << *p << "\n";
+    }
+
+    int main() {
+        auto p = std::⟦make_unique⟧<int>(42);
+        consume(std::⟦move⟧(p));
+        std::cout << (p == ⟦nullptr⟧ ? "비었음" : "있음") << "\n";
+    }
+  expected: |
+    42
+    비었음
+  hints:
+    - "`new` 대신 쓰는 함수입니다. `make_`로 시작합니다."
+    - "`unique_ptr`은 복사할 수 없고 옮길 수만 있습니다."
+  explain: "`std::move`는 실제로 옮기는 것이 아니라 '옮겨도 된다'는 표시입니다. 옮기는 일은 받는 쪽 생성자가 합니다."
+- id: 2
+  type: fix
+  title: 서로 물고 있는 포인터
+  prompt: 두 `Node`가 서로를 가리켜서 `소멸`이 한 번도 출력되지 않고 메모리가 샙니다. 고치세요.
+  buggy: |
+    #include <iostream>
+    #include <memory>
+
+    struct Node {
+        std::shared_ptr<Node> next;
+        std::shared_ptr<Node> prev;
+        ~Node() { std::cout << "소멸\n"; }
+    };
+
+    int main() {
+        auto a = std::make_shared<Node>();
+        auto b = std::make_shared<Node>();
+        a->next = b;
+        b->prev = a;
+        std::cout << "끝\n";
+    }
+  code: |
+    #include <iostream>
+    #include <memory>
+
+    struct Node {
+        std::shared_ptr<Node> next;
+        std::weak_ptr<Node> prev;
+        ~Node() { std::cout << "소멸\n"; }
+    };
+
+    int main() {
+        auto a = std::make_shared<Node>();
+        auto b = std::make_shared<Node>();
+        a->next = b;
+        b->prev = a;
+        std::cout << "끝\n";
+    }
+  expected: |
+    끝
+    소멸
+    소멸
+  requires:
+    - { pattern: 'a->next\s*=\s*b', message: "`a->next = b;`는 그대로 두세요." }
+    - { pattern: 'b->prev\s*=\s*a', message: "`b->prev = a;`는 그대로 두세요." }
+  hints:
+    - "주인이 아닌 포인터를 쓰면 주인 수가 늘지 않습니다."
+    - "`prev`를 `std::weak_ptr`로 바꿉니다."
+  explain: "`weak_ptr`을 쓸 때는 `lock()`으로 `shared_ptr`을 얻어 아직 살아 있는지 확인합니다."
+- id: 3
+  type: write
+  title: RAII 클래스 만들기
+  prompt: |
+    만들 때 `이름 시작`, 사라질 때 `이름 끝`을 출력하는 `Scope`를 완성하세요. **복사는 막아야** 합니다.
+  code: |
+    #include <iostream>
+    #include <stdexcept>
+    #include <string>
+    #include <type_traits>
+    #include <utility>
+
+    // <solve> struct Scope { explicit Scope(std::string) {} };
+    class Scope {
+    public:
+        explicit Scope(std::string name) : name_(std::move(name)) { std::cout << name_ << " 시작\n"; }
+        ~Scope() { std::cout << name_ << " 끝\n"; }
+        Scope(const Scope&) = delete;
+        Scope& operator=(const Scope&) = delete;
+
+    private:
+        std::string name_;
+    };
+    // <end>
+
+    int main() {
+        static_assert(!std::is_copy_constructible_v<Scope>, "복사를 막아야 합니다");
+        try {
+            Scope outer("바깥");
+            Scope inner("안쪽");
+            throw std::runtime_error("문제");
+        } catch (const std::exception& e) {
+            std::cout << "잡음: " << e.what() << "\n";
+        }
+    }
+  expected: |
+    바깥 시작
+    안쪽 시작
+    안쪽 끝
+    바깥 끝
+    잡음: 문제
+  hints:
+    - "생성자에서 시작을, 소멸자 `~Scope()`에서 끝을 출력합니다."
+    - "`Scope(const Scope&) = delete;`로 복사를 막습니다."
+  explain: 예외가 나도 `catch`로 가기 전에 소멸자가 먼저 불립니다. 이것이 RAII의 핵심입니다.

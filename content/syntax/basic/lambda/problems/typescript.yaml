@@ -1,0 +1,56 @@
+- id: 1
+  type: blank
+  title: 화살표 함수 기본 모양
+  prompt: 타입이 붙은 화살표 함수를 완성하세요.
+  code: |
+    const add = (a: number, b: number): ⟦number⟧ ⟦=>⟧ a + b;
+    console.log(add(2, 3));
+
+    const isEven: (n: number) => ⟦boolean⟧ = (n) => n % 2 === 0;
+    console.log(isEven(4));
+  expected: |
+    5
+    true
+  hints:
+    - "반환 타입은 괄호 뒤에 `: 타입`으로 적습니다."
+    - "참이나 거짓을 나타내는 타입입니다."
+  explain: 함수 **타입**에서는 화살표 뒤가 반환 타입이고, 함수 **값**에서는 화살표 뒤가 본문입니다.
+- id: 2
+  type: write
+  title: 함수를 받는 함수
+  prompt: 함수 `f`를 받아 `x`에 두 번 적용하는 `applyTwice`를 **타입까지** 적어 완성하세요.
+  code: |
+    // <solve>
+    const applyTwice = (x: number, f: (n: number) => number): number => f(f(x));
+    // <end>
+
+    console.log(applyTwice(3, (n) => n + 10));
+    console.log(applyTwice(3, (n) => n * n));
+  expected: |
+    23
+    81
+  forbids:
+    - { pattern: '\bany\b', message: "`any` 대신 함수 타입을 적으세요." }
+  hints:
+    - "숫자를 받아 숫자를 반환하는 함수 타입은 `(n: number) => number`입니다."
+  explain: "함수 타입의 인자 이름(`n`)은 설명일 뿐이라 실제 이름과 달라도 됩니다."
+- id: 3
+  type: fix
+  title: 객체가 반환되지 않는다
+  prompt: "`[ { id: 1 }, { id: 2 } ]`가 나오도록 고치세요."
+  buggy: |
+    interface Item { id: number }
+
+    const items: Item[] = [1, 2].map((n) => { id: n });
+    console.log(items);
+  code: |
+    interface Item { id: number }
+
+    const items: Item[] = [1, 2].map((n) => ({ id: n }));
+    console.log(items);
+  expected: "[ { id: 1 }, { id: 2 } ]"
+  requires:
+    - { pattern: '\.map\(', message: "`map`은 그대로 쓰세요." }
+  hints:
+    - "화살표 바로 뒤의 `{`는 객체가 아니라 함수 본문으로 읽힙니다."
+  explain: "`({ id: n })`처럼 괄호로 감싸거나 `{ return { id: n }; }`로 씁니다."

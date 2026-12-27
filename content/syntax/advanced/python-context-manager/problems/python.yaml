@@ -1,0 +1,105 @@
+- id: 1
+  type: blank
+  title: 클래스로 만들기
+  prompt: "`with`와 함께 쓸 수 있도록 두 메서드의 이름을 채우세요."
+  code: |
+    class Timer:
+        def ⟦__enter__⟧(self):
+            print("시작")
+            return ⟦self⟧
+
+        def ⟦__exit__⟧(self, exc_type, exc, tb):
+            print("끝")
+
+        def lap(self):
+            print("중간")
+
+    with Timer() as t:
+        t.lap()
+  expected: |
+    시작
+    중간
+    끝
+  hints:
+    - "밑줄 두 개로 감싼 이름입니다. 들어가기와 나가기입니다."
+    - "`as t`로 받을 값을 반환해야 합니다."
+  explain: "`__enter__`의 반환값이 `as` 뒤 변수에 들어갑니다. 꼭 `self`일 필요는 없습니다."
+- id: 2
+  type: fix
+  title: 에러가 나면 정리하지 않는다
+  prompt: 본문에서 에러가 나도 `정리`가 출력되도록 `resource`를 고치세요.
+  buggy: |
+    from contextlib import contextmanager
+
+    @contextmanager
+    def resource():
+        print("준비")
+        yield
+        print("정리")
+
+    try:
+        with resource():
+            raise RuntimeError("문제")
+    except RuntimeError as e:
+        print("잡음:", e)
+  code: |
+    from contextlib import contextmanager
+
+    @contextmanager
+    def resource():
+        print("준비")
+        try:
+            yield
+        finally:
+            print("정리")
+
+    try:
+        with resource():
+            raise RuntimeError("문제")
+    except RuntimeError as e:
+        print("잡음:", e)
+  expected: |
+    준비
+    정리
+    잡음: 문제
+  hints:
+    - "본문의 에러는 `yield`가 있는 자리에서 터집니다."
+    - "에러가 나도 실행되는 `finally`를 씁니다."
+  explain: "`except`로 잡고 다시 던지지 않으면 에러가 사라집니다. 정리만 할 때는 `finally`가 맞습니다."
+- id: 3
+  type: write
+  title: 잠깐만 바꾸고 되돌리기
+  prompt: |
+    딕셔너리의 값을 **잠깐 바꿨다가 원래대로 되돌리는** `temporary`를 완성하세요. 에러가 나도 되돌려야 합니다.
+  code: |
+    from contextlib import contextmanager
+
+    @contextmanager
+    def temporary(settings, key, value):
+        # <solve> yield
+        old = settings[key]
+        settings[key] = value
+        try:
+            yield settings
+        finally:
+            settings[key] = old
+        # <end>
+
+    settings = {"debug": False}
+    with temporary(settings, "debug", True):
+        print(settings["debug"])
+    print(settings["debug"])
+
+    try:
+        with temporary(settings, "debug", True):
+            raise ValueError
+    except ValueError:
+        print(settings["debug"])
+  expected: |
+    True
+    False
+    False
+  hints:
+    - "바꾸기 전에 원래 값을 변수에 담아 둡니다."
+    - "`yield`를 `try/finally`로 감싸고 `finally`에서 되돌립니다."
+  explain: 테스트에서 설정이나 환경 변수를 잠깐 바꿀 때 자주 쓰는 모양입니다.

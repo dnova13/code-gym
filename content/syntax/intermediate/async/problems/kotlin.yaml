@@ -1,0 +1,90 @@
+- id: 1
+  type: blank
+  title: 동시에 시작하고 기다리기
+  prompt: 두 작업을 동시에 시작하고 결과를 더하세요.
+  code: |
+    import kotlinx.coroutines.*
+
+    ⟦suspend⟧ fun load(id: Int): Int {
+        delay(50)
+        return id * 10
+    }
+
+    fun main() = runBlocking {
+        val a = ⟦async⟧ { load(1) }
+        val b = async { load(2) }
+        println(a.⟦await⟧() + b.await())
+    }
+  expected: "30"
+  hints:
+    - "첫 빈칸은 '멈췄다가 이어서 할 수 있는 함수'라는 표시입니다."
+    - "`launch`는 결과를 돌려주지 않습니다. 결과가 필요할 때 쓰는 것이 있습니다."
+  explain: "`launch`는 결과가 없는 작업, `async`는 결과가 있는 작업입니다."
+- id: 2
+  type: write
+  title: 여러 개를 동시에
+  prompt: 모든 id를 **동시에** 불러와 순서대로 담은 리스트를 반환하는 `loadAll`을 완성하세요. 하나씩 부르면 시간 확인에서 걸립니다.
+  code: |
+    import kotlinx.coroutines.*
+
+    suspend fun load(id: Int): Int {
+        delay(200)
+        return id * 10
+    }
+
+    suspend fun loadAll(ids: List<Int>): List<Int> = coroutineScope {
+        // <solve> ids.map { load(it) }
+        ids.map { async { load(it) } }.awaitAll()
+        // <end>
+    }
+
+    fun main() = runBlocking {
+        val start = System.nanoTime()
+        println(loadAll(listOf(1, 2, 3, 4, 5)))
+        val ms = (System.nanoTime() - start) / 1_000_000
+        println(if (ms < 700) "동시에 실행" else "하나씩 실행")
+    }
+  expected: |
+    [10, 20, 30, 40, 50]
+    동시에 실행
+  hints:
+    - "`map` 안에서 `async`로 모두 시작합니다."
+    - "여러 개를 한 번에 기다리는 함수는 `awaitAll()`입니다."
+  explain: "`awaitAll()`은 시작한 순서대로 결과를 돌려줍니다."
+- id: 3
+  type: fix
+  title: 숫자가 모자란다
+  prompt: 여러 코루틴이 `count`를 함께 바꿔서 결과가 `10000`보다 작게 나올 수 있습니다. 항상 `10000`이 되도록 고치세요.
+  buggy: |
+    import kotlinx.coroutines.*
+
+    fun main() = runBlocking {
+        var count = 0
+        withContext(Dispatchers.Default) {
+            repeat(100) {
+                launch { repeat(100) { count++ } }
+            }
+        }
+        println(count)
+    }
+  code: |
+    import java.util.concurrent.atomic.AtomicInteger
+    import kotlinx.coroutines.*
+
+    fun main() = runBlocking {
+        val count = AtomicInteger(0)
+        withContext(Dispatchers.Default) {
+            repeat(100) {
+                launch { repeat(100) { count.incrementAndGet() } }
+            }
+        }
+        println(count.get())
+    }
+  expected: "10000"
+  requires:
+    - { pattern: 'Atomic|Mutex|synchronized|limitedParallelism', message: "`AtomicInteger`나 `Mutex`로 함께 바꾸는 값을 보호하세요." }
+    - { pattern: '\blaunch\b|\basync\b', message: "코루틴은 그대로 쓰세요." }
+  hints:
+    - "`count++`은 읽기, 더하기, 쓰기의 세 단계입니다."
+    - "`java.util.concurrent.atomic.AtomicInteger`를 쓰면 한 번에 처리됩니다."
+  explain: "`Mutex`의 `withLock { }`으로 감싸도 됩니다. 단순한 숫자라면 `AtomicInteger`가 간단합니다."

@@ -1,0 +1,76 @@
+- id: 1
+  type: blank
+  title: Readonly 직접 만들기
+  prompt: 모든 속성을 읽기 전용으로 바꾸는 `MyReadonly`를 완성하세요. **타입 검사를 통과하면** 정답입니다.
+  code: |
+    type MyReadonly<T> = { ⟦readonly⟧ [K ⟦in⟧ ⟦keyof⟧ T]: T[K] };
+
+    interface User { id: number; name: string }
+    const user: MyReadonly<User> = { id: 1, name: "모카" };
+    console.log(user.name);
+  suffix: |
+    // @ts-expect-error 읽기 전용이라 대입할 수 없어야 한다
+    user.name = "라떼";
+    const checkedId: number = user.id;
+    void checkedId;
+    export {};
+  expected: "모카"
+  hints:
+    - "첫 빈칸은 읽기 전용을 뜻하는 키워드입니다."
+    - "'~의 이름들 중에서 하나씩'을 `in`과 `keyof`로 적습니다."
+  explain: 내장 타입 `Readonly<T>`가 바로 이 모양으로 만들어져 있습니다.
+- id: 2
+  type: write
+  title: null을 허용하는 타입
+  prompt: "모든 속성에 `null`도 넣을 수 있게 바꾸는 `Nullable<T>`를 완성하세요. **타입 검사를 통과하면** 정답입니다."
+  code: |
+    // <solve> type Nullable<T> = T;
+    type Nullable<T> = { [K in keyof T]: T[K] | null };
+    // <end>
+
+    interface Form { name: string; age: number }
+    const empty: Nullable<Form> = { name: null, age: null };
+    const filled: Nullable<Form> = { name: "하나", age: 27 };
+    console.log(empty.name, filled.age);
+  suffix: |
+    // @ts-expect-error 원래 타입이 아닌 값은 여전히 막아야 한다
+    const wrong: Nullable<Form> = { name: 1, age: null };
+    // @ts-expect-error 속성이 빠지면 안 된다
+    const missing: Nullable<Form> = { name: null };
+    void wrong; void missing;
+    export {};
+  expected: "null 27"
+  forbids:
+    - { pattern: '\bany\b', message: "`any` 없이 풀어 보세요." }
+  hints:
+    - "속성을 하나씩 돌면서 원래 타입 `T[K]`에 무언가를 더합니다."
+    - "'또는'은 `|`입니다."
+  explain: "`T | null`은 객체 전체가 `null`일 수 있다는 뜻이고, `T[K] | null`은 속성 하나하나가 그렇다는 뜻입니다."
+- id: 3
+  type: write
+  title: 함수 속성만 골라내기
+  prompt: |
+    객체에서 **함수인 속성만** 남기는 `Methods<T>`를 완성하세요. **타입 검사를 통과하면** 정답입니다.
+  code: |
+    // <solve> type Methods<T> = T;
+    type Methods<T> = {
+      [K in keyof T as T[K] extends (...args: never[]) => unknown ? K : never]: T[K];
+    };
+    // <end>
+
+    interface Cat { name: string; age: number; meow(): string; eat(food: string): void }
+    const actions: Methods<Cat> = {
+      meow: () => "야옹",
+      eat: (food) => console.log(food),
+    };
+    console.log(actions.meow());
+  suffix: |
+    type Same<A, B> = (<X>() => X extends A ? 1 : 2) extends (<X>() => X extends B ? 1 : 2) ? true : false;
+    const onlyMethods: Same<keyof Methods<Cat>, "meow" | "eat"> = true;
+    void onlyMethods;
+    export {};
+  expected: "야옹"
+  hints:
+    - "`[K in keyof T as 조건 ? K : never]` 모양으로 속성을 뺄 수 있습니다."
+    - "함수인지는 `T[K] extends (...args: any[]) => any`로 확인합니다."
+  explain: 이름이 `never`가 된 속성은 결과에서 사라집니다.

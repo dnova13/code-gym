@@ -1,0 +1,123 @@
+- id: 1
+  type: blank
+  title: 고루틴과 채널
+  prompt: 고루틴을 시작하고 채널로 결과를 받으세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    func load(id int) int { return id * 10 }
+
+    func main() {
+    	ch := make(⟦chan⟧ int)
+    	⟦go⟧ func() { ch <- load(1) }()
+    	go func() { ch <- load(2) }()
+    	a, b := ⟦<-ch⟧, <-ch
+    	fmt.Println(a + b)
+    }
+  expected: "30"
+  hints:
+    - "channel을 줄인 키워드입니다."
+    - "채널에서 꺼낼 때는 화살표가 채널 이름 **앞**에 옵니다."
+  explain: "`ch <- 값`은 넣기, `<-ch`는 꺼내기입니다. 화살표는 항상 데이터가 흐르는 방향입니다."
+- id: 2
+  type: write
+  title: 여러 개를 동시에
+  prompt: 모든 id를 **동시에** 불러와 순서대로 담은 슬라이스를 반환하는 `loadAll`을 완성하세요.
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"sync"
+    	"time"
+    )
+
+    func load(id int) int {
+    	time.Sleep(200 * time.Millisecond)
+    	return id * 10
+    }
+
+    func loadAll(ids []int) []int {
+    	results := make([]int, len(ids))
+    	var wg sync.WaitGroup
+    	// <solve>
+    	for i, id := range ids {
+    		wg.Add(1)
+    		go func() {
+    			defer wg.Done()
+    			results[i] = load(id)
+    		}()
+    	}
+    	// <end>
+    	wg.Wait()
+    	return results
+    }
+
+    func main() {
+    	start := time.Now()
+    	fmt.Println(loadAll([]int{1, 2, 3, 4, 5}))
+    	if time.Since(start) < 700*time.Millisecond {
+    		fmt.Println("동시에 실행")
+    	} else {
+    		fmt.Println("하나씩 실행")
+    	}
+    }
+  expected: |
+    [10 20 30 40 50]
+    동시에 실행
+  hints:
+    - "고루틴을 시작하기 **전에** `wg.Add(1)`, 끝날 때 `wg.Done()`입니다."
+    - "각 고루틴이 자기 칸 `results[i]`에만 쓰면 안전합니다."
+  explain: "`wg.Add(1)`을 고루틴 안에 쓰면 시작하기도 전에 `Wait`가 끝날 수 있습니다."
+- id: 3
+  type: fix
+  title: 끝나지 않는 range
+  prompt: "`deadlock` 에러로 죽습니다. 합계 `6`이 나오도록 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	ch := make(chan int)
+    	go func() {
+    		for i := 1; i <= 3; i++ {
+    			ch <- i
+    		}
+    	}()
+
+    	sum := 0
+    	for n := range ch {
+    		sum += n
+    	}
+    	fmt.Println(sum)
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	ch := make(chan int)
+    	go func() {
+    		for i := 1; i <= 3; i++ {
+    			ch <- i
+    		}
+    		close(ch)
+    	}()
+
+    	sum := 0
+    	for n := range ch {
+    		sum += n
+    	}
+    	fmt.Println(sum)
+    }
+  expected: "6"
+  requires:
+    - { pattern: 'range\s+ch', message: "`range ch`는 그대로 쓰세요." }
+  hints:
+    - "`range`는 채널이 **닫힐 때까지** 기다립니다."
+    - "넣는 쪽에서 다 넣은 뒤 닫습니다."
+  explain: 채널은 넣는 쪽에서 닫습니다. 닫힌 채널에 넣으면 패닉이 나기 때문입니다.

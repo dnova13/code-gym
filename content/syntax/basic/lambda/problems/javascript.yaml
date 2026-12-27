@@ -1,0 +1,77 @@
+- id: 1
+  type: blank
+  title: 화살표 함수 기본 모양
+  prompt: 화살표 함수를 완성하세요.
+  code: |
+    const add = (a, b) ⟦=>⟧ a + b;
+    console.log(add(2, 3));
+
+    const double = (n) => {
+      ⟦return⟧ n * 2;
+    };
+    console.log(double(4));
+  expected: |
+    5
+    8
+  hints:
+    - "Java, Kotlin의 화살표와 다릅니다."
+    - "중괄호를 쓰면 값이 저절로 반환되지 않습니다."
+  explain: "중괄호가 없으면 식의 값이 바로 반환되고, 있으면 `return`을 써야 합니다."
+- id: 2
+  type: fix
+  title: this가 사라졌다
+  prompt: "`이름: 모카`가 나와야 하는데 에러가 납니다. `setTimeout`에 넘긴 함수를 고치세요."
+  buggy: |
+    const cat = {
+      name: "모카",
+      introduce() {
+        setTimeout(function () {
+          console.log("이름: " + this.name.trim());
+        }, 10);
+      },
+    };
+    cat.introduce();
+  code: |
+    const cat = {
+      name: "모카",
+      introduce() {
+        setTimeout(() => {
+          console.log("이름: " + this.name.trim());
+        }, 10);
+      },
+    };
+    cat.introduce();
+  expected: "이름: 모카"
+  requires:
+    - { pattern: 'this\.name', message: "`this.name`은 그대로 쓰세요." }
+  hints:
+    - "`function`으로 만든 함수는 부르는 방법에 따라 `this`가 달라집니다."
+    - "화살표 함수는 바깥의 `this`를 그대로 씁니다."
+  explain: 반대로 `introduce` 자체를 화살표 함수로 바꾸면 `this`가 `cat`이 아니게 됩니다.
+- id: 3
+  type: translate
+  title: Python의 정렬 기준을 JavaScript로
+  prompt: 왼쪽 Python 코드처럼 나이가 **많은 순서로** 정렬하고 이름만 꺼내세요.
+  from:
+    lang: python
+    code: |
+      ordered = sorted(people, key=lambda p: -p["age"])
+      names = [p["name"] for p in ordered]
+  code: |
+    const people = [
+      { name: "민수", age: 31 },
+      { name: "지우", age: 45 },
+      { name: "하나", age: 27 },
+    ];
+    // <solve> const names = [];
+    const names = [...people].sort((a, b) => b.age - a.age).map((p) => p.name);
+    // <end>
+    console.log(names.join(" "));
+    console.log(people[0].name);
+  expected: |
+    지우 민수 하나
+    민수
+  hints:
+    - "JavaScript의 `sort`는 기준값이 아니라 **비교 함수** `(a, b) => ...`를 받습니다."
+    - "마지막 줄을 보면 원래 배열은 바뀌지 않아야 합니다. `[...people]`로 복사하세요."
+  explain: "`sort`는 원래 배열을 바꿉니다. `toSorted`는 새 배열을 만듭니다."

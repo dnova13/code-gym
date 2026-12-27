@@ -1,0 +1,74 @@
+- id: 1
+  type: blank
+  title: async와 await
+  prompt: 비동기 함수를 만들고 두 작업을 동시에 기다리세요.
+  code: |
+    ⟦async⟧ function load(id) {
+      return id * 10;
+    }
+
+    const [a, b] = ⟦await⟧ Promise.⟦all⟧([load(1), load(2)]);
+    console.log(a + b);
+  expected: "30"
+  hints:
+    - "`function` 앞에 붙는 말입니다."
+    - "'전부'라는 뜻의 함수입니다."
+  explain: "`async` 함수는 항상 Promise를 반환합니다. 그래서 `await`로 꺼내야 합니다."
+- id: 2
+  type: write
+  title: sleep 만들기
+  prompt: "`ms`밀리초를 기다리는 `sleep`을 완성하세요. JavaScript에는 기본으로 들어 있지 않습니다."
+  code: |
+    // <solve>
+    function sleep(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+    // <end>
+
+    const start = performance.now();
+    await sleep(100);
+    const elapsed = performance.now() - start;
+    console.log(elapsed >= 95 && elapsed < 600 ? "기다렸다" : "안 기다렸다");
+  expected: "기다렸다"
+  hints:
+    - "`new Promise((resolve) => ...)`로 Promise를 직접 만듭니다."
+    - "`setTimeout`이 끝날 때 `resolve`가 불리게 합니다."
+  explain: "옛 방식의 콜백 함수를 `await`할 수 있게 바꾸는 기본 형태입니다."
+- id: 3
+  type: fix
+  title: catch가 잡지 못한다
+  prompt: "`잡았다: 실패`가 나와야 하는데 프로그램이 죽습니다. 고치세요."
+  buggy: |
+    async function load() {
+      throw new Error("실패");
+    }
+
+    async function main() {
+      try {
+        load();
+      } catch (error) {
+        console.log("잡았다: " + error.message);
+      }
+    }
+
+    await main();
+  code: |
+    async function load() {
+      throw new Error("실패");
+    }
+
+    async function main() {
+      try {
+        await load();
+      } catch (error) {
+        console.log("잡았다: " + error.message);
+      }
+    }
+
+    await main();
+  expected: "잡았다: 실패"
+  requires:
+    - { pattern: 'load\(\)', message: "`load()`를 부르세요." }
+  hints:
+    - "`load()`는 에러를 던지는 게 아니라 **실패한 Promise를 반환**합니다."
+  explain: "`await`가 있어야 실패한 Promise가 예외로 바뀌어 `catch`로 갑니다."

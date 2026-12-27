@@ -1,0 +1,136 @@
+- id: 1
+  type: blank
+  title: 시간 제한 걸기
+  prompt: 50밀리초의 시간 제한을 걸고, 취소 신호를 기다리세요.
+  code: |
+    package main
+
+    import (
+    	"context"
+    	"fmt"
+    	"time"
+    )
+
+    func main() {
+    	ctx, cancel := context.⟦WithTimeout⟧(context.⟦Background⟧(), 50*time.Millisecond)
+    	defer cancel()
+
+    	select {
+    	case <-time.After(2 * time.Second):
+    		fmt.Println("완료")
+    	case <-ctx.⟦Done⟧():
+    		fmt.Println("중단:", ctx.Err())
+    	}
+    }
+  expected: "중단: context deadline exceeded"
+  hints:
+    - "제한 시간을 '함께(With)' 붙여서 만듭니다."
+    - "맨 위에 두는 빈 context의 이름은 '배경'입니다."
+    - "취소되면 닫히는 채널을 반환하는 메서드입니다."
+  explain: "`ctx.Done()`은 값을 주는 채널이 아니라 **닫히는** 채널입니다. 닫힌 채널은 바로 읽히므로 여러 고루틴이 동시에 신호를 받습니다."
+- id: 2
+  type: fix
+  title: 취소를 무시하는 작업
+  prompt: 취소 신호가 와도 `slowJob`이 끝까지 기다립니다. 취소되면 바로 `ctx.Err()`를 반환하도록 고치세요.
+  buggy: |
+    package main
+
+    import (
+    	"context"
+    	"fmt"
+    	"time"
+    )
+
+    func slowJob(ctx context.Context) error {
+    	time.Sleep(1 * time.Second)
+    	return nil
+    }
+
+    func main() {
+    	ctx, cancel := context.WithCancel(context.Background())
+    	time.AfterFunc(50*time.Millisecond, cancel)
+
+    	start := time.Now()
+    	fmt.Println(slowJob(ctx))
+    	fmt.Println(time.Since(start) < 500*time.Millisecond)
+    }
+  code: |
+    package main
+
+    import (
+    	"context"
+    	"fmt"
+    	"time"
+    )
+
+    func slowJob(ctx context.Context) error {
+    	select {
+    	case <-time.After(1 * time.Second):
+    		return nil
+    	case <-ctx.Done():
+    		return ctx.Err()
+    	}
+    }
+
+    func main() {
+    	ctx, cancel := context.WithCancel(context.Background())
+    	time.AfterFunc(50*time.Millisecond, cancel)
+
+    	start := time.Now()
+    	fmt.Println(slowJob(ctx))
+    	fmt.Println(time.Since(start) < 500*time.Millisecond)
+    }
+  expected: |
+    context canceled
+    true
+  hints:
+    - "`time.Sleep`은 중간에 깨울 수 없습니다."
+    - "`select`로 `time.After(...)`와 `ctx.Done()`을 함께 기다립니다."
+  explain: 고루틴은 밖에서 강제로 멈출 수 없습니다. 작업하는 쪽이 신호를 확인하고 스스로 멈춰야 합니다.
+- id: 3
+  type: write
+  title: 반복 중에 취소 확인하기
+  prompt: |
+    `items`를 하나씩 처리하다가 취소되면 멈추는 `process`를 완성하세요. 처리한 개수와 에러를 반환합니다.
+
+    - 매번 처리하기 **전에** 취소됐는지 확인합니다.
+    - 처리는 `handle(item)`을 부르는 것입니다.
+    - 취소됐으면 그때까지의 개수와 `ctx.Err()`를 반환합니다.
+  code: |
+    package main
+
+    import (
+    	"context"
+    	"fmt"
+    )
+
+    func process(ctx context.Context, items []int, handle func(int)) (int, error) {
+    	// <solve> return 0, nil
+    	for i, item := range items {
+    		if err := ctx.Err(); err != nil {
+    			return i, err
+    		}
+    		handle(item)
+    	}
+    	return len(items), nil
+    	// <end>
+    }
+
+    func main() {
+    	items := []int{1, 2, 3, 4, 5}
+    	fmt.Println(process(context.Background(), items, func(int) {}))
+
+    	ctx, cancel := context.WithCancel(context.Background())
+    	defer cancel()
+    	fmt.Println(process(ctx, items, func(n int) {
+    		if n == 3 {
+    			cancel()
+    		}
+    	}))
+    }
+  expected: |
+    5 <nil>
+    3 context canceled
+  hints:
+    - "취소됐는지만 볼 때는 `ctx.Err() != nil`이면 충분합니다."
+  explain: "기다릴 것이 없는 반복문에서는 `select` 대신 `ctx.Err()`를 확인하는 것이 간단합니다."

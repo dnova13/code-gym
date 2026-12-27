@@ -1,0 +1,84 @@
+- id: 1
+  type: blank
+  title: Promise 타입과 동시에 기다리기
+  prompt: 비동기 함수의 반환 타입을 적고, 두 작업을 동시에 기다리세요.
+  code: |
+    async function load(id: number): ⟦Promise<number>⟧ {
+      return id * 10;
+    }
+
+    const [a, b] = ⟦await⟧ Promise.⟦all⟧([load(1), load(2)]);
+    console.log(a + b);
+    export {};
+  expected: "30"
+  hints:
+    - "`async` 함수는 항상 이것으로 감싼 값을 반환합니다. 꺾쇠 안에 원래 타입을 적습니다."
+    - "'전부'라는 뜻의 함수입니다."
+  explain: "`Promise.all`은 하나라도 실패하면 바로 실패합니다. 모두의 결과가 필요하면 `Promise.allSettled`를 씁니다."
+- id: 2
+  type: write
+  title: 시간 제한 걸기
+  prompt: "`promise`가 `ms` 안에 끝나면 그 값을, 아니면 `\"시간 초과\"` 메시지의 에러를 내는 `withTimeout`을 완성하세요."
+  code: |
+    const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+      // <solve> return promise;
+      const timeout = sleep(ms).then((): never => {
+        throw new Error("시간 초과");
+      });
+      return Promise.race([promise, timeout]);
+      // <end>
+    }
+
+    const work = async (ms: number) => {
+      await sleep(ms);
+      return "완료";
+    };
+
+    console.log(await withTimeout(work(10), 200));
+    try {
+      console.log(await withTimeout(work(400), 50));
+    } catch (e) {
+      console.log((e as Error).message);
+    }
+    process.exit(0);
+    export {};
+  expected: |
+    완료
+    시간 초과
+  hints:
+    - "가장 먼저 끝난 것을 고르는 `Promise.race`가 있습니다."
+    - "`ms` 뒤에 에러를 던지는 Promise를 하나 더 만들어 경주시킵니다."
+  explain: 시간이 초과되어도 원래 작업은 멈추지 않고 계속됩니다. 실제로 멈추려면 `AbortController`를 씁니다.
+- id: 3
+  type: fix
+  title: forEach는 기다리지 않는다
+  prompt: 합계가 `60`이어야 하는데 `0`이 나옵니다. 고치세요.
+  buggy: |
+    const load = async (id: number): Promise<number> => id * 10;
+
+    let sum = 0;
+    [1, 2, 3].forEach(async (id) => {
+      const value = await load(id);
+      sum += value;
+    });
+    console.log(sum);
+    export {};
+  code: |
+    const load = async (id: number): Promise<number> => id * 10;
+
+    let sum = 0;
+    for (const id of [1, 2, 3]) {
+      const value = await load(id);
+      sum += value;
+    }
+    console.log(sum);
+    export {};
+  expected: "60"
+  requires:
+    - { pattern: 'load\(|\(load\)', message: "`load`로 값을 불러오세요." }
+  hints:
+    - "`forEach`는 넘긴 함수가 반환한 Promise를 무시합니다."
+    - "`for...of` 안에서 `await`하거나 `Promise.all`을 씁니다."
+  explain: "순서가 중요하면 `for...of`, 동시에 해도 되면 `await Promise.all(ids.map(load))`가 빠릅니다."

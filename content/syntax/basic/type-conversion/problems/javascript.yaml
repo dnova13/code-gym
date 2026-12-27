@@ -1,0 +1,59 @@
+- id: 1
+  type: blank
+  title: 16진수와 NaN
+  prompt: 16진수 문자열 `ff`를 읽고, 변환 실패를 확인하세요.
+  code: |
+    const color = parseInt("ff", ⟦16⟧);
+    const bad = Number("abc");
+    console.log(color);
+    console.log(Number.⟦isNaN⟧(bad));
+  expected: |
+    255
+    true
+  hints:
+    - "`parseInt`의 두 번째 값은 몇 진법인지입니다."
+    - "`NaN === NaN`은 `false`라서 전용 함수로 확인합니다."
+  explain: "`NaN`은 자기 자신과도 같지 않은 유일한 값입니다. `Number.isNaN`으로만 확인합니다."
+- id: 2
+  type: fix
+  title: map(parseInt)의 함정
+  prompt: "`[ 1, 2, 3 ]`이 나와야 하는데 `[ 1, NaN, NaN ]`이 나옵니다. 고치세요."
+  buggy: |
+    const nums = ["1", "2", "3"].map(parseInt);
+    console.log(nums);
+  code: |
+    const nums = ["1", "2", "3"].map(Number);
+    console.log(nums);
+  expected: "[ 1, 2, 3 ]"
+  requires:
+    - { pattern: '\.map\(', message: "`map`은 그대로 쓰세요." }
+  hints:
+    - "`map`은 함수에 `(값, 순번)`을 함께 넘깁니다."
+    - "`parseInt(\"2\", 1)`이 실행되고 있습니다. 두 번째 값은 진법입니다."
+  explain: "`map(Number)`나 `map((s) => parseInt(s, 10))`처럼 값 하나만 받게 하면 됩니다."
+- id: 3
+  type: write
+  title: 빈 문자열도 걸러내기
+  prompt: 문자열을 숫자로 바꾸되, 숫자가 아니거나 **비어 있으면** `null`을 반환하는 `toNumberOrNull`을 완성하세요.
+  code: |
+    function toNumberOrNull(text) {
+      // <solve>
+      if (text.trim() === "") return null;
+      const n = Number(text);
+      return Number.isNaN(n) ? null : n;
+      // <end>
+    }
+
+    console.log(toNumberOrNull("3.5"));
+    console.log(toNumberOrNull("abc"));
+    console.log(toNumberOrNull(""));
+    console.log(toNumberOrNull("  "));
+  expected: |
+    3.5
+    null
+    null
+    null
+  hints:
+    - "`Number(\"\")`의 결과를 먼저 실행해서 확인해 보세요."
+    - "`trim()`으로 공백을 지운 뒤 비어 있는지 봅니다."
+  explain: "`Number(\"\")`와 `Number(\"  \")`는 `NaN`이 아니라 `0`입니다."

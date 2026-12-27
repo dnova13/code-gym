@@ -1,0 +1,57 @@
+- id: 1
+  type: blank
+  title: 람다 기본 모양
+  prompt: 두 수를 더하는 람다와, 단어를 길이로 정렬하는 기준을 완성하세요.
+  code: |
+    add = ⟦lambda⟧ a, b: a + b
+    print(add(2, 3))
+
+    words = ["banana", "kiwi", "apple"]
+    print(sorted(words, ⟦key⟧=lambda w: len(w)))
+  expected: |
+    5
+    ['kiwi', 'apple', 'banana']
+  hints:
+    - "Python은 이 문법의 이름을 그대로 키워드로 씁니다."
+    - "`sorted`에서 정렬 기준을 받는 인자 이름입니다."
+  explain: "`lambda w: len(w)`는 `len`을 그대로 넘겨도 됩니다. `sorted(words, key=len)`"
+- id: 2
+  type: fix
+  title: 모두 2가 나온다
+  prompt: "`0 1 2`가 나와야 하는데 `2 2 2`가 나옵니다. **람다를 고쳐서** 해결하세요."
+  buggy: |
+    funcs = [lambda: i for i in range(3)]
+    print(*[f() for f in funcs])
+  code: |
+    funcs = [lambda i=i: i for i in range(3)]
+    print(*[f() for f in funcs])
+  expected: "0 1 2"
+  requires:
+    - { pattern: '\blambda\b', message: "람다를 그대로 쓰세요." }
+  hints:
+    - "람다는 만들 때가 아니라 **부를 때** `i`를 읽습니다."
+    - "인자의 기본값은 만들 때 정해집니다."
+  explain: "`lambda i=i: i`는 만드는 순간의 `i`를 기본값으로 붙잡아 둡니다."
+- id: 3
+  type: translate
+  title: JavaScript의 filter와 map을 Python으로
+  prompt: 왼쪽 JavaScript 코드와 같은 결과를 만드세요. 짝수만 골라 제곱합니다.
+  from:
+    lang: javascript
+    code: |
+      const result = nums
+        .filter((n) => n % 2 === 0)
+        .map((n) => n * n);
+  code: |
+    nums = [1, 2, 3, 4, 5, 6]
+    # <solve> result = []
+    result = [n * n for n in nums if n % 2 == 0]
+    # <end>
+    print(result)
+  expected: "[4, 16, 36]"
+  forbids:
+    - { pattern: '\[\s*4\s*,', message: "답을 직접 적지 말고 계산하세요." }
+  hints:
+    - "`map`과 `filter`도 있지만 Python에서는 리스트 표현식을 더 많이 씁니다."
+    - "`[결과 for 변수 in 목록 if 조건]` 모양입니다."
+  explain: "`list(map(lambda n: n * n, filter(lambda n: n % 2 == 0, nums)))`도 되지만 리스트 표현식이 읽기 쉽습니다."

@@ -1,0 +1,8 @@
+{
+  "weak": { "minAttempts": 2, "recentAttempts": 5, "minAverage": 0.5 },
+  "staleDays": 14,
+  "quick": { "size": 5, "weak": 3, "stale": 1, "fresh": 1 },
+  "reviewIntervalsDays": [1, 3, 7, 14],
+  "maxRunsPerDay": 500,
+  "timezone": "Asia/Seoul"
+}

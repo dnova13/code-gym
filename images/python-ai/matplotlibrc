@@ -1,0 +1,5 @@
+backend: module://cg_backend
+font.family: NanumGothic
+axes.unicode_minus: False
+figure.figsize: 6.4, 4
+figure.dpi: 100

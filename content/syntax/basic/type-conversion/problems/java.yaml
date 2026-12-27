@@ -1,0 +1,84 @@
+- id: 1
+  type: blank
+  title: 문자열과 숫자 바꾸기
+  prompt: 문자열을 정수로, 정수를 문자열로 바꾸세요.
+  code: |
+    public class Main {
+        public static void main(String[] args) {
+            int n = Integer.⟦parseInt⟧("42");
+            String s = String.⟦valueOf⟧(n);
+            System.out.println(n + 1);
+            System.out.println(s + 1);
+        }
+    }
+  expected: |
+    43
+    421
+  hints:
+    - "첫 번째는 '정수를 해석한다(parse)'는 뜻의 이름입니다."
+    - "두 번째는 '~의 값'이라는 뜻의 이름입니다."
+  explain: 문자열에 `+ 1`을 하면 계산이 아니라 이어 붙이기가 되어 `421`이 나옵니다.
+- id: 2
+  type: translate
+  title: Kotlin의 toIntOrNull을 Java로
+  prompt: 왼쪽 Kotlin 함수와 똑같이 동작하는 Java 메서드를 완성하세요. Java에는 `toIntOrNull`이 없습니다.
+  from:
+    lang: kotlin
+    code: |
+      fun parseOrZero(text: String): Int =
+          text.toIntOrNull() ?: 0
+  code: |
+    public class Main {
+        static int parseOrZero(String text) {
+            // <solve> return -1;
+            try {
+                return Integer.parseInt(text);
+            } catch (NumberFormatException e) {
+                return 0;
+            }
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            System.out.println(parseOrZero("42"));
+            System.out.println(parseOrZero("abc"));
+            System.out.println(parseOrZero(""));
+        }
+    }
+  expected: |
+    42
+    0
+    0
+  hints:
+    - "`Integer.parseInt`는 실패하면 예외를 던집니다."
+    - "`try`와 `catch (NumberFormatException e)`를 씁니다."
+  explain: Java는 변환 실패를 예외로 알립니다. 잡지 않으면 프로그램이 멈춥니다.
+- id: 3
+  type: fix
+  title: 평균이 이상하다
+  prompt: 평균이 `3.5`가 나와야 하는데 `3.0`이 나옵니다. 고치세요.
+  buggy: |
+    public class Main {
+        public static void main(String[] args) {
+            int sum = 7;
+            int count = 2;
+            double average = sum / count;
+            System.out.println(average);
+        }
+    }
+  code: |
+    public class Main {
+        public static void main(String[] args) {
+            int sum = 7;
+            int count = 2;
+            double average = (double) sum / count;
+            System.out.println(average);
+        }
+    }
+  expected: "3.5"
+  requires:
+    - { pattern: '/\s*\(?\s*(\(double\)\s*)?count', message: "`sum`을 `count`로 나누는 계산은 남겨 두세요." }
+  hints:
+    - "`정수 / 정수`는 결과도 정수입니다."
+    - "나누기 전에 한쪽을 `(double)`로 바꿉니다."
+  explain: "`(double) (sum / count)`는 이미 버려진 뒤에 바꾸는 것이라 `3.0`입니다. 나누기 **전에** 바꿔야 합니다."

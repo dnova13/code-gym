@@ -1,0 +1,104 @@
+- id: 1
+  type: blank
+  title: 문자열과 숫자 바꾸기
+  prompt: "`strconv` 패키지로 문자열을 정수로, 정수를 문자열로 바꾸세요."
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"strconv"
+    )
+
+    func main() {
+    	n, err := strconv.⟦Atoi⟧("42")
+    	if err != nil {
+    		panic(err)
+    	}
+    	s := strconv.⟦Itoa⟧(n)
+    	fmt.Println(n + 1)
+    	fmt.Println(s + "1")
+    }
+  expected: |
+    43
+    421
+  hints:
+    - "두 함수는 이름이 서로 뒤집힌 모양입니다."
+    - "A는 문자열(ASCII), I는 정수(Integer)입니다. `A to I`, `I to A`"
+  explain: "`Atoi`는 값과 에러를 함께 반환하고, 실패할 일이 없는 `Itoa`는 값만 반환합니다."
+- id: 2
+  type: fix
+  title: 65가 A로 나온다
+  prompt: "`번호: 65`가 나와야 하는데 `번호: A`가 나옵니다. `string`으로 바꾸는 부분을 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func label(n int) string {
+    	return "번호: " + string(rune(n))
+    }
+
+    func main() {
+    	fmt.Println(label(65))
+    }
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"strconv"
+    )
+
+    func label(n int) string {
+    	return "번호: " + strconv.Itoa(n)
+    }
+
+    func main() {
+    	fmt.Println(label(65))
+    }
+  expected: "번호: 65"
+  hints:
+    - "`string(숫자)`는 문자 코드로 해석합니다."
+    - "`strconv` 패키지를 import 하거나 `fmt.Sprintf`를 씁니다."
+  explain: "Go에서 `string(숫자)`는 그 번호의 문자를 만듭니다. 숫자를 글자로 적으려면 `strconv.Itoa`나 `fmt.Sprint`를 씁니다."
+- id: 3
+  type: write
+  title: 타입에 따라 다르게
+  prompt: |
+    값의 타입에 따라 문자열을 만드는 `describe`를 완성하세요.
+
+    - 정수면 `정수 42`
+    - 문자열이면 `문자열 go`
+    - 나머지는 `모름`
+  code: |
+    package main
+
+    import "fmt"
+
+    func describe(v any) string {
+    	// <solve> return ""
+    	switch x := v.(type) {
+    	case int:
+    		return fmt.Sprintf("정수 %d", x)
+    	case string:
+    		return "문자열 " + x
+    	default:
+    		return "모름"
+    	}
+    	// <end>
+    }
+
+    func main() {
+    	fmt.Println(describe(42))
+    	fmt.Println(describe("go"))
+    	fmt.Println(describe(3.14))
+    }
+  expected: |
+    정수 42
+    문자열 go
+    모름
+  hints:
+    - "`switch`에 타입을 넣을 수 있습니다."
+    - "`switch x := v.(type) { case int: ... }` 모양입니다."
+  explain: "타입 스위치 안에서 `x`는 각 `case`의 타입으로 바뀌어 있습니다. 하나만 확인할 때는 `x, ok := v.(int)`를 씁니다."

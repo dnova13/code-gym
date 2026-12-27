@@ -1,0 +1,83 @@
+- id: 1
+  type: blank
+  title: 함수 포인터 기본 모양
+  prompt: C에는 익명 함수가 없어서 함수 포인터를 씁니다. `add`를 가리키는 변수 `op`를 만드세요.
+  code: |
+    #include <stdio.h>
+
+    int add(int a, int b) { return a + b; }
+
+    int main(void) {
+        int (⟦*op⟧)(int, int) = ⟦add⟧;
+        printf("%d\n", op(2, 3));
+        return 0;
+    }
+  expected: "5"
+  hints:
+    - "포인터 변수이므로 이름 앞에 별표가 붙습니다."
+    - "함수 이름만 쓰면 그 함수의 주소입니다. 괄호를 붙이면 실행됩니다."
+  explain: "`int *op(int, int)`처럼 괄호를 빼면 '`int` 포인터를 반환하는 함수'라는 전혀 다른 뜻이 됩니다."
+- id: 2
+  type: write
+  title: 정렬 기준 함수
+  prompt: "`qsort`로 **큰 수부터** 정렬하도록 비교 함수 `descending`을 완성하세요."
+  code: |
+    #include <stdio.h>
+    #include <stdlib.h>
+
+    int descending(const void *a, const void *b) {
+        // <solve> return 0;
+        int x = *(const int *)a;
+        int y = *(const int *)b;
+        return (y > x) - (y < x);
+        // <end>
+    }
+
+    int main(void) {
+        int nums[] = {3, 9, 1, 7};
+        qsort(nums, 4, sizeof nums[0], descending);
+        for (int i = 0; i < 4; i++) printf("%d ", nums[i]);
+        printf("\n");
+        return 0;
+    }
+  expected: "9 7 3 1"
+  hints:
+    - "`void *`는 바로 읽을 수 없습니다. `*(const int *)a`로 바꿔서 읽습니다."
+    - "음수를 반환하면 `a`가 앞에 옵니다."
+  explain: "`y - x`도 되지만 아주 큰 수에서는 넘칠 수 있어 `(y > x) - (y < x)`가 안전합니다."
+- id: 3
+  type: fix
+  title: 함수를 넘겨야 하는데
+  prompt: "`apply`에 함수를 넘기는 부분이 잘못됐습니다. `6`이 나오도록 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    int multiply(int a, int b) { return a * b; }
+
+    int apply(int (*f)(int, int), int a, int b) {
+        return f(a, b);
+    }
+
+    int main(void) {
+        printf("%d\n", apply(multiply(2, 3), 2, 3));
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    int multiply(int a, int b) { return a * b; }
+
+    int apply(int (*f)(int, int), int a, int b) {
+        return f(a, b);
+    }
+
+    int main(void) {
+        printf("%d\n", apply(multiply, 2, 3));
+        return 0;
+    }
+  expected: "6"
+  requires:
+    - { pattern: 'apply\s*\(\s*&?\s*multiply', message: "`apply`에 `multiply`를 넘기세요." }
+  hints:
+    - "`multiply(2, 3)`은 함수가 아니라 실행 결과인 정수입니다."
+  explain: 괄호를 붙이면 실행, 이름만 쓰면 함수 자체입니다. 다른 언어에서 함수를 넘길 때도 똑같습니다.

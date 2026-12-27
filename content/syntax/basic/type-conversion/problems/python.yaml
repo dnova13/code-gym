@@ -1,0 +1,72 @@
+- id: 1
+  type: blank
+  title: 문자열과 숫자 바꾸기
+  prompt: 문자열을 정수와 실수로 바꾸세요.
+  code: |
+    n = ⟦int⟧("42")
+    d = ⟦float⟧("2.5")
+    print(n + 1)
+    print(d * 2)
+  expected: |
+    43
+    5.0
+  hints:
+    - "타입 이름을 함수처럼 씁니다."
+  explain: Python은 `int(...)`, `float(...)`, `str(...)`처럼 타입 이름이 곧 변환 함수입니다.
+- id: 2
+  type: fix
+  title: "False인데 참이다"
+  prompt: 설정값 `"False"`를 읽으면 `꺼짐`이 나와야 하는데 `켜짐`이 나옵니다. `is_on`을 고치세요.
+  buggy: |
+    def is_on(value: str) -> bool:
+        return bool(value)
+
+    print("켜짐" if is_on("True") else "꺼짐")
+    print("켜짐" if is_on("False") else "꺼짐")
+  code: |
+    def is_on(value: str) -> bool:
+        return value == "True"
+
+    print("켜짐" if is_on("True") else "꺼짐")
+    print("켜짐" if is_on("False") else "꺼짐")
+  expected: |
+    켜짐
+    꺼짐
+  hints:
+    - "`bool()`은 문자열의 뜻을 읽지 않습니다. 비어 있는지만 봅니다."
+    - "문자열끼리 비교해 보세요."
+  explain: "`bool(\"False\")`는 비어 있지 않은 문자열이라 `True`입니다."
+- id: 3
+  type: translate
+  title: Go의 에러 확인을 Python으로
+  prompt: 왼쪽 Go 함수처럼, 변환에 실패하면 `None`을 반환하는 `parse`를 완성하세요.
+  from:
+    lang: go
+    code: |
+      func parse(s string) *int {
+      	n, err := strconv.Atoi(s)
+      	if err != nil {
+      		return nil
+      	}
+      	return &n
+      }
+  code: |
+    def parse(s: str) -> int | None:
+        # <solve> pass
+        try:
+            return int(s)
+        except ValueError:
+            return None
+        # <end>
+
+    print(parse("42"))
+    print(parse("abc"))
+    print(parse("-7"))
+  expected: |
+    42
+    None
+    -7
+  hints:
+    - "Python은 실패를 예외로 알립니다."
+    - "`int(\"abc\")`가 던지는 예외는 `ValueError`입니다."
+  explain: Go는 에러를 값으로 돌려받아 확인하고, Python은 `try/except`로 잡습니다.

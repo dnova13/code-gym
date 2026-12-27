@@ -1,0 +1,125 @@
+- id: 1
+  type: blank
+  title: 스레드 만들고 기다리기
+  prompt: 스레드를 만들어 실행하고 끝날 때까지 기다리세요.
+  code: |
+    #include <pthread.h>
+    #include <stdio.h>
+
+    void *work(void *arg) {
+        int *n = arg;
+        *n = *n * 10;
+        return ⟦NULL⟧;
+    }
+
+    int main(void) {
+        pthread_t thread;
+        int value = 3;
+        ⟦pthread_create⟧(&thread, NULL, work, &value);
+        ⟦pthread_join⟧(thread, NULL);
+        printf("%d\n", value);
+        return 0;
+    }
+  expected: "30"
+  hints:
+    - "두 함수 모두 `pthread_`로 시작합니다."
+    - "만들기는 create, 합류하기는 join입니다."
+  explain: 기다리지 않고 `value`를 읽으면 스레드가 끝나기 전일 수 있습니다.
+- id: 2
+  type: fix
+  title: 숫자가 모자란다
+  prompt: 두 스레드가 `count`를 함께 바꿔서 결과가 `200000`보다 작게 나올 수 있습니다. 잠금으로 고치세요.
+  buggy: |
+    #include <pthread.h>
+    #include <stdio.h>
+
+    static volatile int count = 0;
+
+    void *work(void *arg) {
+        (void)arg;
+        for (int i = 0; i < 100000; i++) count++;
+        return NULL;
+    }
+
+    int main(void) {
+        pthread_t a, b;
+        pthread_create(&a, NULL, work, NULL);
+        pthread_create(&b, NULL, work, NULL);
+        pthread_join(a, NULL);
+        pthread_join(b, NULL);
+        printf("%d\n", count);
+        return 0;
+    }
+  code: |
+    #include <pthread.h>
+    #include <stdio.h>
+
+    static int count = 0;
+    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+
+    void *work(void *arg) {
+        (void)arg;
+        for (int i = 0; i < 100000; i++) {
+            pthread_mutex_lock(&lock);
+            count++;
+            pthread_mutex_unlock(&lock);
+        }
+        return NULL;
+    }
+
+    int main(void) {
+        pthread_t a, b;
+        pthread_create(&a, NULL, work, NULL);
+        pthread_create(&b, NULL, work, NULL);
+        pthread_join(a, NULL);
+        pthread_join(b, NULL);
+        printf("%d\n", count);
+        return 0;
+    }
+  expected: "200000"
+  requires:
+    - { pattern: 'pthread_mutex_lock|atomic', message: "`pthread_mutex_t`나 `atomic_int`로 보호하세요." }
+    - { pattern: 'pthread_create', message: "스레드는 그대로 쓰세요." }
+  hints:
+    - "`static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;`"
+    - "바꾸기 전에 `pthread_mutex_lock`, 바꾼 뒤에 `pthread_mutex_unlock`입니다."
+  explain: "`<stdatomic.h>`의 `atomic_int`를 써도 됩니다. `volatile`은 이 문제를 막지 못합니다."
+- id: 3
+  type: write
+  title: 배열을 나눠서 더하기
+  prompt: 배열의 일부 구간을 더해 `job->sum`에 저장하는 스레드 함수 `sum_part`를 완성하세요.
+  code: |
+    #include <pthread.h>
+    #include <stdio.h>
+
+    typedef struct {
+        const int *data;
+        int from, to;   // from 이상 to 미만
+        long sum;
+    } Job;
+
+    void *sum_part(void *arg) {
+        // <solve> return NULL;
+        Job *job = arg;
+        job->sum = 0;
+        for (int i = job->from; i < job->to; i++) job->sum += job->data[i];
+        return NULL;
+        // <end>
+    }
+
+    int main(void) {
+        int data[1000];
+        for (int i = 0; i < 1000; i++) data[i] = i + 1;
+
+        Job jobs[2] = {{data, 0, 500, -1}, {data, 500, 1000, -1}};
+        pthread_t threads[2];
+        for (int i = 0; i < 2; i++) pthread_create(&threads[i], NULL, sum_part, &jobs[i]);
+        for (int i = 0; i < 2; i++) pthread_join(threads[i], NULL);
+        printf("%ld\n", jobs[0].sum + jobs[1].sum);
+        return 0;
+    }
+  expected: "500500"
+  hints:
+    - "`void *`로 받은 인자를 `Job *`로 바꿔서 씁니다."
+    - "C에서는 `Job *job = arg;`만으로 됩니다."
+  explain: 스레드마다 자기 `Job`에만 쓰면 잠금이 필요 없습니다.

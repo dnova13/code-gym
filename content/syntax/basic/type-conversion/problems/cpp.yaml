@@ -1,0 +1,78 @@
+- id: 1
+  type: blank
+  title: 문자열과 숫자 바꾸기
+  prompt: 문자열을 정수로, 정수를 문자열로 바꾸세요.
+  code: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        int n = std::⟦stoi⟧("42");
+        std::string s = std::⟦to_string⟧(n);
+        std::cout << n + 1 << "\n";
+        std::cout << s + "1" << "\n";
+    }
+  expected: |
+    43
+    421
+  hints:
+    - "string to int를 줄인 이름입니다."
+    - "두 번째는 줄이지 않고 그대로 씁니다."
+  explain: "`stoi` 외에 `stol`, `stod`도 있습니다. 실패하면 `std::invalid_argument` 예외가 납니다."
+- id: 2
+  type: fix
+  title: C++ 방식으로 캐스팅하기
+  prompt: 평균이 `3.5`가 나오도록 고치세요. C 방식 `(double)` 대신 **C++ 캐스팅**을 씁니다.
+  buggy: |
+    #include <iostream>
+
+    int main() {
+        int sum = 7, count = 2;
+        double average = sum / count;
+        std::cout << average << "\n";
+    }
+  code: |
+    #include <iostream>
+
+    int main() {
+        int sum = 7, count = 2;
+        double average = static_cast<double>(sum) / count;
+        std::cout << average << "\n";
+    }
+  expected: "3.5"
+  requires:
+    - { pattern: 'static_cast\s*<\s*double\s*>', message: "`static_cast<double>(...)`를 쓰세요." }
+  hints:
+    - "`static_cast<타입>(값)` 모양입니다."
+  explain: "`static_cast`는 바꿀 수 없는 타입이면 컴파일 에러를 내서 C 방식 캐스팅보다 안전합니다."
+- id: 3
+  type: write
+  title: 실패를 optional로
+  prompt: 변환에 성공하면 값을, 실패하면 빈 값을 반환하는 `parse`를 완성하세요.
+  code: |
+    #include <iostream>
+    #include <optional>
+    #include <stdexcept>
+    #include <string>
+
+    std::optional<int> parse(const std::string& text) {
+        // <solve> return 0;
+        try {
+            return std::stoi(text);
+        } catch (const std::exception&) {
+            return std::nullopt;
+        }
+        // <end>
+    }
+
+    int main() {
+        std::cout << parse("42").value_or(-1) << "\n";
+        std::cout << parse("abc").value_or(-1) << "\n";
+    }
+  expected: |
+    42
+    -1
+  hints:
+    - "`std::stoi`는 실패하면 예외를 던집니다."
+    - "빈 값은 `std::nullopt`입니다."
+  explain: "`std::optional`은 Kotlin의 `Int?`처럼 '값이 없을 수도 있음'을 나타냅니다."

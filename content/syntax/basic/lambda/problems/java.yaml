@@ -1,0 +1,77 @@
+- id: 1
+  type: blank
+  title: 람다 기본 모양
+  prompt: 두 수를 더하는 람다를 만들고 실행하세요.
+  code: |
+    import java.util.function.*;
+
+    public class Main {
+        public static void main(String[] args) {
+            BinaryOperator<Integer> add = (a, b) ⟦->⟧ a + b;
+            System.out.println(add.⟦apply⟧(2, 3));
+
+            Function<String, Integer> length = String⟦::⟧length;
+            System.out.println(length.apply("hello"));
+        }
+    }
+  expected: |
+    5
+    5
+  hints:
+    - "Java의 화살표는 `=>`가 아닙니다."
+    - "Java 람다는 `add(2, 3)`처럼 바로 부를 수 없고, 인터페이스의 메서드를 불러야 합니다."
+    - "마지막 빈칸은 메서드 참조 기호입니다. 콜론 두 개입니다."
+  explain: "`BinaryOperator`, `Function`의 메서드 이름은 `apply`입니다. `Predicate`는 `test`, `Supplier`는 `get`입니다."
+- id: 2
+  type: fix
+  title: 람다에서 바깥 변수를 바꿀 수 없다
+  prompt: 컴파일이 안 됩니다. 합계 `6`이 나오도록 고치세요.
+  buggy: |
+    import java.util.*;
+
+    public class Main {
+        public static void main(String[] args) {
+            List<Integer> nums = List.of(1, 2, 3);
+            int sum = 0;
+            nums.forEach(n -> sum += n);
+            System.out.println(sum);
+        }
+    }
+  code: |
+    import java.util.*;
+
+    public class Main {
+        public static void main(String[] args) {
+            List<Integer> nums = List.of(1, 2, 3);
+            int sum = nums.stream().mapToInt(n -> n).sum();
+            System.out.println(sum);
+        }
+    }
+  expected: "6"
+  hints:
+    - "람다는 값이 바뀌지 않는 지역 변수만 쓸 수 있습니다."
+    - "스트림의 `mapToInt(...).sum()`을 쓰거나 일반 `for`문을 씁니다."
+  explain: 람다가 쓰는 지역 변수는 사실상 `final`이어야 합니다. 바꾸는 대신 결과를 반환하는 방식으로 씁니다.
+- id: 3
+  type: write
+  title: 길이 순서로 정렬
+  prompt: 이름을 **길이 순서로**, 길이가 같으면 **가나다(알파벳) 순서로** 정렬하세요.
+  code: |
+    import java.util.*;
+
+    public class Main {
+        public static void main(String[] args) {
+            List<String> names = new ArrayList<>(List.of("pear", "banana", "kiwi", "apple"));
+            // <solve>
+            names.sort((a, b) -> a.length() != b.length() ? a.length() - b.length() : a.compareTo(b));
+            // <end>
+            System.out.println(names);
+        }
+    }
+  expected: "[kiwi, pear, apple, banana]"
+  requires:
+    - { pattern: '->|::', message: "람다나 메서드 참조를 쓰세요." }
+  hints:
+    - "`names.sort((a, b) -> ...)`는 음수면 `a`가 앞, 양수면 `b`가 앞입니다."
+    - "`Comparator.comparing(String::length).thenComparing(...)`으로 써도 됩니다."
+  explain: "`Comparator.comparingInt(String::length).thenComparing(Comparator.naturalOrder())`가 더 읽기 쉽습니다."

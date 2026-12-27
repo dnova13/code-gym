@@ -1,0 +1,100 @@
+- id: 1
+  type: blank
+  title: 처음 쓸 때 계산하기
+  prompt: "`report`를 **처음 읽을 때 한 번만** 만들도록 완성하세요."
+  code: |
+    class Page {
+        val report: String ⟦by⟧ ⟦lazy⟧ {
+            println("만드는 중")
+            "보고서"
+        }
+    }
+
+    fun main() {
+        val page = Page()
+        println("시작")
+        println(page.report)
+        println(page.report)
+    }
+  expected: |
+    시작
+    만드는 중
+    보고서
+    보고서
+  hints:
+    - "첫 빈칸은 '~에게 맡겨서'라는 뜻의 키워드입니다."
+    - "'게으른'이라는 뜻의 함수입니다."
+  explain: "`= lazy { }`로 쓰면 값이 아니라 `Lazy` 객체가 들어갑니다. `by`가 있어야 값을 꺼내 줍니다."
+- id: 2
+  type: write
+  title: 일부만 바꾸는 클래스
+  prompt: |
+    `Storage`를 감싸서 `save`를 부를 때마다 `저장: 내용`을 먼저 출력하는 `LoggingStorage`를 완성하세요. `count`는 직접 만들지 말고 **위임**하세요.
+  code: |
+    interface Storage {
+        fun save(text: String)
+        fun count(): Int
+    }
+
+    class MemoryStorage : Storage {
+        private val items = mutableListOf<String>()
+        override fun save(text: String) { items += text }
+        override fun count() = items.size
+    }
+
+    // <solve>
+    class LoggingStorage(private val inner: Storage) : Storage by inner {
+        override fun save(text: String) {
+            println("저장: $text")
+            inner.save(text)
+        }
+    }
+    // <end>
+
+    fun main() {
+        val storage: Storage = LoggingStorage(MemoryStorage())
+        storage.save("가")
+        storage.save("나")
+        println(storage.count())
+    }
+  expected: |
+    저장: 가
+    저장: 나
+    2
+  requires:
+    - { pattern: 'Storage\s+by\s+\w+', message: "`: Storage by ...`로 위임하세요." }
+  hints:
+    - "`class LoggingStorage(private val inner: Storage) : Storage by inner`로 시작합니다."
+    - "재정의한 `save` 안에서 `inner.save(text)`도 불러야 실제로 저장됩니다."
+  explain: 함수가 20개인 인터페이스라도 바꿀 것 하나만 쓰면 됩니다.
+- id: 3
+  type: write
+  title: 위임 객체 직접 만들기
+  prompt: 값을 넣을 때 **앞뒤 공백을 지워서** 저장하는 위임 클래스 `Trimmed`를 완성하세요.
+  code: |
+    import kotlin.reflect.KProperty
+
+    class Trimmed {
+        private var value = ""
+        // <solve>
+        operator fun getValue(thisRef: Any?, property: KProperty<*>): String = value
+        operator fun setValue(thisRef: Any?, property: KProperty<*>, newValue: String) {
+            value = newValue.trim()
+        }
+        // <end>
+    }
+
+    class Form {
+        var name: String by Trimmed()
+    }
+
+    fun main() {
+        val form = Form()
+        form.name = "  모카  "
+        println("[${form.name}]")
+    }
+  expected: "[모카]"
+  hints:
+    - "`operator fun getValue(thisRef: Any?, property: KProperty<*>): String`이 필요합니다."
+    - "`var`이므로 `setValue`도 필요합니다. 마지막 인자가 새 값입니다."
+  explain: "`property.name`으로 속성 이름도 알 수 있어서, 설정 파일이나 DB와 연결하는 위임도 만들 수 있습니다."

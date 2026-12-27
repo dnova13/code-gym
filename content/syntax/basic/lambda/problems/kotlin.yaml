@@ -1,0 +1,65 @@
+- id: 1
+  type: blank
+  title: 람다 기본 모양
+  prompt: 두 수를 더하는 람다와, 각 값을 두 배로 만드는 람다를 완성하세요.
+  code: |
+    fun main() {
+        val add: (Int, Int) -> Int = { a, b ⟦->⟧ a + b }
+        println(add(2, 3))
+
+        val nums = listOf(1, 2, 3)
+        println(nums.map { ⟦it⟧ * 2 })
+    }
+  expected: |
+    5
+    [2, 4, 6]
+  hints:
+    - "인자와 본문을 나누는 화살표입니다."
+    - "인자가 하나일 때 자동으로 생기는 이름이 있습니다."
+  explain: "Kotlin 람다는 중괄호 안에 화살표가 있습니다. 인자가 하나면 화살표를 빼고 `it`을 씁니다."
+- id: 2
+  type: write
+  title: 함수를 받는 함수
+  prompt: 함수 `f`를 받아서 `x`에 두 번 적용하는 `applyTwice`를 완성하세요. 인자 타입도 직접 적습니다.
+  code: |
+    // <solve>
+    fun applyTwice(x: Int, f: (Int) -> Int): Int {
+        return f(f(x))
+    }
+    // <end>
+
+    fun main() {
+        println(applyTwice(3) { it + 10 })
+        println(applyTwice(3) { it * it })
+    }
+  expected: |
+    23
+    81
+  hints:
+    - "정수를 받아 정수를 반환하는 함수의 타입은 `(Int) -> Int`입니다."
+  explain: 마지막 인자가 함수면 호출할 때 람다를 괄호 밖에 쓸 수 있습니다.
+- id: 3
+  type: translate
+  title: Java의 정렬을 Kotlin으로
+  prompt: 왼쪽 Java 코드처럼 이름을 **길이 순서로** 정렬한 새 리스트를 만드세요.
+  from:
+    lang: java
+    code: |
+      List<String> sorted = names.stream()
+          .sorted(Comparator.comparingInt(n -> n.length()))
+          .toList();
+  code: |
+    fun main() {
+        val names = listOf("banana", "kiwi", "apple")
+        // <solve> val sorted = names
+        val sorted = names.sortedBy { it.length }
+        // <end>
+        println(sorted)
+    }
+  expected: "[kiwi, apple, banana]"
+  requires:
+    - { pattern: '\{[^{}]*length[^{}]*\}', message: "람다로 길이를 비교하세요." }
+  hints:
+    - "`sorted`로 시작하고 '기준'을 받는 함수가 있습니다."
+    - "`sortedBy { 기준 }` 모양입니다."
+  explain: "`sortedBy`는 새 리스트를 만들고, `sortBy`는 원래 `MutableList`를 바꿉니다."

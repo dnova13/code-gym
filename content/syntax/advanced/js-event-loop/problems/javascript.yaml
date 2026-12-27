@@ -1,0 +1,70 @@
+- id: 1
+  type: quiz
+  title: 출력 순서 맞히기
+  prompt: 이 코드가 출력하는 순서를 고르세요.
+  code: |
+    console.log("A");
+    setTimeout(() => console.log("B"), 0);
+    Promise.resolve().then(() => console.log("C"));
+    console.log("D");
+  choices:
+    - "A B C D"
+    - "A D C B"
+    - "A D B C"
+    - "A C D B"
+  answer: 1
+  hints:
+    - "지금 코드를 끝까지 실행하고 나서 줄을 봅니다."
+    - "Promise의 `then`이 `setTimeout`보다 먼저입니다."
+  explain: "`A`, `D`가 바로 실행되고, 마이크로태스크인 `C`, 매크로태스크인 `B` 순서입니다."
+- id: 2
+  type: quiz
+  title: await가 있을 때
+  prompt: 이 코드가 출력하는 순서를 고르세요.
+  code: |
+    async function f() {
+      console.log("A");
+      await null;
+      console.log("B");
+    }
+    f();
+    console.log("C");
+  choices:
+    - "A B C"
+    - "C A B"
+    - "A C B"
+    - "C B A"
+  answer: 2
+  hints:
+    - "`async` 함수도 부르면 바로 실행을 시작합니다."
+    - "`await` 다음 줄은 나중으로 미뤄집니다."
+  explain: "`await` 앞의 `A`는 바로 출력됩니다. `await`에서 함수를 빠져나와 `C`를 출력하고, 돌아와 `B`를 출력합니다."
+- id: 3
+  type: write
+  title: 중간중간 양보하기
+  prompt: |
+    큰 배열을 나눠서 더하는 `sumInChunks`를 완성하세요. `size`개를 처리할 때마다 **다른 일이 끼어들 수 있게** 양보해야 합니다.
+
+    양보하지 않으면 `타이머`가 `합계`보다 늦게 나옵니다.
+  code: |
+    async function sumInChunks(numbers, size) {
+      let sum = 0;
+      // <solve>
+      for (let i = 0; i < numbers.length; i += size) {
+        for (const n of numbers.slice(i, i + size)) sum += n;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      // <end>
+      return sum;
+    }
+
+    setTimeout(() => console.log("타이머"), 0);
+    const numbers = Array.from({ length: 1000 }, (_, i) => i + 1);
+    console.log("합계", await sumInChunks(numbers, 100));
+  expected: |
+    타이머
+    합계 500500
+  hints:
+    - "`await null`은 마이크로태스크라서 `setTimeout`에게 차례가 가지 않습니다."
+    - "`await new Promise((resolve) => setTimeout(resolve, 0))`로 매크로태스크까지 양보합니다."
+  explain: 브라우저에서 큰 계산을 할 때 화면이 멈추지 않게 하는 방법입니다.

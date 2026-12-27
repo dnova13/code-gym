@@ -1,0 +1,112 @@
+- id: 1
+  type: blank
+  title: 이름으로 메서드 부르기
+  prompt: 메서드 이름 `"shout"`만 가지고 메서드를 찾아 실행하세요.
+  code: |
+    import java.lang.reflect.Method;
+
+    public class Main {
+        public static class Speaker {
+            public String shout(String text) {
+                return text + "!";
+            }
+        }
+
+        public static void main(String[] args) throws Exception {
+            Speaker speaker = new Speaker();
+            Method method = speaker.⟦getClass⟧().⟦getMethod⟧("shout", String.class);
+            System.out.println(method.⟦invoke⟧(speaker, "안녕"));
+        }
+    }
+  expected: "안녕!"
+  hints:
+    - "객체에게 자기 클래스를 물어보는 메서드입니다."
+    - "두 번째는 이름과 인자 타입으로 메서드를 찾습니다."
+    - "마지막은 '불러내다'라는 뜻입니다."
+  explain: 같은 이름의 메서드가 여러 개일 수 있어서 인자 타입까지 알려줘야 합니다.
+- id: 2
+  type: fix
+  title: private 필드를 못 읽는다
+  prompt: "`IllegalAccessException`이 납니다. 별도 클래스 `Account`의 `private` 필드를 읽도록 고치세요. `Account`는 바꾸지 않습니다."
+  buggy: |
+    import java.lang.reflect.Field;
+
+    class Account {
+        private int balance = 1000;
+    }
+
+    public class Main {
+        public static void main(String[] args) throws Exception {
+            Account account = new Account();
+            Field field = Account.class.getDeclaredField("balance");
+            System.out.println(field.get(account));
+        }
+    }
+  code: |
+    import java.lang.reflect.Field;
+
+    class Account {
+        private int balance = 1000;
+    }
+
+    public class Main {
+        public static void main(String[] args) throws Exception {
+            Account account = new Account();
+            Field field = Account.class.getDeclaredField("balance");
+            field.setAccessible(true);
+            System.out.println(field.get(account));
+        }
+    }
+  expected: "1000"
+  requires:
+    - { pattern: 'private int balance', message: "`Account`의 `private`은 그대로 두세요." }
+  hints:
+    - "읽기 전에 '접근 가능하게' 바꾸는 메서드를 부릅니다."
+  explain: "모듈로 막힌 JDK 내부 클래스는 `setAccessible(true)`로도 열 수 없습니다."
+- id: 3
+  type: write
+  title: 객체를 글자로 바꾸기
+  prompt: |
+    어떤 객체든 `이름=값` 모양으로 바꾸는 `dump`를 완성하세요. 필드를 **이름 순서로** 정렬하고 `, `로 잇습니다.
+
+    JSON 라이브러리가 하는 일의 축소판입니다.
+  code: |
+    import java.lang.reflect.Field;
+    import java.util.*;
+
+    public class Main {
+        static class Book {
+            private String title = "자바";
+            private int pages = 300;
+        }
+
+        static class Point {
+            int y = 2;
+            int x = 1;
+        }
+
+        static String dump(Object target) throws IllegalAccessException {
+            // <solve> return "";
+            Field[] fields = target.getClass().getDeclaredFields();
+            Arrays.sort(fields, Comparator.comparing(Field::getName));
+            List<String> parts = new ArrayList<>();
+            for (Field field : fields) {
+                field.setAccessible(true);
+                parts.add(field.getName() + "=" + field.get(target));
+            }
+            return String.join(", ", parts);
+            // <end>
+        }
+
+        public static void main(String[] args) throws Exception {
+            System.out.println(dump(new Book()));
+            System.out.println(dump(new Point()));
+        }
+    }
+  expected: |
+    pages=300, title=자바
+    x=1, y=2
+  hints:
+    - "`target.getClass().getDeclaredFields()`로 필드 목록을 얻습니다."
+    - "각 필드의 `getName()`과 `get(target)`을 이어 붙입니다."
+  explain: "`getDeclaredFields()`는 순서를 보장하지 않아서 정렬이 필요합니다."
