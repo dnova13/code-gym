@@ -1,0 +1,126 @@
+- id: 1
+  type: blank
+  title: 필드 이름과 태그
+  prompt: 구조체의 필드를 돌면서 태그를 읽으세요.
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"⟦reflect⟧"
+    )
+
+    type Item struct {
+    	Name  string `db:"item_name"`
+    	Price int    `db:"price"`
+    }
+
+    func main() {
+    	t := reflect.⟦TypeOf⟧(Item{})
+    	for i := range t.⟦NumField()⟧ {
+    		f := t.Field(i)
+    		fmt.Println(f.Name, f.Tag.⟦Get⟧("db"))
+    	}
+    }
+  expected: |
+    Name item_name
+    Price price
+  hints:
+    - "'비추다'라는 뜻의 패키지입니다."
+    - "필드의 수(number)를 돌려주는 메서드입니다."
+  explain: "태그는 그냥 문자열입니다. `json`이나 `db` 같은 이름은 읽는 쪽이 정한 약속입니다."
+- id: 2
+  type: write
+  title: 구조체를 맵으로
+  prompt: "대문자 필드만 `map[string]any`로 바꾸는 `toMap`을 완성하세요. 구조체나 구조체의 주소를 받습니다."
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"reflect"
+    )
+
+    func toMap(x any) map[string]any {
+    	result := map[string]any{}
+    	// <solve> _ = reflect.TypeOf(x)
+    	v := reflect.ValueOf(x)
+    	if v.Kind() == reflect.Pointer {
+    		v = v.Elem()
+    	}
+    	t := v.Type()
+    	for i := range t.NumField() {
+    		if t.Field(i).IsExported() {
+    			result[t.Field(i).Name] = v.Field(i).Interface()
+    		}
+    	}
+    	// <end>
+    	return result
+    }
+
+    type User struct {
+    	Name string
+    	Age  int
+    	memo string
+    }
+
+    func main() {
+    	fmt.Println(toMap(User{"kim", 20, "비밀"}))
+    	fmt.Println(toMap(&User{Name: "lee"}))
+    }
+  expected: |
+    map[Age:20 Name:kim]
+    map[Age:0 Name:lee]
+  hints:
+    - "주소가 오면 `Elem()`으로 따라갑니다."
+    - "이름은 `Type`에서, 값은 `Value`에서 얻습니다."
+  explain: "`encoding/json`이 하는 일의 첫 단계입니다."
+- id: 3
+  type: fix
+  title: 값을 바꿀 수 없다
+  prompt: "`using unaddressable value`라며 멈춥니다. `lee`가 나오게 고치세요."
+  buggy: |
+    package main
+
+    import (
+    	"fmt"
+    	"reflect"
+    )
+
+    type User struct{ Name string }
+
+    func rename(x any, name string) {
+    	reflect.ValueOf(x).FieldByName("Name").SetString(name)
+    }
+
+    func main() {
+    	u := User{"kim"}
+    	rename(u, "lee")
+    	fmt.Println(u.Name)
+    }
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"reflect"
+    )
+
+    type User struct{ Name string }
+
+    func rename(x any, name string) {
+    	reflect.ValueOf(x).Elem().FieldByName("Name").SetString(name)
+    }
+
+    func main() {
+    	u := User{"kim"}
+    	rename(&u, "lee")
+    	fmt.Println(u.Name)
+    }
+  expected: lee
+  requires:
+    - { pattern: 'reflect\.ValueOf', message: "리플렉션으로 바꾸세요." }
+  hints:
+    - "값을 넘기면 복사본이라 바꿔도 소용없으므로 Go가 막습니다."
+    - "주소를 넘기고, 받은 쪽에서 `Elem()`으로 따라갑니다."
+  explain: "`json.Unmarshal(data, &user)`에 `&`가 필요한 것도 같은 이유입니다."

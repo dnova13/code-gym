@@ -1,0 +1,76 @@
+- id: 1
+  type: blank
+  title: 몫과 나머지
+  prompt: "130분을 `2시간 10분`으로 바꾸고, 짝수인지 고르세요."
+  code: |
+    #include <stdio.h>
+
+    int main(void) {
+        int minutes = 130;
+        printf("%d시간 %d분\n", minutes ⟦/⟧ 60, minutes ⟦%⟧ 60);
+        printf("%s\n", minutes % 2 == 0 ⟦?⟧ "짝수" : "홀수");
+        return 0;
+    }
+  expected: |
+    2시간 10분
+    짝수
+  hints:
+    - "정수끼리 나누면 몫만 남습니다."
+    - "조건 뒤에 오는 기호입니다."
+  explain: "`조건 ? 참일 때 : 거짓일 때`를 삼항 연산자라고 합니다."
+- id: 2
+  type: fix
+  title: 항상 관리자가 된다
+  prompt: "`level`이 `0`이니 `일반`이 나와야 하는데 `관리자`가 나옵니다. 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    int main(void) {
+        int level = 0;
+        if ((level = 9)) {
+            printf("관리자\n");
+        } else {
+            printf("일반\n");
+        }
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    int main(void) {
+        int level = 0;
+        if (level == 9) {
+            printf("관리자\n");
+        } else {
+            printf("일반\n");
+        }
+        return 0;
+    }
+  expected: 일반
+  requires:
+    - { pattern: 'level\s*(==|!=)\s*9|9\s*(==|!=)\s*level', message: "`level`이 9인지 비교하세요." }
+  hints:
+    - "`=`는 대입입니다. 대입한 값 `9`가 조건이 됩니다."
+  explain: "0이 아닌 값은 모두 참입니다. 괄호가 한 겹이면 `-Wall`이 경고해 주는데, 두 겹이면 일부러 한 것으로 보고 넘어갑니다."
+- id: 3
+  type: write
+  title: 돌고 도는 번호
+  prompt: "`0`부터 `size - 1`까지 돌고 도는 번호를 구합니다. 음수가 들어와도 항상 0 이상을 반환하세요."
+  code: |
+    #include <stdio.h>
+
+    int wrap(int index, int size) {
+        // <solve> return index;
+        return (index % size + size) % size;
+        // <end>
+    }
+
+    int main(void) {
+        printf("%d %d %d %d\n", wrap(3, 7), wrap(7, 7), wrap(-1, 7), wrap(-8, 7));
+        return 0;
+    }
+  expected: 3 0 6 6
+  hints:
+    - "C에서 `-1 % 7`은 `-1`입니다."
+    - "나머지에 `size`를 더한 뒤 다시 나머지를 구합니다."
+  explain: "더하기만 하면 원래 양수였던 값이 `size` 이상이 되므로 나머지를 한 번 더 구합니다."

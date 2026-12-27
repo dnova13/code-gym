@@ -1,0 +1,93 @@
+- id: 1
+  type: blank
+  title: 블록의 부품
+  prompt: 크기 64, 머리 4개인 블록의 부품을 채우세요.
+  code: |
+    import torch
+    from torch import nn
+
+    dim = 64
+    norm1, norm2 = nn.⟦LayerNorm⟧(dim), nn.LayerNorm(dim)
+    attention = nn.⟦MultiheadAttention⟧(dim, num_heads=4, batch_first=True)
+    think = nn.Sequential(nn.Linear(dim, 4 * dim), nn.GELU(), nn.Linear(⟦4 * dim⟧, dim))
+
+    x = torch.randn(2, 10, dim)
+    h = norm1(x)
+    x = ⟦x⟧ + attention(h, h, h)[0]     # 건너뛰는 길
+    x = x + think(norm2(x))
+    print(*x.shape)
+    print(dim // attention.num_heads)   # 머리 하나의 크기
+  expected: |
+    2 10 64
+    16
+  hints:
+    - "원래 값에 어텐션의 결과를 더합니다."
+    - "4배로 늘린 것을 다시 줄입니다."
+  explain: "Q, K, V가 모두 같은 문장에서 나오는 것을 셀프 어텐션이라고 합니다. 그래서 `h`를 세 번 넣습니다."
+- id: 2
+  type: write
+  title: 블록 연결하기
+  prompt: |
+    부품은 만들어 두었습니다. `forward`를 완성하세요.
+
+    1. `norm1` → `attention` → 원래 값에 더하기
+    2. `norm2` → `think` → 1의 결과에 더하기
+
+    뒤의 단어를 보지 못하게 `attention(h, h, h, attn_mask=hide)`로 마스크를 넘깁니다. `nn.MultiheadAttention`에서는 `True`가 **가리는** 자리입니다.
+  code: |
+    import torch
+    from torch import nn
+
+    class Block(nn.Module):
+        def __init__(self, dim, heads):
+            super().__init__()
+            self.norm1, self.norm2 = nn.LayerNorm(dim), nn.LayerNorm(dim)
+            self.attention = nn.MultiheadAttention(dim, heads, batch_first=True)
+            self.think = nn.Sequential(nn.Linear(dim, 4 * dim), nn.GELU(), nn.Linear(4 * dim, dim))
+
+        def forward(self, x):
+            length = x.size(1)
+            # <solve> return x
+            hide = torch.ones(length, length, dtype=torch.bool).triu(1)
+            h = self.norm1(x)
+            x = x + self.attention(h, h, h, attn_mask=hide)[0]
+            return x + self.think(self.norm2(x))
+            # <end>
+  suffix: |
+    torch.manual_seed(0)
+    block = Block(16, 2).eval()
+    x = torch.randn(1, 5, 16)
+    with torch.no_grad():
+        out = block(x)
+        print(*out.shape, not torch.allclose(out, x))
+
+        changed = x.clone()
+        changed[0, 3] = torch.randn(16)                      # 3번 단어만 바꾸면
+        moved = (block(changed) - out).abs().amax(dim=2)[0] > 1e-4
+        print(*moved.int().tolist())            # 3번과 그 뒤만 달라져야 한다
+
+        block.attention.out_proj.weight.zero_()  # 부품이 0을 내면
+        block.attention.out_proj.bias.zero_()
+        block.think[2].weight.zero_()
+        block.think[2].bias.zero_()
+        print(torch.allclose(block(x), x))      # 원래 값이 그대로 나와야 한다
+  expected: |
+    1 5 16 True
+    0 0 0 1 1
+    True
+  hints:
+    - "가릴 자리는 대각선 **위쪽**입니다. `torch.ones(n, n, dtype=torch.bool).triu(1)`"
+    - "`attention`은 (결과, 비율) 두 개를 돌려주므로 `[0]`을 씁니다."
+    - "더하는 것은 정규화한 `h`가 아니라 원래 `x`입니다."
+  explain: "정규화를 앞에 두는 이 모양을 Pre-LN이라고 합니다. 깊게 쌓아도 안정적이라 요즘 모델이 대부분 씁니다."
+- id: 3
+  type: quiz
+  title: 너무 잘 배운 모델
+  prompt: 다음 단어를 맞히는 모델의 학습 손실이 금방 0에 가까워졌는데, 글을 쓰게 하면 엉뚱한 말만 합니다. 가장 의심되는 것은?
+  choices:
+    - "인과 마스크를 빼먹어서 답을 미리 보고 있었다"
+    - "머리의 수가 너무 적다"
+    - "학습률이 너무 작다"
+    - "LayerNorm을 앞에 두었다"
+  answer: 0
+  explain: "정답은 바로 다음 자리에 있습니다. 뒤를 볼 수 있으면 베끼기만 하면 됩니다. 글을 쓸 때는 뒤가 없으므로 아무것도 못 합니다."

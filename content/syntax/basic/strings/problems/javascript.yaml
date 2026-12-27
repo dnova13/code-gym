@@ -1,0 +1,57 @@
+- id: 1
+  type: blank
+  title: 템플릿 문자열
+  prompt: "`KIM: 3.14`가 나오게 하세요."
+  code: |
+    const name = "kim";
+    const score = 3.14159;
+    console.log(⟦`${name.toUpperCase()}: ${score.toFixed(2)}`⟧);
+  expected: "KIM: 3.14"
+  requires:
+    - { pattern: '\bname\b[\s\S]*name', message: "`name`을 쓰세요." }
+  hints:
+    - "역따옴표로 감싸고 값은 `${ ... }`로 넣습니다."
+    - "소수 자릿수를 정하는 메서드는 `toFixed`입니다."
+  explain: "`toFixed`의 결과는 숫자가 아니라 문자열입니다. `score.toFixed(2) + 1`은 `3.141`이 됩니다."
+- id: 2
+  type: write
+  title: 주소의 값 꺼내기
+  prompt: "`a=1&b=2` 모양의 글에서 `key`의 값을 찾아 반환하세요. 없으면 `없음`입니다."
+  code: |
+    function find(query, key) {
+      // <solve> return "";
+      for (const pair of query.split("&")) {
+        const [name, value] = pair.split("=");
+        if (name === key) return value;
+      }
+      return "없음";
+      // <end>
+    }
+
+    console.log(find("page=2&sort=name", "sort"));
+    console.log(find("page=2&sort=name", "page"));
+    console.log(find("page=2", "q"));
+  expected: |
+    name
+    2
+    없음
+  hints:
+    - "`&`로 나눈 뒤, 하나하나를 `=`로 다시 나눕니다."
+    - "`const [name, value] = pair.split(\"=\")`로 바로 풀어 담을 수 있습니다."
+  explain: "실제 코드에서는 `new URLSearchParams(query).get(key)`를 씁니다. 한글처럼 변환이 필요한 글자까지 처리해 줍니다."
+- id: 3
+  type: fix
+  title: 하나만 바뀐다
+  prompt: "`-`를 모두 지워서 `01012345678`이 나와야 합니다. 고치세요."
+  buggy: |
+    const phone = "010-1234-5678";
+    console.log(phone.replace("-", ""));
+  code: |
+    const phone = "010-1234-5678";
+    console.log(phone.replaceAll("-", ""));
+  expected: "01012345678"
+  requires:
+    - { pattern: 'phone\s*\.', message: "`phone`에서 지우세요." }
+  hints:
+    - "`replace`에 문자열을 넣으면 첫 번째 하나만 바꿉니다."
+  explain: "`replace(/-/g, \"\")`처럼 `g`가 붙은 정규식을 써도 모두 바뀝니다."

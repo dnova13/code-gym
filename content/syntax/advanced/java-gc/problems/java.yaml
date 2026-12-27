@@ -1,0 +1,94 @@
+- id: 1
+  type: quiz
+  title: 무엇이 치워질까
+  prompt: |
+    `(가)` 지점에서 GC가 치울 수 있는 객체는 몇 개일까요?
+
+    ```java
+    class Node { Node next; }
+
+    Node a = new Node();   // 1
+    Node b = new Node();   // 2
+    Node c = new Node();   // 3
+    a.next = b;
+    b.next = a;
+    a = null;
+    b = null;
+    // (가)
+    System.out.println(c);
+    ```
+  choices: ["0개", "1개", "2개", "3개"]
+  answer: 2
+  explain: "1과 2는 서로 가리키고 있지만 밖에서 닿을 길이 없으므로 치울 수 있습니다. `c`는 아래에서 쓰이므로 남습니다."
+- id: 2
+  type: fix
+  title: 끝없이 커지는 캐시
+  prompt: "캐시가 지워지지 않아 메모리가 계속 늘어납니다. 가장 오래된 것부터 버려 최대 3개만 남게 고치세요. `3 [7, 8, 9]`가 나와야 합니다."
+  buggy: |
+    import java.util.*;
+
+    public class Main {
+        static final int LIMIT = 3;
+        static final Map<Integer, String> cache = new LinkedHashMap<>();
+
+        static void put(int key, String value) {
+            cache.put(key, value);
+        }
+
+        public static void main(String[] args) {
+            for (int i = 0; i < 10; i++) put(i, "값" + i);
+            System.out.println(cache.size() + " " + cache.keySet());
+        }
+    }
+  code: |
+    import java.util.*;
+
+    public class Main {
+        static final int LIMIT = 3;
+        static final Map<Integer, String> cache = new LinkedHashMap<>();
+
+        static void put(int key, String value) {
+            cache.put(key, value);
+            if (cache.size() > LIMIT) {
+                Integer oldest = cache.keySet().iterator().next();
+                cache.remove(oldest);
+            }
+        }
+
+        public static void main(String[] args) {
+            for (int i = 0; i < 10; i++) put(i, "값" + i);
+            System.out.println(cache.size() + " " + cache.keySet());
+        }
+    }
+  expected: 3 [7, 8, 9]
+  hints:
+    - "`LinkedHashMap`은 넣은 순서를 지키므로 첫 키가 가장 오래된 것입니다."
+    - "`removeEldestEntry`를 다시 정의하는 방법도 있습니다."
+  explain: "`static`에서 닿을 수 있는 것은 GC가 절대 치우지 않습니다. 캐시에는 항상 한계를 둡니다."
+- id: 3
+  type: write
+  title: 깊은 재귀 없애기
+  prompt: "재귀로 만든 `sum`은 깊이가 깊어지면 스택이 넘칩니다. `n`이 백만이어도 되게 반복문으로 완성하세요."
+  code: |
+    public class Main {
+        static long sum(int n) {
+            // <solve> return n == 0 ? 0 : n + sum(n - 1);
+            long total = 0;
+            for (int i = 1; i <= n; i++) total += i;
+            return total;
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            System.out.println(sum(10));
+            System.out.println(sum(1_000_000));
+        }
+    }
+  expected: |
+    55
+    500000500000
+  forbids:
+    - { pattern: 'sum\(n\s*-\s*1\)', message: "재귀 없이 푸세요." }
+  hints:
+    - "부를 때마다 스택에 기록이 쌓입니다. 반복문은 쌓이지 않습니다."
+  explain: "힙은 기가바이트까지 쓸 수 있지만 스택은 스레드마다 보통 1MB 안팎입니다."

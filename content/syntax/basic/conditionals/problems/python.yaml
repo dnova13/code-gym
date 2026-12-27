@@ -1,0 +1,78 @@
+- id: 1
+  type: blank
+  title: elif와 거짓인 값
+  prompt: 점수를 나누고, 리스트가 비었는지 확인하세요.
+  code: |
+    score = 85
+    if score >= 90:
+        print("A")
+    ⟦elif⟧ score >= 80:
+        print("B")
+    ⟦else⟧:
+        print("C")
+
+    items = []
+    if ⟦not⟧ items:
+        print("비어 있음")
+  expected: |
+    B
+    비어 있음
+  hints:
+    - "`else if`를 줄인 단어입니다."
+    - "빈 리스트는 거짓입니다. '아니다'라는 단어를 붙입니다."
+  explain: "`len(items) == 0`이라고 써도 되지만 Python에서는 `not items`를 많이 씁니다."
+- id: 2
+  type: fix
+  title: 0개인데 입력이 없다고 한다
+  prompt: "`0`을 넣으면 `0개`가 나와야 하는데 `입력 없음`이 나옵니다. 고치세요."
+  buggy: |
+    def show(count: int | None) -> str:
+        if not count:
+            return "입력 없음"
+        return f"{count}개"
+
+    print(show(3), show(0), show(None))
+  code: |
+    def show(count: int | None) -> str:
+        if count is None:
+            return "입력 없음"
+        return f"{count}개"
+
+    print(show(3), show(0), show(None))
+  expected: 3개 0개 입력 없음
+  hints:
+    - "`0`도 거짓으로 칩니다."
+    - "`None`인지는 `is None`으로 확인합니다."
+  explain: "'값이 없음'과 '값이 0이거나 비어 있음'을 구분해야 할 때는 `is None`을 씁니다."
+- id: 3
+  type: write
+  title: match로 명령 처리하기
+  prompt: |
+    단어 리스트를 받아 처리하세요. `match`를 씁니다.
+    - `["go", 방향]`이면 `방향으로 이동`
+    - `["stop"]`이면 `멈춤`
+    - 그 밖에는 `모름`
+  code: |
+    def run(command: list[str]) -> str:
+        # <solve> return ""
+        match command:
+            case ["go", direction]:
+                return f"{direction}으로 이동"
+            case ["stop"]:
+                return "멈춤"
+            case _:
+                return "모름"
+        # <end>
+
+    print(run(["go", "동쪽"]))
+    print(run(["stop"]))
+    print(run(["go"]))
+  expected: |
+    동쪽으로 이동
+    멈춤
+    모름
+  requires:
+    - { pattern: '^\s*match\s', message: "`match`를 쓰세요." }
+  hints:
+    - "`case [\"go\", direction]:`은 길이가 2이고 첫 값이 `go`인 리스트와 맞고, 둘째 값을 변수에 담습니다."
+  explain: "`match`는 값 비교뿐 아니라 모양까지 비교합니다. `case` 뒤에 그냥 이름을 쓰면 비교가 아니라 담는 것이니 조심하세요."

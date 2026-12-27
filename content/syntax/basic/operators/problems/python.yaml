@@ -1,0 +1,63 @@
+- id: 1
+  type: blank
+  title: 몫과 거듭제곱
+  prompt: 몫, 나머지, 거듭제곱을 구하세요.
+  code: |
+    print(7 ⟦//⟧ 2)
+    print(7 ⟦%⟧ 2)
+    print(2 ⟦**⟧ 10)
+    print(1 < 5 ⟦and⟧ not 5 > 10)
+  expected: |
+    3
+    1
+    1024
+    True
+  hints:
+    - "`/`는 항상 실수가 나옵니다. 몫은 하나 더 씁니다."
+    - "'그리고'는 기호가 아니라 단어입니다."
+  explain: "`&&`, `||`, `!` 대신 `and`, `or`, `not`을 씁니다."
+- id: 2
+  type: fix
+  title: 큰 수에서만 틀린다
+  prompt: "두 값이 같으니 `같다`가 나와야 합니다. 비교하는 부분을 고치세요."
+  buggy: |
+    a = int("1000")
+    b = int("1000")
+    if a is b:
+        print("같다")
+    else:
+        print("다르다")
+  code: |
+    a = int("1000")
+    b = int("1000")
+    if a == b:
+        print("같다")
+    else:
+        print("다르다")
+  expected: 같다
+  requires:
+    - { pattern: 'if\s+a|if\s+b', message: "`a`와 `b`를 비교하세요." }
+  hints:
+    - "`is`는 같은 객체인지를 봅니다."
+  explain: "작은 수(-5 ~ 256)는 미리 만들어 둔 객체를 돌려써서 `is`도 우연히 맞습니다. `is`는 `x is None`에만 씁니다."
+- id: 3
+  type: translate
+  title: JavaScript의 조건을 Python으로
+  prompt: 왼쪽 함수와 똑같이 동작하는 `ticket`을 완성하세요. 한 줄로 써 보세요.
+  from:
+    lang: javascript
+    code: |
+      const ticket = (age) =>
+        age >= 13 && age <= 18 ? "청소년" : "일반";
+  code: |
+    def ticket(age: int) -> str:
+        # <solve> return ""
+        return "청소년" if 13 <= age <= 18 else "일반"
+        # <end>
+
+    print(ticket(12), ticket(13), ticket(18), ticket(19))
+  expected: 일반 청소년 청소년 일반
+  hints:
+    - "`참일 때 if 조건 else 거짓일 때` 순서입니다."
+    - "Python은 `13 <= age <= 18`처럼 이어 쓸 수 있습니다."
+  explain: "다른 언어의 `조건 ? a : b`와 순서가 달라서 자주 헷갈립니다."

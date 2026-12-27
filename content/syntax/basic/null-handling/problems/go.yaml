@@ -1,0 +1,108 @@
+- id: 1
+  type: blank
+  title: nil 확인하기
+  prompt: 포인터가 비어 있지 않을 때만 값을 꺼내세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    func show(name ⟦*string⟧) string {
+    	if name == ⟦nil⟧ {
+    		return "손님"
+    	}
+    	return ⟦*name⟧
+    }
+
+    func main() {
+    	kim := "kim"
+    	fmt.Println(show(⟦&kim⟧), show(nil))
+    }
+  expected: kim 손님
+  hints:
+    - "타입 앞의 별표는 '주소', 값 앞의 별표는 '그 주소에 있는 값'입니다."
+    - "주소를 만들 때는 `&`를 붙입니다."
+  explain: "Go의 `string`은 비어 있을 수는 있어도 없을 수는 없습니다. 구분이 필요하면 포인터를 씁니다."
+- id: 2
+  type: fix
+  title: 찾지 못했는데 바로 쓴다
+  prompt: "없는 사용자는 `없음`이 나와야 하는데 프로그램이 멈춥니다. `main`을 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    type User struct{ Name string }
+
+    func find(id int) *User {
+    	if id == 1 {
+    		return &User{"kim"}
+    	}
+    	return nil
+    }
+
+    func main() {
+    	for _, id := range []int{1, 2} {
+    		u := find(id)
+    		fmt.Println(u.Name)
+    	}
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    type User struct{ Name string }
+
+    func find(id int) *User {
+    	if id == 1 {
+    		return &User{"kim"}
+    	}
+    	return nil
+    }
+
+    func main() {
+    	for _, id := range []int{1, 2} {
+    		u := find(id)
+    		if u == nil {
+    			fmt.Println("없음")
+    			continue
+    		}
+    		fmt.Println(u.Name)
+    	}
+    }
+  expected: |
+    kim
+    없음
+  requires:
+    - { pattern: 'nil[\s\S]*nil', message: "`nil`인지 확인하세요." }
+  hints:
+    - "`nil`이 가리키는 곳은 없으므로 필드를 읽을 수 없습니다."
+  explain: "그래서 Go에서는 `(*User, error)`나 `(User, bool)`처럼 찾았는지를 함께 돌려주는 방식을 더 많이 씁니다."
+- id: 3
+  type: write
+  title: 0과 없음 구분하기
+  prompt: "점수가 있으면 `N점`, 없으면 `응시 안 함`을 반환하세요. 0점도 응시한 것입니다."
+  code: |
+    package main
+
+    import "fmt"
+
+    func show(scores map[string]int, name string) string {
+    	// <solve> return fmt.Sprintf("%d점", scores[name])
+    	score, ok := scores[name]
+    	if !ok {
+    		return "응시 안 함"
+    	}
+    	return fmt.Sprintf("%d점", score)
+    	// <end>
+    }
+
+    func main() {
+    	scores := map[string]int{"kim": 90, "lee": 0}
+    	fmt.Println(show(scores, "kim"), show(scores, "lee"), show(scores, "park"))
+    }
+  expected: 90점 0점 응시 안 함
+  hints:
+    - "맵에서 꺼낼 때 두 번째 값을 함께 받습니다."
+  explain: "`값, ok` 모양은 맵, 타입 단언, 채널에서 모두 같은 뜻으로 씁니다."

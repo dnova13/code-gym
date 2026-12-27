@@ -1,0 +1,101 @@
+- id: 1
+  type: blank
+  title: 앞뒤에 일을 더하기
+  prompt: 넘겨받은 일을 실행하고 앞뒤로 기록을 남기세요.
+  code: |
+    import java.util.function.*;
+
+    public class Main {
+        static <T> T logged(String name, ⟦Supplier<T>⟧ block) {
+            System.out.println(name + " 시작");
+            T result = block⟦.get()⟧;
+            System.out.println(name + " 끝");
+            return ⟦result⟧;
+        }
+
+        public static void main(String[] args) {
+            System.out.println(logged("계산", ⟦() ->⟧ 1 + 2));
+        }
+    }
+  expected: |
+    계산 시작
+    계산 끝
+    3
+  hints:
+    - "인자 없이 값을 내주는 함수형 인터페이스입니다. '공급하는 것'이라는 뜻입니다."
+  explain: "돌려줄 값이 없으면 `Runnable`을 받습니다."
+- id: 2
+  type: write
+  title: 감싸는 클래스
+  prompt: "`inner`의 결과를 `<b>`와 `</b>`로 감싸는 `Bold`를 만드세요."
+  code: |
+    public class Main {
+        interface Text { String render(); }
+        record Plain(String text) implements Text {
+            public String render() { return text; }
+        }
+
+        // <solve> record Bold(Text inner) implements Text { public String render() { return ""; } }
+        record Bold(Text inner) implements Text {
+            public String render() {
+                return "<b>" + inner.render() + "</b>";
+            }
+        }
+        // <end>
+
+        record Italic(Text inner) implements Text {
+            public String render() { return "<i>" + inner.render() + "</i>"; }
+        }
+
+        public static void main(String[] args) {
+            System.out.println(new Bold(new Italic(new Plain("안녕"))).render());
+        }
+    }
+  expected: <b><i>안녕</i></b>
+  hints:
+    - "같은 인터페이스를 구현하고, 안에 같은 인터페이스를 하나 담습니다."
+  explain: "`new BufferedReader(new InputStreamReader(System.in))`도 이 방식입니다. 기능을 겹겹이 끼웁니다."
+- id: 3
+  type: write
+  title: 다시 시도하기
+  prompt: "예외가 나면 최대 `times`번까지 다시 하는 `retry`를 완성하세요. 끝까지 실패하면 마지막 예외를 던집니다."
+  code: |
+    import java.util.function.Supplier;
+
+    public class Main {
+        static int count = 0;
+
+        static <T> T retry(int times, Supplier<T> block) {
+            // <solve> return block.get();
+            for (int i = 1; ; i++) {
+                try {
+                    return block.get();
+                } catch (RuntimeException e) {
+                    if (i >= times) throw e;
+                    System.out.println("다시 시도");
+                }
+            }
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            System.out.println(retry(3, () -> {
+                if (++count < 3) throw new IllegalStateException("실패");
+                return "성공 " + count;
+            }));
+            try {
+                retry(2, () -> { throw new IllegalStateException("항상 실패"); });
+            } catch (IllegalStateException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+  expected: |
+    다시 시도
+    다시 시도
+    성공 3
+    다시 시도
+    항상 실패
+  hints:
+    - "몇 번째 시도인지 세고, 마지막이면 잡은 예외를 다시 던집니다."
+  explain: "네트워크 요청에서 자주 씁니다. 실제로는 다시 하기 전에 조금씩 더 오래 기다립니다."

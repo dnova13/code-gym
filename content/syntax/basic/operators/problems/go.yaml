@@ -1,0 +1,89 @@
+- id: 1
+  type: blank
+  title: 몫과 나머지
+  prompt: "130분을 `2시간 10분`으로 바꾸세요."
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	minutes := 130
+    	hours := minutes ⟦/⟧ 60
+    	rest := minutes ⟦%⟧ 60
+    	fmt.Printf("%d시간 %d분\n", hours, rest)
+    	fmt.Println(hours > 1 ⟦&&⟧ rest > 0)
+    }
+  expected: |
+    2시간 10분
+    true
+  hints:
+    - "정수끼리 나누면 몫만 남습니다."
+    - "나머지는 퍼센트 기호입니다."
+  explain: "몫과 나머지는 단위를 바꾸거나 자리를 나눌 때 짝으로 씁니다."
+- id: 2
+  type: translate
+  title: Java의 삼항 연산자를 Go로
+  prompt: 왼쪽 메서드와 똑같이 동작하는 `label`을 완성하세요. Go에는 `? :`가 없습니다.
+  from:
+    lang: java
+    code: |
+      static String label(int stock) {
+          return stock > 0 ? "판매 중" : "품절";
+      }
+  code: |
+    package main
+
+    import "fmt"
+
+    func label(stock int) string {
+    	// <solve> return ""
+    	if stock > 0 {
+    		return "판매 중"
+    	}
+    	return "품절"
+    	// <end>
+    }
+
+    func main() {
+    	fmt.Println(label(3))
+    	fmt.Println(label(0))
+    }
+  expected: |
+    판매 중
+    품절
+  hints:
+    - "`if`에서 바로 반환하고, 나머지는 아래에서 반환합니다."
+  explain: "Go는 읽기 쉬움을 위해 일부러 삼항 연산자를 넣지 않았습니다. `else` 없이 먼저 반환하는 모양을 많이 씁니다."
+- id: 3
+  type: fix
+  title: "i++을 값으로 쓸 수 없다"
+  prompt: "`1 2`가 나와야 하는데 컴파일이 안 됩니다. 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	id := 1
+    	current := id++
+    	fmt.Println(current, id)
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	id := 1
+    	current := id
+    	id++
+    	fmt.Println(current, id)
+    }
+  expected: 1 2
+  requires:
+    - { pattern: 'current\s*:=\s*id|id\s*,|current\s*=\s*id', message: "`current`에 `id`의 처음 값을 담으세요." }
+  hints:
+    - "Go의 `i++`은 한 줄짜리 문장입니다."
+    - "대입과 늘리기를 두 줄로 나눕니다."
+  explain: "`i++`이 값이 아니어서 '쓰고 늘리나, 늘리고 쓰나'로 헷갈릴 일이 없습니다. `++i`도 없습니다."

@@ -1,0 +1,107 @@
+- id: 1
+  type: blank
+  title: 일을 맡기고 결과 받기
+  prompt: 스레드 풀에 일을 맡기고 결과를 기다리세요.
+  code: |
+    import java.util.concurrent.*;
+
+    public class Main {
+        public static void main(String[] args) throws Exception {
+            try (⟦ExecutorService⟧ pool = Executors.newFixedThreadPool(2)) {
+                ⟦Future<Integer>⟧ a = pool.⟦submit⟧(() -> 10 * 10);
+                Future<Integer> b = pool.submit(() -> 20 * 20);
+                System.out.println(a.⟦get()⟧ + b.get());
+            }
+        }
+    }
+  expected: "500"
+  hints:
+    - "'미래'에 받을 값이라는 뜻의 타입입니다."
+    - "결과가 나올 때까지 기다렸다가 꺼냅니다."
+  explain: "`submit`은 바로 돌아오므로 두 일이 동시에 진행됩니다. `submit` 직후에 `get`을 부르면 차례로 하는 것과 같습니다."
+- id: 2
+  type: fix
+  title: 더한 것이 사라진다
+  prompt: "8개 스레드가 10만 번씩 더해 `800000`이 나와야 하는데 더 작은 수가 나옵니다. 고치세요."
+  buggy: |
+    import java.util.*;
+
+    public class Main {
+        static int count = 0;
+
+        static void add() { count++; }
+
+        public static void main(String[] args) throws Exception {
+            List<Thread> threads = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                Thread t = new Thread(() -> {
+                    for (int j = 0; j < 100_000; j++) add();
+                });
+                threads.add(t);
+                t.start();
+            }
+            for (Thread t : threads) t.join();
+            System.out.println(count);
+        }
+    }
+  code: |
+    import java.util.*;
+
+    public class Main {
+        static int count = 0;
+
+        static synchronized void add() { count++; }
+
+        public static void main(String[] args) throws Exception {
+            List<Thread> threads = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                Thread t = new Thread(() -> {
+                    for (int j = 0; j < 100_000; j++) add();
+                });
+                threads.add(t);
+                t.start();
+            }
+            for (Thread t : threads) t.join();
+            System.out.println(count);
+        }
+    }
+  expected: "800000"
+  requires:
+    - { pattern: 'new Thread', message: "스레드 여러 개로 더하세요." }
+    - { pattern: 'synchronized|Atomic|Lock|LongAdder', message: "함께 쓰는 값을 안전하게 더하세요." }
+  hints:
+    - "`volatile`로는 해결되지 않습니다."
+    - "`synchronized`로 한 번에 한 스레드만 들어오게 하거나 `AtomicInteger`를 씁니다."
+  explain: "숫자 하나라면 `AtomicInteger`가 가장 빠르고 간단합니다."
+- id: 3
+  type: write
+  title: 동시에 세기
+  prompt: "여러 스레드에서 단어를 세는 `add`를 안전하게 완성하세요."
+  code: |
+    import java.util.*;
+    import java.util.concurrent.*;
+
+    public class Main {
+        static final Map<String, Integer> counts = new ConcurrentHashMap<>();
+
+        static void add(String word) {
+            // <solve> counts.put(word, 1);
+            counts.merge(word, 1, Integer::sum);
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            try (var pool = Executors.newFixedThreadPool(8)) {
+                for (int i = 0; i < 20_000; i++) {
+                    String word = "단어" + i % 2;
+                    pool.submit(() -> add(word));
+                }
+            }
+            System.out.println(new TreeMap<>(counts));
+        }
+    }
+  expected: "{단어0=10000, 단어1=10000}"
+  hints:
+    - "`getOrDefault`로 읽고 `put`으로 쓰면 그 사이에 다른 스레드가 끼어듭니다."
+    - "읽고, 더하고, 쓰는 일을 한 번에 하는 메서드가 있습니다."
+  explain: "`merge`, `compute`, `computeIfAbsent`는 `ConcurrentHashMap`에서 한 번에 끝나는 것이 보장됩니다."

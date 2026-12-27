@@ -1,0 +1,79 @@
+- id: 1
+  type: blank
+  title: 가져가도 된다고 표시하기
+  prompt: 긴 문자열을 베끼지 않고 벡터와 객체에 넘기세요.
+  code: |
+    #include <iostream>
+    #include <string>
+    #include <⟦utility⟧>
+    #include <vector>
+
+    class User {
+    public:
+        explicit User(std::string name) : name_(⟦std::move(name)⟧) {}
+        const std::string& name() const { return name_; }
+    private:
+        std::string name_;
+    };
+
+    int main() {
+        std::string text = "kim";
+        std::vector<std::string> v;
+        v.push_back(⟦std::move(text)⟧);
+        text = "새 값";
+        std::cout << v[0] << " " << text << " " << User("lee").name() << "\n";
+    }
+  expected: kim 새 값 lee
+  hints:
+    - "값으로 받은 인자는 어차피 내 것이므로 필드로 옮깁니다."
+  explain: "옮긴 뒤에도 새 값을 넣는 것은 괜찮습니다. 넣기 전에 읽는 것이 문제입니다."
+- id: 2
+  type: write
+  title: 이동 생성자
+  prompt: "`Handle`은 번호 하나를 소유하고 사라질 때 돌려줍니다. 이동 생성자를 완성하세요. 옮긴 뒤 원래 것은 -1이 되어야 합니다."
+  code: |
+    #include <iostream>
+    #include <utility>
+
+    class Handle {
+    public:
+        explicit Handle(int id) : id_(id) {}
+        ~Handle() { if (id_ >= 0) std::cout << id_ << " 돌려줌\n"; }
+        Handle(const Handle&) = delete;
+        Handle& operator=(const Handle&) = delete;
+
+        // <solve> Handle(Handle&& other) noexcept : id_(other.id_) {}
+        Handle(Handle&& other) noexcept : id_(std::exchange(other.id_, -1)) {}
+        // <end>
+
+        int id() const { return id_; }
+
+    private:
+        int id_;
+    };
+
+    int main() {
+        Handle a(7);
+        Handle b = std::move(a);
+        std::cout << b.id() << "\n";
+    }
+  expected: |
+    7
+    7 돌려줌
+  hints:
+    - "값을 가져온 뒤 원래 것을 비우지 않으면 두 번 돌려줍니다."
+    - "`std::exchange(x, 새값)`은 옛 값을 돌려주고 새 값을 넣습니다."
+  explain: "파일, 소켓, 메모리처럼 하나뿐인 것을 다루는 클래스는 복사를 막고 이동만 둡니다."
+- id: 3
+  type: quiz
+  title: 무엇이 불릴까
+  prompt: |
+    `b`를 만들 때 무엇이 일어날까요?
+
+    ```cpp
+    const std::vector<int> a(1'000'000);
+    std::vector<int> b = std::move(a);
+    ```
+  choices: ["이동된다", "복사된다", "컴파일 에러가 난다", "`a`가 비워진다"]
+  answer: 1
+  explain: "`const`인 것은 비울 수 없으므로 이동 생성자가 받지 못하고, 조용히 복사 생성자가 불립니다. 에러가 나지 않아 놓치기 쉽습니다."

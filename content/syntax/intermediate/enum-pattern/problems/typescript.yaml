@@ -1,0 +1,80 @@
+- id: 1
+  type: blank
+  title: 구분용 속성이 있는 유니언
+  prompt: 종류마다 다른 값을 담고, `kind`로 나누세요.
+  code: |
+    type Result =
+      ⟦|⟧ { ⟦kind⟧: "ok"; data: string }
+      | { kind: "fail"; message: string };
+
+    function show(r: Result): string {
+      switch (⟦r.kind⟧) {
+        case "ok":
+          return r.data;
+        case "fail":
+          return `실패: ${⟦r.message⟧}`;
+      }
+    }
+
+    console.log(show({ kind: "ok", data: "글" }), "/", show({ kind: "fail", message: "끊김" }));
+  expected: "글 / 실패: 끊김"
+  hints:
+    - "세로줄은 '또는'입니다. 맨 앞에도 붙일 수 있습니다."
+  explain: "`case \"ok\"` 안에서 `r.message`를 쓰면 컴파일 에러가 납니다. 어떤 종류인지 알고 있기 때문입니다."
+- id: 2
+  type: write
+  title: 빠뜨리면 알려주게 하기
+  prompt: "`Shape`의 넓이를 구하세요. 나중에 종류를 추가하고 처리를 잊으면 컴파일 에러가 나도록 `never`를 써서 막습니다. 원은 `3 * r * r`로 계산합니다."
+  code: |
+    type Shape =
+      | { kind: "circle"; r: number }
+      | { kind: "square"; side: number };
+
+    function area(s: Shape): number {
+      // <solve> return 0;
+      switch (s.kind) {
+        case "circle":
+          return 3 * s.r * s.r;
+        case "square":
+          return s.side ** 2;
+        default: {
+          const missing: never = s;
+          throw new Error(`모르는 도형: ${missing}`);
+        }
+      }
+      // <end>
+    }
+
+    console.log(area({ kind: "circle", r: 2 }), area({ kind: "square", side: 3 }));
+  expected: 12 9
+  requires:
+    - { pattern: '\bnever\b', message: "`never`로 빠진 종류를 확인하세요." }
+  hints:
+    - "모든 종류를 처리하면 `default`에 올 수 있는 것이 없습니다. 그 타입이 `never`입니다."
+    - "`const missing: never = s;`"
+  explain: "`s satisfies never`로 짧게 쓸 수도 있습니다."
+- id: 3
+  type: fix
+  title: 문자열이 너무 넓다
+  prompt: "컴파일이 안 됩니다. `any`나 `as Level` 없이 고쳐서 `10`이 나오게 하세요."
+  buggy: |
+    type Level = "low" | "high";
+    const scores: Record<Level, number> = { low: 1, high: 10 };
+    const scoreOf = (level: Level): number => scores[level];
+
+    const config = { level: "high" };
+    console.log(scoreOf(config.level));
+  code: |
+    type Level = "low" | "high";
+    const scores: Record<Level, number> = { low: 1, high: 10 };
+    const scoreOf = (level: Level): number => scores[level];
+
+    const config: { level: Level } = { level: "high" };
+    console.log(scoreOf(config.level));
+  expected: "10"
+  forbids:
+    - { pattern: '\bany\b|as Level', message: "`any`나 `as Level` 없이 푸세요." }
+  hints:
+    - "객체의 속성은 나중에 바뀔 수 있어서 `string`으로 봅니다."
+    - "타입을 적거나 `as const`를 붙입니다."
+  explain: "`{ level: \"high\" } as const`로 적으면 `level`의 타입이 `\"high\"`가 됩니다."

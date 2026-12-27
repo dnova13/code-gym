@@ -1,0 +1,57 @@
+- id: 1
+  type: blank
+  title: let과 const
+  prompt: 다시 대입하는 것만 `let`으로 선언하고, 빈칸에 타입을 적으세요.
+  code: |
+    ⟦const⟧ limit = 3;
+    ⟦let⟧ total: ⟦number⟧ = 0;
+    for (let i = 1; i <= limit; i++) {
+      total += i;
+    }
+    console.log(total);
+  expected: "6"
+  requires:
+    - { pattern: 'const\s+limit', message: "`limit`은 다시 대입하지 않으니 `const`로 만드세요." }
+  hints:
+    - "기본은 `const`입니다."
+    - "TypeScript에는 정수와 실수가 따로 없고 숫자 타입 하나입니다."
+  explain: "`total`처럼 처음 값이 있으면 타입을 안 적어도 `number`로 추론합니다."
+- id: 2
+  type: fix
+  title: 넣을 수 없는 값
+  prompt: "`status`에 `done`을 넣으려는데 타입 에러가 납니다. `status`의 타입을 고쳐서 세 가지 값만 들어가게 하세요."
+  buggy: |
+    let status: "ready" | "running" = "ready";
+    status = "running";
+    status = "done";
+    console.log(status);
+  code: |
+    let status: "ready" | "running" | "done" = "ready";
+    status = "running";
+    status = "done";
+    console.log(status);
+  expected: done
+  forbids:
+    - { pattern: ':\s*(string|any)\b', message: "아무 문자열이나 들어가지 않게 하세요." }
+  hints:
+    - "`|`로 이어서 허용할 값을 적습니다."
+  explain: "`\"a\" | \"b\"`처럼 정해진 값만 받는 타입을 리터럴 유니언이라고 합니다. 오타를 실행하기 전에 잡아 줍니다."
+- id: 3
+  type: write
+  title: 바뀌지 않는 설정
+  prompt: |
+    `config`에 `host`(문자열 `localhost`)와 `port`(숫자 `4000`)를 담고, 나중에 속성을 바꾸지 못하게 만드세요. 맨 아래의 `port`는 값이 `4000`인 타입으로 확인합니다.
+  code: |
+    // <solve> const config = { host: "", port: 0 };
+    const config = { host: "localhost", port: 4000 } as const;
+    // <end>
+
+    const port: 4000 = config.port;
+    console.log(config.host, port);
+  expected: localhost 4000
+  requires:
+    - { pattern: 'as\s+const|readonly', message: "속성을 읽기 전용으로 만드세요." }
+  hints:
+    - "`const`는 다시 대입하는 것만 막고, 속성은 막지 않습니다."
+    - "객체 뒤에 두 단어를 붙이면 모든 속성이 읽기 전용이 됩니다."
+  explain: "`as const`를 붙이면 모든 속성이 `readonly`가 되고 타입도 `number`가 아니라 `4000`으로 좁혀집니다. 실행할 때 막는 것은 아니므로, 그때도 막으려면 `Object.freeze`를 씁니다."

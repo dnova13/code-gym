@@ -1,0 +1,84 @@
+- id: 1
+  type: blank
+  title: 사진 분류 모델
+  prompt: 32×32 컬러 사진을 10가지로 나누는 모델입니다. 빈칸을 채우세요.
+  code: |
+    import torch
+    from torch import nn
+
+    model = nn.Sequential(
+        nn.⟦Conv2d⟧(⟦3⟧, 16, kernel_size=3, padding=⟦1⟧),   # 크기를 그대로 32×32로
+        nn.ReLU(),
+        nn.MaxPool2d(2),
+        nn.⟦Flatten⟧(),
+        nn.Linear(16 * ⟦16 * 16⟧, 10),
+    )
+    x = torch.zeros(8, 3, 32, 32)
+    print(*model[0](x).shape)
+    print(*model(x).shape)
+  expected: |
+    8 16 32 32
+    8 10
+  hints:
+    - "컬러 사진의 채널은 빨강, 초록, 파랑입니다."
+    - "창이 3×3이면 양쪽에 한 칸씩 덧대야 크기가 그대로입니다."
+    - "풀링을 지나면 가로와 세로가 반이 됩니다."
+  explain: "`(32 + 2 × 1 - 3) / 1 + 1 = 32`입니다. 풀링 뒤에는 16채널 × 16 × 16이 됩니다."
+- id: 2
+  type: write
+  title: 합성곱 직접 해 보기
+  prompt: |
+    `convolve(image, kernel)`를 만드세요. 창(`kernel`)을 한 칸씩 밀며 겹친 자리끼리 곱해 더합니다. 덧대기는 없습니다. 둘 다 2차원 텐서이고, 높이와 너비가 다를 수 있습니다.
+  code: |
+    import torch
+
+    def convolve(image, kernel):
+        h, w = image.shape
+        kh, kw = kernel.shape
+        # <solve> return torch.zeros(h, w)
+        out = torch.zeros(h - kh + 1, w - kw + 1)
+        for y in range(h - kh + 1):
+            for x in range(w - kw + 1):
+                out[y, x] = (image[y : y + kh, x : x + kw] * kernel).sum()
+        return out
+        # <end>
+  suffix: |
+    image = torch.tensor([[1.0, 1, 0, 0], [1, 1, 0, 0], [1, 1, 1, 0]])
+    for row in convolve(image, torch.tensor([[1.0, -1.0]])).tolist():
+        print(*row)
+    torch.manual_seed(0)
+    a, b = torch.randn(7, 9), torch.randn(3, 2)
+    real = torch.nn.functional.conv2d(a[None, None], b[None, None])[0, 0]
+    mine = convolve(a, b)
+    print(mine.shape == real.shape and torch.allclose(mine, real, atol=1e-5))
+  compare: float
+  expected: |
+    0 1 0
+    0 1 0
+    0 0 1
+    True
+  forbids:
+    - { pattern: 'conv2d|Conv2d', message: "직접 계산해 보세요." }
+  hints:
+    - "결과의 크기는 `(h - kh + 1, w - kw + 1)`입니다."
+    - "창만큼 잘라 내기: `image[y : y + kh, x : x + kw]`"
+  explain: "`[1, -1]`은 왼쪽이 밝고 오른쪽이 어두운 경계에서 1이 됩니다. 이런 창을 사람이 정하지 않고 배우는 것이 CNN입니다."
+- id: 3
+  type: quiz
+  title: 크기 계산하기
+  prompt: 다음 코드는 무엇을 출력하나요?
+  code: |
+    import torch
+    from torch import nn
+
+    x = torch.zeros(1, 1, 28, 28)
+    x = nn.Conv2d(1, 6, kernel_size=5)(x)
+    x = nn.MaxPool2d(2)(x)
+    print(*x.shape)
+  choices:
+    - "1 6 12 12"
+    - "1 6 14 14"
+    - "1 1 12 12"
+    - "6 1 24 24"
+  answer: 0
+  explain: "28 - 5 + 1 = 24, 풀링으로 반인 12가 됩니다. 채널은 1에서 6으로 늘어납니다."

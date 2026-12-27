@@ -1,0 +1,69 @@
+- id: 1
+  type: blank
+  title: 앞만 보게 하기
+  prompt: 뒤에 올 단어를 가리는 마스크를 만들고 비율을 구하세요. 점수는 모두 0입니다.
+  code: |
+    import torch
+
+    score = torch.zeros(3, 3)
+    mask = torch.⟦tril⟧(torch.ones(3, 3))                       # 아래쪽 삼각형만 1
+    score = score.masked_fill(mask == 0, float("⟦-inf⟧"))
+    weight = torch.⟦softmax⟧(score, dim=⟦-1⟧)
+    for row in weight.tolist():
+        print(*[round(w, 2) for w in row])
+  compare: float
+  expected: |
+    1 0 0
+    0.5 0.5 0
+    0.33 0.33 0.33
+  hints:
+    - "tri는 삼각형, l은 아래쪽(lower)입니다."
+    - "소프트맥스를 지나 0이 되려면 점수가 한없이 작아야 합니다."
+  explain: "첫 단어는 자기만, 두 번째 단어는 앞의 둘만 봅니다. 줄마다 합은 항상 1입니다."
+- id: 2
+  type: write
+  title: 어텐션 만들기
+  prompt: |
+    `attention(q, k, v, mask)`를 만드세요. `mask`는 `True`인 자리만 봅니다. `None`이면 모두 봅니다.
+
+    앞에 묶음 방향이 더 있을 수 있습니다. 예: `(묶음, 길이, d)`
+  code: |
+    import torch
+
+    def attention(q, k, v, mask=None):
+        # <solve> return v
+        score = q @ k.transpose(-2, -1) / q.size(-1) ** 0.5
+        if mask is not None:
+            score = score.masked_fill(~mask, float("-inf"))
+        return torch.softmax(score, dim=-1) @ v
+        # <end>
+  suffix: |
+    real = torch.nn.functional.scaled_dot_product_attention
+    torch.manual_seed(0)
+    q, k, v = torch.randn(2, 4, 8), torch.randn(2, 6, 8), torch.randn(2, 6, 3)
+    out = attention(q, k, v)
+    print(out.shape == (2, 4, 3) and torch.allclose(out, real(q, k, v), atol=1e-5))
+    x = torch.randn(5, 8)
+    mask = torch.tril(torch.ones(5, 5, dtype=torch.bool))
+    print(torch.allclose(attention(x, x, x, mask), real(x, x, x, attn_mask=mask), atol=1e-5))
+  expected: |
+    True
+    True
+  forbids:
+    - { pattern: 'scaled_dot_product_attention|MultiheadAttention', message: "직접 계산해 보세요." }
+  hints:
+    - "묶음이 있어도 되게 `k.transpose(-2, -1)`로 마지막 두 방향만 바꿉니다."
+    - "`q.size(-1) ** 0.5`로 나눕니다."
+    - "`score.masked_fill(~mask, float(\"-inf\"))`는 소프트맥스 **앞**에 합니다."
+  explain: "다섯 줄이 트랜스포머의 핵심입니다. 나머지는 이것을 여러 번 쌓고 잘 배우게 돕는 장치입니다."
+- id: 3
+  type: quiz
+  title: 왜 √d로 나눌까
+  prompt: 점수를 `√d`로 나누지 않으면 어떤 일이 생기나요?
+  choices:
+    - "점수가 커져서 소프트맥스가 한 단어에만 몰리고, 기울기가 거의 0이 된다"
+    - "줄마다 합이 1이 되지 않는다"
+    - "뒤의 단어를 미리 보게 된다"
+    - "모양이 맞지 않아 오류가 난다"
+  answer: 0
+  explain: "`d`개를 곱해 더하면 `d`가 클수록 값이 크게 흩어집니다. `√d`로 나누면 흩어진 정도가 1쯤으로 유지됩니다."

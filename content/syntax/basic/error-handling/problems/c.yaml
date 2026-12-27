@@ -1,0 +1,104 @@
+- id: 1
+  type: blank
+  title: 성공 여부 돌려주기
+  prompt: 결과는 주소로 받은 곳에 적고, 성공했는지를 반환하세요.
+  code: |
+    #include <stdbool.h>
+    #include <stdio.h>
+
+    ⟦bool⟧ divide(int a, int b, int ⟦*⟧out) {
+        if (b == 0) return ⟦false⟧;
+        *out = a / b;
+        return true;
+    }
+
+    int main(void) {
+        int n;
+        if (divide(6, 2, ⟦&n⟧)) printf("%d\n", n);
+        if (!divide(1, 0, &n)) printf("실패\n");
+        return 0;
+    }
+  expected: |
+    3
+    실패
+  hints:
+    - "반환값은 성공 여부에 쓰고, 결과는 포인터로 돌려줍니다."
+  explain: "C에는 예외가 없습니다. 반환값으로 알리는 것이 유일한 약속입니다."
+- id: 2
+  type: fix
+  title: 실패를 확인하지 않는다
+  prompt: "`strtol`은 바꾼 데까지의 위치를 `end`에 적어 줍니다. 숫자가 아닌 글이면 `잘못된 입력`이 나오게 고치세요."
+  buggy: |
+    #include <stdio.h>
+    #include <stdlib.h>
+
+    void show(const char *text) {
+        char *end;
+        long n = strtol(text, &end, 10);
+        printf("%ld\n", n);
+    }
+
+    int main(void) {
+        show("42");
+        show("abc");
+        show("12x");
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+    #include <stdlib.h>
+
+    void show(const char *text) {
+        char *end;
+        long n = strtol(text, &end, 10);
+        if (end == text || *end != '\0') {
+            printf("잘못된 입력\n");
+            return;
+        }
+        printf("%ld\n", n);
+    }
+
+    int main(void) {
+        show("42");
+        show("abc");
+        show("12x");
+        return 0;
+    }
+  expected: |
+    42
+    잘못된 입력
+    잘못된 입력
+  hints:
+    - "하나도 못 바꿨으면 `end`가 처음 위치 그대로입니다."
+    - "끝까지 바꿨으면 `*end`가 문자열의 끝(`'\\0'`)입니다."
+  explain: "`atoi`는 실패해도 0을 돌려줘서 진짜 0과 구분할 수 없습니다. 그래서 `strtol`을 씁니다."
+- id: 3
+  type: write
+  title: 에러 종류 돌려주기
+  prompt: "`amount`가 0 이하면 `BAD_AMOUNT`, 잔액보다 크면 `NOT_ENOUGH`, 아니면 잔액을 줄이고 `OK`를 반환하세요."
+  code: |
+    #include <stdio.h>
+
+    typedef enum { OK, BAD_AMOUNT, NOT_ENOUGH } Status;
+
+    Status withdraw(int *balance, int amount) {
+        // <solve> (void)balance; (void)amount; return OK;
+        if (amount <= 0) return BAD_AMOUNT;
+        if (amount > *balance) return NOT_ENOUGH;
+        *balance -= amount;
+        return OK;
+        // <end>
+    }
+
+    int main(void) {
+        int balance = 100;
+        Status a = withdraw(&balance, 30);
+        Status b = withdraw(&balance, 500);
+        Status c = withdraw(&balance, -1);
+        printf("%d %d %d %d\n", a == OK, b == NOT_ENOUGH, c == BAD_AMOUNT, balance);
+        return 0;
+    }
+  expected: 1 1 1 70
+  hints:
+    - "값을 바꾸기 전에 잘못된 경우를 모두 걸러 냅니다."
+  explain: "성공을 0으로 두는 것이 C의 관례입니다. `if (withdraw(...))`가 '실패했으면'이 됩니다."

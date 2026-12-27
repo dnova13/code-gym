@@ -1,0 +1,93 @@
+- id: 1
+  type: blank
+  title: 만들고 듣기
+  prompt: 하나씩 내보내는 Flow를 만들고, 짝수만 들으세요.
+  code: |
+    import kotlinx.coroutines.*
+    import kotlinx.coroutines.flow.*
+
+    fun countdown(from: Int): ⟦Flow<Int>⟧ = ⟦flow⟧ {
+        for (n in from downTo 1) {
+            ⟦emit⟧(n)
+            delay(5)
+        }
+    }
+
+    fun main() = runBlocking {
+        countdown(5).filter { it % 2 == 0 }.⟦collect⟧ { println(it) }
+    }
+  expected: |
+    4
+    2
+  hints:
+    - "값을 '내보내다'라는 뜻입니다. 시퀀스의 `yield`에 해당합니다."
+    - "값을 '모으다'라는 뜻입니다. 이것을 불러야 시작합니다."
+  explain: "`countdown(5)`만 부르면 아무 일도 일어나지 않습니다. 듣기 시작해야 실행됩니다."
+- id: 2
+  type: write
+  title: 바뀐 정도만 내보내기
+  prompt: "앞의 값과의 차이를 내보내는 `diffs`를 완성하세요. 첫 값은 앞의 값이 없으므로 내보내지 않습니다."
+  code: |
+    import kotlinx.coroutines.*
+    import kotlinx.coroutines.flow.*
+
+    fun Flow<Int>.diffs(): Flow<Int> {
+        // <solve> return this
+        val source = this
+        return flow {
+            var previous: Int? = null
+            source.collect { value ->
+                previous?.let { emit(value - it) }
+                previous = value
+            }
+        }
+        // <end>
+    }
+
+    fun main() = runBlocking {
+        println(flowOf(10, 13, 11, 20).diffs().toList())
+        println(flowOf(1).diffs().toList())
+    }
+  expected: |
+    [3, -2, 9]
+    []
+  hints:
+    - "`flow { }` 안에서 원래 Flow를 `collect`하고, 필요할 때 `emit`합니다."
+  explain: "`map`이나 `filter`도 안에서는 이렇게 만들어져 있습니다."
+- id: 3
+  type: fix
+  title: 아래 코드가 실행되지 않는다
+  prompt: "`0`, `1`, `끝`이 나와야 하는데 `StateFlow`를 듣는 곳에서 영원히 멈춥니다. 고치세요."
+  buggy: |
+    import kotlinx.coroutines.*
+    import kotlinx.coroutines.flow.*
+
+    fun main() = runBlocking {
+        val state = MutableStateFlow(0)
+        state.collect { println(it) }
+        yield()
+        state.value = 1
+        yield()
+        println("끝")
+    }
+  code: |
+    import kotlinx.coroutines.*
+    import kotlinx.coroutines.flow.*
+
+    fun main() = runBlocking {
+        val state = MutableStateFlow(0)
+        val job = launch { state.collect { println(it) } }
+        yield()
+        state.value = 1
+        yield()
+        println("끝")
+        job.cancel()
+    }
+  expected: |
+    0
+    1
+    끝
+  hints:
+    - "듣는 일을 따로 `launch`해서 옆에서 돌게 합니다."
+    - "끝나지 않으므로 마지막에 직접 취소해야 `runBlocking`이 끝납니다."
+  explain: "안드로이드에서는 화면이 사라질 때 `viewLifecycleOwner.lifecycleScope`가 이 취소를 대신해 줍니다."

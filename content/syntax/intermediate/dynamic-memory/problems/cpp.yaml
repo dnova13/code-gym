@@ -1,0 +1,111 @@
+- id: 1
+  type: blank
+  title: 자동으로 돌려주기
+  prompt: "`unique_ptr`로 빌리고, 소유권을 넘기세요."
+  code: |
+    #include <iostream>
+    #include <⟦memory⟧>
+    #include <utility>
+
+    struct Item {
+        int id;
+        ~Item() { std::cout << id << " 정리\n"; }
+    };
+
+    int main() {
+        auto a = std::⟦make_unique⟧<Item>(1);
+        std::unique_ptr<Item> b = std::⟦move⟧(a);
+        std::cout << (a == ⟦nullptr⟧) << " " << b->id << "\n";
+    }
+  expected: |
+    1 1
+    1 정리
+  hints:
+    - "주인이 하나뿐이라 복사할 수 없고, 옮길 수만 있습니다."
+  explain: "`b`가 사라질 때 자동으로 돌려줍니다. 중간에 예외가 나도 마찬가지입니다."
+- id: 2
+  type: fix
+  title: new를 없애기
+  prompt: "일찍 돌아가는 길에서 메모리가 새고 있습니다. `new`와 `delete` 없이 고쳐서 `-1 6`이 나오게 하세요."
+  buggy: |
+    #include <iostream>
+
+    int sum(int n) {
+        int* nums = new int[static_cast<std::size_t>(n)];
+        for (int i = 0; i < n; i++) nums[i] = i + 1;
+        if (n > 5) return -1;
+        int total = 0;
+        for (int i = 0; i < n; i++) total += nums[i];
+        delete[] nums;
+        return total;
+    }
+
+    int main() {
+        std::cout << sum(10) << " " << sum(3) << "\n";
+    }
+  code: |
+    #include <iostream>
+    #include <vector>
+
+    int sum(int n) {
+        std::vector<int> nums(static_cast<std::size_t>(n));
+        for (int i = 0; i < n; i++) nums[static_cast<std::size_t>(i)] = i + 1;
+        if (n > 5) return -1;
+        int total = 0;
+        for (int x : nums) total += x;
+        return total;
+    }
+
+    int main() {
+        std::cout << sum(10) << " " << sum(3) << "\n";
+    }
+  expected: -1 6
+  forbids:
+    - { pattern: '\bnew\b|\bdelete\b', message: "`new`와 `delete` 없이 푸세요." }
+  hints:
+    - "`std::vector<int> nums(n);`은 함수가 어떻게 끝나든 스스로 정리합니다."
+  explain: "돌아가는 길마다 `delete`를 적는 방법은 언젠가 빼먹습니다. 객체에 맡기면 빼먹을 수 없습니다."
+- id: 3
+  type: write
+  title: 연결 리스트 만들기
+  prompt: "맨 앞에 값을 넣는 `push_front`와 합을 구하는 `sum`을 완성하세요. 메모리는 `unique_ptr`로 다룹니다."
+  code: |
+    #include <iostream>
+    #include <memory>
+
+    struct Node {
+        int value;
+        std::unique_ptr<Node> next;
+    };
+
+    class List {
+    public:
+        // <solve> void push_front(int) {} int sum() const { return -1; }
+        void push_front(int value) {
+            head_ = std::make_unique<Node>(value, std::move(head_));
+        }
+
+        int sum() const {
+            int total = 0;
+            for (const Node* n = head_.get(); n != nullptr; n = n->next.get()) total += n->value;
+            return total;
+        }
+        // <end>
+        int front() const { return head_ ? head_->value : 0; }
+
+    private:
+        std::unique_ptr<Node> head_;
+    };
+
+    int main() {
+        List l;
+        for (int i = 1; i <= 4; i++) l.push_front(i);
+        std::cout << l.front() << " " << l.sum() << "\n";
+    }
+  expected: 4 10
+  forbids:
+    - { pattern: '\bnew\b', message: "`new` 대신 `make_unique`를 쓰세요." }
+  hints:
+    - "새 노드의 `next`에 지금의 머리를 옮기고(`std::move`), 새 노드를 머리로 둡니다."
+    - "돌아볼 때는 소유하지 않는 포인터(`get()`)를 씁니다."
+  explain: "소유는 `unique_ptr`이, 구경은 그냥 포인터가 하는 것이 요즘 C++의 약속입니다."

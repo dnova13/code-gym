@@ -1,0 +1,107 @@
+- id: 1
+  type: blank
+  title: 처음 부를 때만 계산하기
+  prompt: 표를 처음 쓸 때 한 번만 채우세요.
+  code: |
+    #include <stdbool.h>
+    #include <stdio.h>
+
+    int square(int n) {
+        ⟦static⟧ int table[10];
+        static bool ⟦ready⟧ = false;
+        if (⟦!ready⟧) {
+            printf("표 만들기\n");
+            for (int i = 0; i < 10; i++) table[i] = i * i;
+            ready = ⟦true⟧;
+        }
+        return table[n];
+    }
+
+    int main(void) {
+        int a = square(3), b = square(4);
+        printf("%d %d\n", a, b);
+        return 0;
+    }
+  expected: |
+    표 만들기
+    9 16
+  hints:
+    - "함수가 끝나도 남는 변수에 붙이는 단어입니다."
+    - "아직 준비되지 않았을 때만 채웁니다."
+  explain: "여러 스레드가 함께 부르면 두 번 채울 수 있습니다. 그때는 `pthread_once`를 씁니다."
+- id: 2
+  type: write
+  title: 단어를 하나씩 꺼내기
+  prompt: "공백으로 나뉜 단어를 하나씩 꺼내는 `next_word`를 완성하세요. 없으면 `false`를 돌려줍니다. `cursor`는 다음에 읽을 위치입니다."
+  code: |
+    #include <stdbool.h>
+    #include <stdio.h>
+
+    bool next_word(const char **cursor, char *out, size_t size) {
+        // <solve> (void)cursor; (void)out; (void)size; return false;
+        const char *p = *cursor;
+        while (*p == ' ') p++;
+        if (*p == '\0') return false;
+        size_t n = 0;
+        while (*p != '\0' && *p != ' ') {
+            if (n + 1 < size) out[n++] = *p;
+            p++;
+        }
+        out[n] = '\0';
+        *cursor = p;
+        return true;
+        // <end>
+    }
+
+    int main(void) {
+        const char *cursor = "  red green  blue ";
+        char word[16];
+        while (next_word(&cursor, word, sizeof word)) printf("[%s]", word);
+        printf("\n");
+        return 0;
+    }
+  expected: "[red][green][blue]"
+  hints:
+    - "앞의 공백을 건너뛰고, 다음 공백이나 끝까지 옮깁니다."
+    - "읽은 위치를 `*cursor`에 적어 두어야 다음에 이어서 읽습니다."
+  explain: "멈춘 곳을 직접 기억하는 제너레이터입니다. 표준 함수 `strtok`은 원래 문자열을 망가뜨리고 상태를 안에 숨겨서 불편합니다."
+- id: 3
+  type: fix
+  title: 두 개를 함께 쓸 수 없다
+  prompt: "수열 두 개를 따로 돌려 `1 2 1`이 나와야 하는데 상태가 섞여 `1 2 3`이 나옵니다. 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    typedef struct { int current; } Counter;
+
+    int next(Counter *c) {
+        static int current = 0;
+        (void)c;
+        return ++current;
+    }
+
+    int main(void) {
+        Counter a = {0}, b = {0};
+        int x = next(&a), y = next(&a), z = next(&b);
+        printf("%d %d %d\n", x, y, z);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    typedef struct { int current; } Counter;
+
+    int next(Counter *c) {
+        return ++c->current;
+    }
+
+    int main(void) {
+        Counter a = {0}, b = {0};
+        int x = next(&a), y = next(&a), z = next(&b);
+        printf("%d %d %d\n", x, y, z);
+        return 0;
+    }
+  expected: 1 2 1
+  hints:
+    - "`static` 변수는 프로그램에 하나뿐입니다."
+  explain: "상태를 넘겨받은 구조체에 두면 몇 개든 따로 돌릴 수 있습니다."

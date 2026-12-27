@@ -1,0 +1,74 @@
+- id: 1
+  type: blank
+  title: 기본값과 여러 개 받기
+  prompt: "`unit`에 기본값을 주고, 숫자를 몇 개든 받게 하세요."
+  code: |
+    ⟦def⟧ total(⟦*⟧nums, unit=⟦"원"⟧):
+        ⟦return⟧ f"{sum(nums)}{unit}"
+
+    print(total(1, 2, 3))
+    print(total(5, unit="점"))
+  expected: |
+    6원
+    5점
+  hints:
+    - "define의 앞 세 글자입니다."
+    - "'나머지 전부'를 뜻하는 기호입니다."
+  explain: "`*nums` 뒤에 온 인자는 `unit=\"점\"`처럼 이름을 붙여서만 넘길 수 있습니다."
+- id: 2
+  type: fix
+  title: 앞에서 넣은 값이 남아 있다
+  prompt: "두 줄 모두 값이 하나씩만 있어야 합니다. `add_item`을 고치세요."
+  buggy: |
+    def add_item(item, items=[]):
+        items.append(item)
+        return items
+
+    print(add_item("a"))
+    print(add_item("b"))
+  code: |
+    def add_item(item, items=None):
+        if items is None:
+            items = []
+        items.append(item)
+        return items
+
+    print(add_item("a"))
+    print(add_item("b"))
+  expected: |
+    ['a']
+    ['b']
+  requires:
+    - { pattern: 'print\(add_item\("b"\)\)', message: "부르는 쪽은 그대로 두세요." }
+  hints:
+    - "기본값은 함수를 만들 때 **한 번만** 생깁니다."
+    - "기본값을 `None`으로 두고, 안에서 새 리스트를 만듭니다."
+  explain: "Python에서 가장 유명한 함정입니다. 리스트, 딕셔너리, 집합은 기본값으로 쓰지 않습니다."
+- id: 3
+  type: translate
+  title: Go의 여러 값 반환을 Python으로
+  prompt: 왼쪽처럼 가장 작은 값과 큰 값을 함께 반환하세요.
+  from:
+    lang: go
+    code: |
+      func minMax(nums []int) (int, int) {
+      	low, high := nums[0], nums[0]
+      	for _, n := range nums {
+      		low = min(low, n)
+      		high = max(high, n)
+      	}
+      	return low, high
+      }
+  code: |
+    # <solve> def min_max(nums): return 0, 0
+    def min_max(nums: list[int]) -> tuple[int, int]:
+        return min(nums), max(nums)
+    # <end>
+
+    low, high = min_max([3, 9, 1])
+    print(low, high)
+  expected: 1 9
+  hints:
+    - "쉼표로 이어 반환하면 튜플 하나가 됩니다."
+    - "`min`과 `max`는 리스트를 통째로 받을 수 있습니다."
+  explain: "`return a, b`는 사실 튜플 하나를 반환하고, 받는 쪽에서 나눠 담는 것입니다."

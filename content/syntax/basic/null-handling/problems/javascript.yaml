@@ -1,0 +1,48 @@
+- id: 1
+  type: blank
+  title: 안전하게 꺼내기
+  prompt: 중간에 값이 없으면 `모름`이 나오게 하세요.
+  code: |
+    const cityOf = (user) => user⟦?.⟧address⟦?.⟧city ⟦??⟧ "모름";
+
+    console.log(cityOf({ address: { city: "서울" } }), cityOf({}), cityOf(null));
+  expected: 서울 모름 모름
+  hints:
+    - "점 앞에 물음표를 붙이면 없을 때 멈추지 않고 `undefined`가 됩니다."
+    - "없을 때 쓸 값은 물음표 두 개로 정합니다."
+  explain: "`?.`은 왼쪽이 `null`이나 `undefined`면 뒤를 읽지 않습니다."
+- id: 2
+  type: fix
+  title: 음소거가 풀린다
+  prompt: "소리 크기를 `0`으로 저장하면 `0`이 나와야 하는데 `50`이 나옵니다. 고치세요."
+  buggy: |
+    const volume = (saved) => saved || 50;
+
+    console.log(volume(30), volume(0), volume(null));
+  code: |
+    const volume = (saved) => saved ?? 50;
+
+    console.log(volume(30), volume(0), volume(null));
+  expected: 30 0 50
+  hints:
+    - "`||`는 `0`도 없는 값으로 봅니다."
+  explain: "`??`는 `null`과 `undefined`일 때만 오른쪽 값을 씁니다. 기본값에는 `??`가 거의 항상 맞습니다."
+- id: 3
+  type: write
+  title: 없는 것만 빼고 합치기
+  prompt: "이름 배열에서 `null`과 `undefined`를 빼고 쉼표로 이으세요. 빈 문자열은 `(빈 이름)`으로 바꿉니다."
+  code: |
+    function join(names) {
+      // <solve> return names.join(",");
+      return names
+        .filter((n) => n !== null && n !== undefined)
+        .map((n) => n || "(빈 이름)")
+        .join(",");
+      // <end>
+    }
+
+    console.log(join(["kim", null, "", undefined, "lee"]));
+  expected: kim,(빈 이름),lee
+  hints:
+    - "먼저 `filter`로 빼고, `map`으로 바꾼 뒤 `join`합니다."
+  explain: "`n != null`처럼 등호를 두 개만 쓰면 `null`과 `undefined`를 한 번에 확인합니다. `==`를 일부러 쓰는 드문 경우입니다."

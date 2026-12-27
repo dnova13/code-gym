@@ -1,0 +1,111 @@
+- id: 1
+  type: blank
+  title: 공개와 비공개
+  prompt: 읽는 함수만 공개하고 나머지는 감추세요.
+  code: |
+    #include <iostream>
+
+    class Player {
+    ⟦public⟧:
+        int score() ⟦const⟧ { return score_; }
+        void win() { score_ += bonus(); }
+
+    ⟦private⟧:
+        int bonus() const { return 10; }
+        int score_ = 0;
+    };
+
+    int main() {
+        Player p;
+        p.win();
+        std::cout << p.score() << "\n";
+    }
+  expected: "10"
+  hints:
+    - "한 번 적으면 다음 표시가 나올 때까지 이어집니다."
+    - "읽기만 하는 함수라는 약속을 뒤에 붙입니다."
+  explain: "비공개 멤버에는 `score_`처럼 밑줄을 붙여 함수와 이름이 겹치지 않게 하는 관례가 많습니다."
+- id: 2
+  type: fix
+  title: 읽기만 내주기
+  prompt: "`items()`가 안쪽을 그대로 내줘서 밖에서 바꿀 수 있고, `const Cart&`로는 부르지도 못해 컴파일이 안 됩니다. 읽기만 할 수 있게 고쳐서 `1`이 나오게 하세요."
+  buggy: |
+    #include <iostream>
+    #include <string>
+    #include <vector>
+
+    class Cart {
+    public:
+        void add(std::string item) { items_.push_back(item); }
+        std::vector<std::string>& items() { return items_; }
+
+    private:
+        std::vector<std::string> items_;
+    };
+
+    void show(const Cart& cart) { std::cout << cart.items().size() << "\n"; }
+
+    int main() {
+        Cart cart;
+        cart.add("사과");
+        show(cart);
+    }
+  code: |
+    #include <iostream>
+    #include <string>
+    #include <vector>
+
+    class Cart {
+    public:
+        void add(std::string item) { items_.push_back(item); }
+        const std::vector<std::string>& items() const { return items_; }
+
+    private:
+        std::vector<std::string> items_;
+    };
+
+    void show(const Cart& cart) { std::cout << cart.items().size() << "\n"; }
+
+    int main() {
+        Cart cart;
+        cart.add("사과");
+        show(cart);
+    }
+  expected: "1"
+  requires:
+    - { pattern: 'const\s+std::vector<std::string>\s*&|std::vector<std::string>\s+items\(\)', message: "`const` 참조나 복사본을 돌려주세요." }
+    - { pattern: 'show\(const Cart& cart\)', message: "`show`는 그대로 두세요." }
+  hints:
+    - "`const`가 두 군데 필요합니다. 돌려주는 타입 앞과 함수 이름 뒤입니다."
+  explain: "앞의 `const`는 받은 쪽이 바꾸지 못하게 하고, 뒤의 `const`는 이 함수가 객체를 바꾸지 않는다는 약속입니다. 복사하지 않으면서도 안전해서 C++에서 가장 많이 씁니다."
+- id: 3
+  type: write
+  title: 아무나 만들지 못하게 하기
+  prompt: "생성자를 감추고, `Percent::of(n)`으로만 만들 수 있게 하세요. 0~100 밖이면 가까운 끝값으로 맞춥니다."
+  code: |
+    #include <algorithm>
+    #include <iostream>
+
+    // <solve> struct Percent { int v; static Percent of(int n) { return Percent{n}; } int value() const { return v; } };
+    class Percent {
+    public:
+        static Percent of(int n) { return Percent(std::clamp(n, 0, 100)); }
+        int value() const { return value_; }
+
+    private:
+        explicit Percent(int value) : value_(value) {}
+        int value_;
+    };
+    // <end>
+
+    int main() {
+        std::cout << Percent::of(50).value() << " " << Percent::of(130).value() << " "
+                  << Percent::of(-5).value() << "\n";
+    }
+  expected: 50 100 0
+  requires:
+    - { pattern: 'private:|class Percent', message: "생성자를 비공개로 두세요." }
+  hints:
+    - "`static` 함수는 클래스 안이라서 비공개 생성자를 부를 수 있습니다."
+    - "`std::clamp(값, 최소, 최대)`를 쓰면 편합니다."
+  explain: "만드는 길을 하나로 줄이면 잘못된 값이 든 객체가 생길 수 없습니다."

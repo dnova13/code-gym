@@ -1,0 +1,102 @@
+- id: 1
+  type: blank
+  title: 감추고 읽기만 열기
+  prompt: "`score`는 읽기만 열어 두고, `bonus`는 자식까지만 볼 수 있게 하세요."
+  code: |
+    class Player {
+      ⟦#⟧score = 0;
+
+      ⟦get⟧ score(): number {
+        return this.#score;
+      }
+
+      win(): void {
+        this.#score += this.bonus();
+      }
+
+      ⟦protected⟧ bonus(): number {
+        return 10;
+      }
+    }
+
+    class Star extends Player {
+      protected override bonus(): number {
+        return super.bonus() * 2;
+      }
+    }
+
+    const p = new Star();
+    p.win();
+    console.log(p.score);
+  expected: "20"
+  hints:
+    - "이름이 같은데 구분되려면 실제 값의 이름 앞에 기호를 붙여야 합니다."
+    - "자식까지 열어 주는 단어는 '보호된'이라는 뜻입니다."
+  explain: "`#score`와 `score`는 다른 이름입니다. `#`은 이름의 일부입니다."
+- id: 2
+  type: fix
+  title: 밖에서 바꿀 수 있는 목록
+  prompt: "`Cart`를 고쳐서 밖에서 `push`해도 안쪽은 그대로인 `[ '사과' ]`가 나오게 하세요."
+  buggy: |
+    class Cart {
+      #items: string[] = [];
+
+      add(item: string): void {
+        this.#items.push(item);
+      }
+
+      get items(): string[] {
+        return this.#items;
+      }
+    }
+
+    const cart = new Cart();
+    cart.add("사과");
+    cart.items.push("몰래");
+    console.log(cart.items);
+  code: |
+    class Cart {
+      #items: string[] = [];
+
+      add(item: string): void {
+        this.#items.push(item);
+      }
+
+      get items(): string[] {
+        return [...this.#items];
+      }
+    }
+
+    const cart = new Cart();
+    cart.add("사과");
+    cart.items.push("몰래");
+    console.log(cart.items);
+  expected: "[ '사과' ]"
+  requires:
+    - { pattern: 'items\.push\("몰래"\)', message: "아래쪽 코드는 그대로 두세요." }
+  hints:
+    - "배열을 그대로 돌려주면 같은 배열을 함께 쓰게 됩니다."
+    - "펼쳐서 새 배열을 만들어 줍니다."
+  explain: "반환 타입을 `readonly string[]`로 적으면 `push`를 컴파일 단계에서 막을 수 있습니다. 복사 비용도 없습니다."
+- id: 3
+  type: write
+  title: 아무나 만들지 못하게 하기
+  prompt: "생성자를 감추고, `Percent.of(n)`으로만 만들 수 있게 하세요. 0~100 밖이면 가까운 끝값으로 맞춥니다."
+  code: |
+    // <solve> class Percent { constructor(readonly value: number) {} static of(n: number) { return new Percent(n); } }
+    class Percent {
+      private constructor(readonly value: number) {}
+
+      static of(n: number): Percent {
+        return new Percent(Math.min(100, Math.max(0, n)));
+      }
+    }
+    // <end>
+
+    console.log(Percent.of(50).value, Percent.of(130).value, Percent.of(-5).value);
+  expected: 50 100 0
+  requires:
+    - { pattern: 'private\s+constructor', message: "생성자를 감추세요." }
+  hints:
+    - "`private constructor(...)`로 적으면 클래스 안에서만 `new`를 쓸 수 있습니다."
+  explain: "잘못된 값이 든 객체가 아예 생길 수 없으므로, 받는 쪽에서 다시 검사하지 않아도 됩니다."

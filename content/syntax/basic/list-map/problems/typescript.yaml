@@ -1,0 +1,64 @@
+- id: 1
+  type: blank
+  title: 배열과 Map
+  prompt: 배열에 추가하고, 타입을 정해 `Map`을 만드세요.
+  code: |
+    const nums: number[] = [1, 2];
+    nums.⟦push⟧(3);
+    console.log(nums.at(⟦-1⟧), nums.length);
+
+    const ages = new Map<⟦string, number⟧>();
+    ages.⟦set⟧("kim", 20);
+    console.log(ages.get("kim"), ages.⟦has⟧("lee"));
+  expected: |
+    3 3
+    20 false
+  hints:
+    - "'밀어 넣다'라는 뜻입니다."
+    - "키 타입과 값 타입을 쉼표로 적습니다."
+  explain: "`ages.get(...)`의 타입은 `number | undefined`입니다. 바로 계산하려면 `?? 0`으로 기본값을 줍니다."
+- id: 2
+  type: fix
+  title: 숫자 정렬이 이상하다
+  prompt: "`[ 5, 9, 10, 100 ]`이 나와야 합니다. 고치세요."
+  buggy: |
+    const nums: number[] = [10, 9, 100, 5];
+    nums.sort();
+    console.log(nums);
+  code: |
+    const nums: number[] = [10, 9, 100, 5];
+    nums.sort((a, b) => a - b);
+    console.log(nums);
+  expected: "[ 5, 9, 10, 100 ]"
+  requires:
+    - { pattern: 'ort\s*\(', message: "정렬 메서드를 쓰세요." }
+  hints:
+    - "`sort()`는 값을 문자열로 바꿔 비교합니다. `\"10\"`이 `\"9\"`보다 앞입니다."
+    - "비교 함수를 넘깁니다. 음수를 돌려주면 `a`가 앞입니다."
+  explain: "`sort`는 원래 배열을 바꿉니다. 새 배열이 필요하면 `toSorted`를 씁니다."
+- id: 3
+  type: write
+  title: 첫 글자로 묶기
+  prompt: "단어를 첫 글자로 묶는 `group`을 완성하세요."
+  code: |
+    function group(words: string[]): Map<string, string[]> {
+      const result = new Map<string, string[]>();
+      // <solve>
+      for (const word of words) {
+        const key = word.slice(0, 1);
+        const list = result.get(key) ?? [];
+        list.push(word);
+        result.set(key, list);
+      }
+      // <end>
+      return result;
+    }
+
+    for (const [key, words] of group(["ant", "bee", "ape"])) console.log(key, words.join(","));
+  expected: |
+    a ant,ape
+    b bee
+  hints:
+    - "`get`이 `undefined`를 돌려주면 빈 배열로 시작합니다."
+    - "배열에 추가한 뒤 `set`으로 다시 넣습니다."
+  explain: "`get`의 결과가 `string[] | undefined`라서 TypeScript가 없는 경우를 처리하게 합니다."

@@ -1,0 +1,89 @@
+- id: 1
+  type: blank
+  title: 매크로로 만든 MAX
+  prompt: 어떤 숫자 타입이든 쓸 수 있는 `MAX`를 완성하세요.
+  code: |
+    #include <stdio.h>
+
+    ⟦#define⟧ MAX(a, b) ((a) > (b) ⟦?⟧ ⟦(a)⟧ : (b))
+
+    int main(void) {
+        printf("%d %.1f\n", MAX(3, 9), MAX(1.5, 0.5));
+        printf("%d\n", 10 * MAX(1, 2));
+        return 0;
+    }
+  expected: |
+    9 1.5
+    20
+  hints:
+    - "우물 정 기호로 시작하는 전처리기 명령입니다."
+    - "인자를 괄호로 감싸야 계산 순서가 꼬이지 않습니다."
+  explain: "매크로는 글자를 그대로 바꿔 넣습니다. 바깥 괄호가 없으면 `10 * 1 > 2 ? …`가 되어 엉뚱한 값이 나옵니다."
+- id: 2
+  type: write
+  title: 타입에 따라 고르기
+  prompt: "`int`면 `print_int`, `double`이면 `print_double`을 부르는 `PRINT(x)`를 만드세요."
+  code: |
+    #include <stdio.h>
+
+    void print_int(int n) { printf("정수 %d\n", n); }
+    void print_double(double n) { printf("소수 %.1f\n", n); }
+
+    // <solve> #define PRINT(x) print_double(x)
+    #define PRINT(x) _Generic((x), int: print_int, double: print_double)(x)
+    // <end>
+
+    int main(void) {
+        PRINT(3);
+        PRINT(2.5);
+        return 0;
+    }
+  expected: |
+    정수 3
+    소수 2.5
+  requires:
+    - { pattern: '_Generic', message: "`_Generic`으로 고르세요." }
+  hints:
+    - "`_Generic((x), 타입: 고를 것, 타입: 고를 것)` 모양입니다."
+    - "함수를 고른 뒤 `(x)`를 붙여 부릅니다."
+  explain: "C11부터 있습니다. 컴파일할 때 타입을 보고 하나를 고르므로 실행할 때 느려지지 않습니다."
+- id: 3
+  type: fix
+  title: 두 번 늘어난다
+  prompt: "`3 3`이 나와야 하는데 `i`가 두 번 늘어납니다. `SQUARE` 매크로를 함수로 바꿔 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    int counter = 0;
+    int next(void) { return ++counter; }
+
+    #define SQUARE(x) ((x) * (x))
+
+    int main(void) {
+        next();
+        next();
+        int s = SQUARE(next());
+        printf("%d %d\n", s == 9 ? 3 : -1, counter);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    int counter = 0;
+    int next(void) { return ++counter; }
+
+    static inline int square(int x) { return x * x; }
+
+    int main(void) {
+        next();
+        next();
+        int s = square(next());
+        printf("%d %d\n", s == 9 ? 3 : -1, counter);
+        return 0;
+    }
+  expected: 3 3
+  forbids:
+    - { pattern: '#define', message: "매크로 대신 함수를 쓰세요." }
+  hints:
+    - "`SQUARE(next())`는 `((next()) * (next()))`가 됩니다."
+  explain: "인자가 두 번 적히면 두 번 실행됩니다. 타입이 하나로 정해져 있으면 `static inline` 함수가 낫습니다."

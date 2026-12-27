@@ -1,0 +1,72 @@
+- id: 1
+  type: blank
+  title: 두 수 읽어서 더하기
+  prompt: 공백으로 나뉜 두 정수를 읽어 합을 출력하세요.
+  code: |
+    #include <stdio.h>
+
+    int main(void) {
+        int a, b;
+        if (⟦scanf⟧("%d %d", ⟦&a⟧, ⟦&b⟧) != 2) return 1;
+        printf("⟦%d⟧\n", a + b);
+        return 0;
+    }
+  tests:
+    - { stdin: "3 5\n", expected: "8" }
+    - { stdin: "-2 10\n", expected: "8" }
+  hints:
+    - "값을 적어 줄 **주소**를 넘겨야 합니다."
+  explain: "`scanf`는 제대로 읽은 개수를 돌려줍니다. 이 값을 확인해야 잘못된 입력을 알 수 있습니다."
+- id: 2
+  type: write
+  title: 끝까지 읽어서 더하기
+  prompt: "정수가 몇 개인지 모릅니다. 끝까지 읽어서 합을 출력하세요."
+  code: |
+    #include <stdio.h>
+
+    int main(void) {
+        int n, sum = 0;
+        // <solve> (void)n;
+        while (scanf("%d", &n) == 1) sum += n;
+        // <end>
+        printf("%d\n", sum);
+        return 0;
+    }
+  tests:
+    - { stdin: "1\n2\n3\n", expected: "6" }
+    - { stdin: "10\n", expected: "10" }
+  hints:
+    - "하나를 제대로 읽으면 `scanf`가 `1`을 돌려줍니다."
+  explain: "`while (scanf(...) != EOF)`로 쓰면 숫자가 아닌 글자를 만났을 때 끝없이 돕니다. `== 1`이 안전합니다."
+- id: 3
+  type: fix
+  title: 띄어쓰기에서 잘린다
+  prompt: "한 줄 전체를 읽어 `[lee min]`이 나와야 하는데 `[lee]`가 나옵니다. 고치세요. 끝의 줄바꿈은 지웁니다."
+  buggy: |
+    #include <stdio.h>
+    #include <string.h>
+
+    int main(void) {
+        char name[32];
+        if (scanf("%31s", name) != 1) return 1;
+        printf("[%s]\n", name);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+    #include <string.h>
+
+    int main(void) {
+        char name[32];
+        if (fgets(name, sizeof name, stdin) == NULL) return 1;
+        name[strcspn(name, "\n")] = '\0';
+        printf("[%s]\n", name);
+        return 0;
+    }
+  tests:
+    - { stdin: "lee min\n", expected: "[lee min]" }
+    - { stdin: "kim\n", expected: "[kim]" }
+  hints:
+    - "`%s`는 공백을 만나면 멈춥니다."
+    - "`fgets(배열, 크기, stdin)`으로 한 줄을 읽습니다. 끝에 줄바꿈이 함께 들어옵니다."
+  explain: "`strcspn(name, \"\\n\")`은 줄바꿈이 있는 위치를 돌려줍니다. 줄바꿈이 없으면 끝 위치라서 안전합니다."

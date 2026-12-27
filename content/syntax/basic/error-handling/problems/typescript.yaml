@@ -1,0 +1,82 @@
+- id: 1
+  type: blank
+  title: 잡은 값 확인하기
+  prompt: 잡은 것이 진짜 에러인지 확인한 뒤 메시지를 출력하세요.
+  code: |
+    function check(age: number): number {
+      if (age < 0) ⟦throw new⟧ Error("나이가 잘못됐습니다");
+      return age;
+    }
+
+    ⟦try⟧ {
+      console.log(check(20));
+      console.log(check(-1));
+    } ⟦catch⟧ (e) {
+      if (e ⟦instanceof⟧ Error) console.log(e.message);
+    }
+  expected: |
+    20
+    나이가 잘못됐습니다
+  hints:
+    - "'~의 인스턴스인지' 묻는 단어입니다."
+  explain: "`throw \"글자\"`처럼 아무 값이나 던질 수 있어서 `e`의 타입은 `unknown`입니다."
+- id: 2
+  type: fix
+  title: 에러의 종류를 구분하지 못한다
+  prompt: "컴파일이 안 됩니다. `입력 오류: 이름`이 나오게 고치세요."
+  buggy: |
+    class InputError extends Error {
+      constructor(readonly field: string) {
+        super("입력 오류");
+      }
+    }
+
+    try {
+      throw new InputError("이름");
+    } catch (e) {
+      console.log(`${e.message}: ${e.field}`);
+    }
+  code: |
+    class InputError extends Error {
+      constructor(readonly field: string) {
+        super("입력 오류");
+      }
+    }
+
+    try {
+      throw new InputError("이름");
+    } catch (e) {
+      if (!(e instanceof InputError)) throw e;
+      console.log(`${e.message}: ${e.field}`);
+    }
+  expected: "입력 오류: 이름"
+  forbids:
+    - { pattern: '\bany\b|\sas\s', message: "`any`나 `as` 없이 확인해서 타입을 좁히세요." }
+  hints:
+    - "`e instanceof InputError`를 확인하면 그 안에서 `e.field`를 쓸 수 있습니다."
+  explain: "내가 처리할 수 없는 에러는 다시 던져야 합니다. 그래야 다른 버그가 숨지 않습니다."
+- id: 3
+  type: write
+  title: 던지지 않고 결과로 돌려주기
+  prompt: "숫자로 바꾸면 `{ ok: true, value }`, 못 바꾸면 `{ ok: false, error }`를 반환하세요. 에러 글은 `숫자가 아닙니다: abc` 모양입니다."
+  code: |
+    type Result = { ok: true; value: number } | { ok: false; error: string };
+
+    function parse(text: string): Result {
+      // <solve> return { ok: true, value: Number(text) };
+      const value = Number(text);
+      if (Number.isNaN(value)) return { ok: false, error: `숫자가 아닙니다: ${text}` };
+      return { ok: true, value };
+      // <end>
+    }
+
+    for (const text of ["42", "abc"]) {
+      const r = parse(text);
+      console.log(r.ok ? r.value : r.error);
+    }
+  expected: |
+    42
+    숫자가 아닙니다: abc
+  hints:
+    - "`Number(\"abc\")`는 예외가 아니라 `NaN`을 돌려줍니다."
+  explain: "`r.ok`를 확인하면 TypeScript가 `value`와 `error` 중 무엇이 있는지 압니다. Go의 방식과 비슷합니다."

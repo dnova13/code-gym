@@ -1,0 +1,71 @@
+- id: 1
+  type: blank
+  title: 여러 개 한 번에 대입하기
+  prompt: 두 변수의 값을 서로 바꾸고, 첫 값과 나머지를 나눠 담으세요.
+  code: |
+    a, b = 1, 2
+    a, b = ⟦b, a⟧
+    print(a, b)
+
+    first, ⟦*⟧rest = [10, 20, 30]
+    print(first, rest)
+  expected: |
+    2 1
+    10 [20, 30]
+  hints:
+    - "오른쪽을 먼저 계산한 뒤 왼쪽에 차례로 넣습니다."
+    - "'나머지 전부'를 뜻하는 기호 하나입니다."
+  explain: "`*rest`는 남은 값을 모두 리스트로 받습니다."
+- id: 2
+  type: fix
+  title: 함수 안에서 바꾸면 에러가 난다
+  prompt: "`add_one`을 두 번 불러 `2`가 나와야 하는데 `UnboundLocalError`가 납니다. 함수 안을 고치세요."
+  buggy: |
+    count = 0
+
+    def add_one():
+        count += 1
+
+    add_one()
+    add_one()
+    print(count)
+  code: |
+    count = 0
+
+    def add_one():
+        global count
+        count += 1
+
+    add_one()
+    add_one()
+    print(count)
+  expected: "2"
+  requires:
+    - { pattern: 'global\s+count', message: "바깥 변수 `count`를 쓰겠다고 함수 안에 적으세요." }
+  hints:
+    - "함수 안에서 대입하면 Python은 지역 변수라고 생각합니다."
+    - "바깥 변수를 쓰겠다고 알리는 키워드가 있습니다."
+  explain: "`global count`를 적으면 파일 맨 바깥의 `count`를 바꿉니다. 실제 코드에서는 값을 반환해서 대입하는 쪽이 더 낫습니다."
+- id: 3
+  type: translate
+  title: TypeScript의 선언을 Python으로
+  prompt: 왼쪽 코드를 Python으로 옮기세요. 상수는 Python의 이름 약속을 따릅니다. `MAX_SIZE`는 타입도 적어 주세요.
+  from:
+    lang: typescript
+    code: |
+      const maxSize: number = 10;
+      let used = 0;
+      used += 3;
+  code: |
+    # <solve> MAX_SIZE = used = 0
+    MAX_SIZE: int = 10
+    used = 0
+    used += 3
+    # <end>
+    print(MAX_SIZE - used)
+  expected: "7"
+  requires:
+    - { pattern: 'MAX_SIZE\s*:\s*int\s*=', message: "`MAX_SIZE`에 타입을 적으세요." }
+  hints:
+    - "`이름: 타입 = 값` 모양입니다."
+  explain: "Python에는 상수를 막아 주는 문법이 없어서 대문자 이름으로 알립니다. 타입 표시도 실행할 때는 검사하지 않습니다."

@@ -1,0 +1,63 @@
+- id: 1
+  type: blank
+  title: 글자 모양 정하기
+  prompt: 정해진 모양의 문자열만 받게 하세요.
+  code: |
+    type Path = `/${⟦string⟧}`;
+    type Percent = `${⟦number⟧}%`;
+    type Event = `on${⟦Capitalize⟧<"click" | "focus">}`;
+
+    const path: Path = "/home";
+    const rate: Percent = "50%";
+    const events: Event[] = ["onClick", "onFocus"];
+    // @ts-expect-error 슬래시로 시작하지 않는다
+    const wrong: Path = "home";
+    console.log(path, rate, events.join(), wrong);
+  expected: /home 50% onClick,onFocus home
+  hints:
+    - "아무 글자나, 아무 숫자나 올 수 있는 자리에 타입을 적습니다."
+    - "첫 글자를 대문자로 바꾸는 도구입니다."
+  explain: "편집기에서 `onClick`까지 자동으로 완성됩니다."
+- id: 2
+  type: write
+  title: get 이름 만들기
+  prompt: "`{ name: string }`을 `{ getName: () => string }`으로 바꾸는 `Getters`를 완성하세요."
+  code: |
+    // <solve> type Getters<T> = { [K in keyof T]: () => T[K] };
+    type Getters<T> = {
+      [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K];
+    };
+    // <end>
+
+    interface User { name: string; age: number }
+
+    const user: Getters<User> = {
+      getName: () => "kim",
+      getAge: () => 20,
+    };
+    console.log(user.getName().toUpperCase(), user.getAge().toFixed(1));
+  expected: KIM 20.0
+  hints:
+    - "`[K in keyof T as 새이름]` 모양으로 키를 바꿉니다."
+  explain: "`as`에서 `never`를 돌려주면 그 속성을 뺄 수도 있습니다."
+- id: 3
+  type: write
+  title: 주소에서 이름 꺼내기
+  prompt: "`\"key=value\"` 모양 문자열에서 `=` 앞의 이름을 타입으로 꺼내는 `KeyOf`를 완성하세요. `=`이 없으면 `never`입니다."
+  code: |
+    // <solve> type KeyOf<S extends string> = S;
+    type KeyOf<S extends string> = S extends `${infer K}=${string}` ? K : never;
+    // <end>
+
+    function parse<S extends string>(text: S): Record<KeyOf<S>, string> {
+      const [key = "", value = ""] = text.split("=");
+      return { [key]: value } as Record<KeyOf<S>, string>;
+    }
+
+    const r = parse("name=kim");
+    const key: KeyOf<"age=20"> = "age";
+    console.log(r.name, key);
+  expected: kim age
+  hints:
+    - "백틱 안에 `infer`를 넣어 앞부분을 받습니다."
+  explain: "`r.name`은 되고 `r.nmae`는 컴파일 에러가 납니다."

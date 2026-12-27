@@ -1,0 +1,97 @@
+- id: 1
+  type: blank
+  title: 구조체와 메서드
+  prompt: 구조체를 만들고 메서드를 붙이세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    type Player ⟦struct⟧ {
+    	Name  string
+    	Score int
+    }
+
+    func ⟦(p Player)⟧ Show() string {
+    	return fmt.Sprintf("%s %d", ⟦p.Name⟧, p.Score)
+    }
+
+    func main() {
+    	p := Player{Name⟦:⟧ "kim", Score: 10}
+    	fmt.Println(p.Show())
+    }
+  expected: kim 10
+  hints:
+    - "메서드는 `func`와 이름 사이에 받는 쪽을 적습니다."
+    - "`(변수 이름 타입)` 모양입니다."
+  explain: "Go에는 클래스가 없습니다. 구조체에 값을 담고, 함수에 받는 쪽(리시버)을 붙여 메서드로 만듭니다."
+- id: 2
+  type: fix
+  title: 점수가 그대로다
+  prompt: "`10`이 나와야 하는데 `0`이 나옵니다. 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    type Player struct{ Score int }
+
+    func (p Player) Win() {
+    	p.Score += 10
+    }
+
+    func main() {
+    	p := Player{}
+    	p.Win()
+    	fmt.Println(p.Score)
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    type Player struct{ Score int }
+
+    func (p *Player) Win() {
+    	p.Score += 10
+    }
+
+    func main() {
+    	p := Player{}
+    	p.Win()
+    	fmt.Println(p.Score)
+    }
+  expected: "10"
+  requires:
+    - { pattern: 'p\.Win\(\)', message: "`main`은 그대로 두세요." }
+  hints:
+    - "`(p Player)`는 복사본을 받습니다."
+    - "타입 앞에 별표를 붙이면 원래 값을 가리킵니다."
+  explain: "`p.Win()`이라고 불러도 Go가 알아서 `(&p).Win()`으로 바꿔 줍니다."
+- id: 3
+  type: write
+  title: 생성자 역할의 함수
+  prompt: "이름이 비어 있으면 `손님`으로 채운 `User`를 돌려주는 `NewUser`를 만드세요. 반환 타입은 `*User`입니다."
+  code: |
+    package main
+
+    import "fmt"
+
+    type User struct{ Name string }
+
+    // <solve> func NewUser(name string) *User { return &User{} }
+    func NewUser(name string) *User {
+    	if name == "" {
+    		name = "손님"
+    	}
+    	return &User{Name: name}
+    }
+    // <end>
+
+    func main() {
+    	fmt.Println(NewUser("kim").Name, NewUser("").Name)
+    }
+  expected: kim 손님
+  hints:
+    - "`&User{Name: name}`은 구조체를 만들고 그 주소를 돌려줍니다."
+  explain: "생성자 문법이 없는 대신 `New타입` 함수를 만드는 것이 Go의 약속입니다."

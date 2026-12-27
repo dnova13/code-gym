@@ -1,0 +1,66 @@
+- id: 1
+  type: blank
+  title: 타입 인자와 조건
+  prompt: "`length`가 있는 타입만 받아 긴 쪽을 돌려주는 `longer`를 완성하세요."
+  code: |
+    function longer⟦<T⟧ ⟦extends⟧ { length: number }>(a: T, b: ⟦T⟧): T {
+      return a.length >= b.length ? a : b;
+    }
+
+    class Box<T> {
+      constructor(readonly value: ⟦T⟧) {}
+    }
+
+    console.log(longer("go", "java").toUpperCase());
+    console.log(longer([1, 2, 3], [4]).at(-1), new Box(true).value);
+  expected: |
+    JAVA
+    3 true
+  hints:
+    - "타입 인자는 꺾쇠로 열고, 조건은 '확장하다'라는 뜻의 단어로 적습니다."
+  explain: "문자열을 넘기면 결과도 `string`이라서 `toUpperCase`를 바로 쓸 수 있습니다."
+- id: 2
+  type: write
+  title: 있는 속성만 받기
+  prompt: "객체 배열에서 한 속성만 뽑는 `pluck`를 만드세요. 없는 속성 이름은 컴파일되지 않아야 합니다."
+  code: |
+    // <solve> function pluck(items: any[], key: string): any[] { return []; }
+    function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {
+      return items.map((item) => item[key]);
+    }
+    // <end>
+
+    const users = [{ name: "kim", age: 20 }, { name: "lee", age: 30 }];
+    const ages: number[] = pluck(users, "age");
+    console.log(ages, pluck(users, "name"));
+  expected: "[ 20, 30 ] [ 'kim', 'lee' ]"
+  requires:
+    - { pattern: 'keyof', message: "`keyof`로 있는 속성만 받으세요." }
+  forbids:
+    - { pattern: '\bany\b', message: "`any`를 쓰지 마세요." }
+  hints:
+    - "`K extends keyof T`는 '`T`에 있는 속성 이름 중 하나'입니다."
+    - "그 속성의 타입은 `T[K]`입니다."
+  explain: "`pluck(users, \"email\")`이라고 쓰면 바로 빨간 줄이 생깁니다."
+- id: 3
+  type: fix
+  title: 속성이 있다는 보장이 없다
+  prompt: "컴파일이 안 됩니다. `any` 없이 고쳐서 `lee`가 나오게 하세요."
+  buggy: |
+    function byId<T>(items: T[], id: number): T | undefined {
+      return items.find((item) => item.id === id);
+    }
+
+    console.log(byId([{ id: 1, name: "kim" }, { id: 2, name: "lee" }], 2)?.name);
+  code: |
+    function byId<T extends { id: number }>(items: T[], id: number): T | undefined {
+      return items.find((item) => item.id === id);
+    }
+
+    console.log(byId([{ id: 1, name: "kim" }, { id: 2, name: "lee" }], 2)?.name);
+  expected: lee
+  forbids:
+    - { pattern: '\bany\b|\sas\s', message: "`any`나 `as` 없이 푸세요." }
+  hints:
+    - "`T`가 무엇이든 될 수 있다면 `id`가 없을 수도 있습니다."
+  explain: "인자를 `{ id: number }[]`로만 받으면 결과에서 `name`이 사라집니다. 제네릭은 원래 타입을 그대로 돌려줍니다."

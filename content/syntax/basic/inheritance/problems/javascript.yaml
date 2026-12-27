@@ -1,0 +1,94 @@
+- id: 1
+  type: blank
+  title: 상속하고 부모 부르기
+  prompt: "`Animal`을 물려받고 부모의 생성자를 부르세요."
+  code: |
+    class Animal {
+      constructor(name) {
+        this.name = name;
+      }
+      sound() { return "..."; }
+      speak() { return `${this.name}: ${this.sound()}`; }
+    }
+
+    class Dog ⟦extends⟧ Animal {
+      constructor(name, age) {
+        ⟦super(name)⟧;
+        this.age = age;
+      }
+      ⟦sound⟧() { return "멍멍"; }
+    }
+
+    const d = new Dog("초코", 3);
+    console.log(d.speak(), d.age, d ⟦instanceof⟧ Animal);
+  expected: "초코: 멍멍 3 true"
+  hints:
+    - "부모 생성자에 이름을 넘겨야 합니다."
+    - "같은 이름으로 만들면 부모의 것을 덮어씁니다."
+  explain: "자식에 생성자가 없으면 받은 값을 그대로 부모에게 넘겨 줍니다."
+- id: 2
+  type: fix
+  title: this를 쓸 수 없다
+  prompt: "`kim 1`이 나와야 하는데 에러가 납니다. 고치세요."
+  buggy: |
+    class User {
+      constructor(name) {
+        this.name = name;
+      }
+    }
+
+    class Admin extends User {
+      constructor(name, level) {
+        this.level = level;
+        super(name);
+      }
+    }
+
+    const a = new Admin("kim", 1);
+    console.log(a.name, a.level);
+  code: |
+    class User {
+      constructor(name) {
+        this.name = name;
+      }
+    }
+
+    class Admin extends User {
+      constructor(name, level) {
+        super(name);
+        this.level = level;
+      }
+    }
+
+    const a = new Admin("kim", 1);
+    console.log(a.name, a.level);
+  expected: kim 1
+  requires:
+    - { pattern: 'extends User', message: "`User`를 상속하게 두세요." }
+  hints:
+    - "객체는 부모 생성자가 만듭니다. 그 전에는 `this`가 없습니다."
+  explain: "그래서 `super()`는 항상 자식 생성자의 첫 줄에 둡니다."
+- id: 3
+  type: write
+  title: 상속 없이 같은 방법으로 부르기
+  prompt: "`area()`가 있는 것만 골라 넓이를 더하는 `total`을 완성하세요."
+  code: |
+    class Square {
+      constructor(side) { this.side = side; }
+      area() { return this.side ** 2; }
+    }
+    const circle = { area: () => 3 };
+
+    function total(items) {
+      // <solve> return items.length;
+      return items
+        .filter((item) => typeof item.area === "function")
+        .reduce((sum, item) => sum + item.area(), 0);
+      // <end>
+    }
+
+    console.log(total([new Square(2), circle, { name: "점" }]));
+  expected: "7"
+  hints:
+    - "`typeof item.area === \"function\"`으로 부를 수 있는지 확인합니다."
+  explain: "JavaScript는 어떤 클래스인지보다 필요한 메서드가 있는지를 봅니다. 오리처럼 울면 오리로 본다는 뜻에서 덕 타이핑이라고 합니다."

@@ -1,0 +1,98 @@
+- id: 1
+  type: blank
+  title: Optional 쓰기
+  prompt: 값이 있으면 대문자로, 없으면 `손님`이 나오게 하세요.
+  code: |
+    import java.util.Optional;
+
+    public class Main {
+        static ⟦Optional<String>⟧ find(int id) {
+            return id == 1 ? Optional.⟦of⟧("kim") : Optional.⟦empty⟧();
+        }
+
+        public static void main(String[] args) {
+            for (int id = 1; id <= 2; id++) {
+                System.out.println(find(id).⟦map⟧(String::toUpperCase).⟦orElse⟧("손님"));
+            }
+        }
+    }
+  expected: |
+    KIM
+    손님
+  hints:
+    - "값을 담는 것은 `of`, 비어 있는 것은 '비어 있는'이라는 뜻의 단어입니다."
+    - "마지막은 '없으면 대신'이라는 뜻입니다."
+  explain: "`null`일 수도 있는 값을 담을 때는 `Optional.ofNullable(x)`를 씁니다. `of(null)`은 예외를 던집니다."
+- id: 2
+  type: fix
+  title: null 때문에 멈춘다
+  prompt: "맵에 없는 이름도 `0`으로 나와야 하는데 `NullPointerException`이 납니다. 고치세요."
+  buggy: |
+    import java.util.*;
+
+    public class Main {
+        static int age(Map<String, Integer> ages, String name) {
+            return ages.get(name);
+        }
+
+        public static void main(String[] args) {
+            Map<String, Integer> ages = Map.of("kim", 20);
+            System.out.println(age(ages, "kim") + " " + age(ages, "lee"));
+        }
+    }
+  code: |
+    import java.util.*;
+
+    public class Main {
+        static int age(Map<String, Integer> ages, String name) {
+            return ages.getOrDefault(name, 0);
+        }
+
+        public static void main(String[] args) {
+            Map<String, Integer> ages = Map.of("kim", 20);
+            System.out.println(age(ages, "kim") + " " + age(ages, "lee"));
+        }
+    }
+  expected: 20 0
+  requires:
+    - { pattern: 'static\s+int\s+age', message: "반환 타입은 `int`로 두세요." }
+  hints:
+    - "`get`은 없으면 `null`을 돌려줍니다. `null`은 `int`로 바꿀 수 없습니다."
+  explain: "`Integer`를 `int`로 바꾸는 것을 언박싱이라고 합니다. 눈에 안 보이게 일어나서 찾기 어려운 예외입니다."
+- id: 3
+  type: translate
+  title: Kotlin의 안전 호출을 Java로
+  prompt: "왼쪽 함수와 똑같이 동작하는 `city`를 완성하세요. `user`나 `address`가 `null`일 수 있습니다."
+  from:
+    lang: kotlin
+    code: |
+      fun city(user: User?): String =
+          user?.address?.city ?: "모름"
+  code: |
+    public class Main {
+        record Address(String city) {}
+        record User(String name, Address address) {}
+
+        static String city(User user) {
+            // <solve> return user.address().city();
+            if (user == null || user.address() == null || user.address().city() == null) {
+                return "모름";
+            }
+            return user.address().city();
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            System.out.println(city(new User("kim", new Address("서울"))));
+            System.out.println(city(new User("lee", null)));
+            System.out.println(city(null));
+        }
+    }
+  expected: |
+    서울
+    모름
+    모름
+  hints:
+    - "바깥부터 차례로 `null`인지 확인합니다."
+    - "`Optional.ofNullable(user).map(User::address)`로 이어 갈 수도 있습니다."
+  explain: "`Optional.ofNullable(user).map(User::address).map(Address::city).orElse(\"모름\")`이 `?.`과 가장 비슷합니다."

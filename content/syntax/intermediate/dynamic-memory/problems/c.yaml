@@ -1,0 +1,142 @@
+- id: 1
+  type: blank
+  title: 빌리고, 확인하고, 돌려주기
+  prompt: "`n`칸짜리 배열을 빌려 채운 뒤 돌려주세요."
+  code: |
+    #include <stdio.h>
+    #include <⟦stdlib.h⟧>
+
+    int main(void) {
+        int n = 4;
+        int *nums = ⟦malloc⟧((size_t)n * ⟦sizeof⟧ *nums);
+        if (nums == ⟦NULL⟧) return 1;
+        for (int i = 0; i < n; i++) nums[i] = i * i;
+        printf("%d %d\n", nums[2], nums[3]);
+        ⟦free⟧(nums);
+        return 0;
+    }
+  expected: 4 9
+  hints:
+    - "memory allocate(할당하다)를 줄인 이름입니다."
+    - "`malloc`은 바이트 수를 받으므로 칸 수에 한 칸의 크기를 곱합니다."
+  explain: "`sizeof *nums`로 적으면 나중에 타입을 `long`으로 바꿔도 고칠 곳이 없습니다."
+- id: 2
+  type: write
+  title: 두 문자열 이어 붙이기
+  prompt: "두 문자열을 이은 새 문자열을 빌려 돌려주는 `join`을 완성하세요. 실패하면 `NULL`을 돌려줍니다."
+  code: |
+    #include <stdio.h>
+    #include <stdlib.h>
+    #include <string.h>
+
+    char *join(const char *a, const char *b) {
+        // <solve> (void)b; char *r = malloc(strlen(a) + 1); if (r) strcpy(r, a); return r;
+        size_t size = strlen(a) + strlen(b) + 1;
+        char *result = malloc(size);
+        if (result == NULL) return NULL;
+        snprintf(result, size, "%s%s", a, b);
+        return result;
+        // <end>
+    }
+
+    int main(void) {
+        char *s = join("hello, ", "world");
+        if (s == NULL) return 1;
+        printf("%s\n", s);
+        free(s);
+        return 0;
+    }
+  expected: hello, world
+  hints:
+    - "두 길이를 더하고, 끝의 0을 위한 한 칸을 더 빌립니다."
+  explain: "한 칸이 모자라면 이 앱의 검사 도구가 바로 알려줍니다. 실제로는 조용히 옆 메모리를 망가뜨립니다."
+- id: 3
+  type: fix
+  title: 돌려주지 않은 메모리
+  prompt: "실행하면 메모리 누수로 걸립니다. `15`가 나오게 고치세요."
+  buggy: |
+    #include <stdio.h>
+    #include <stdlib.h>
+
+    int *range(int n) {
+        int *nums = malloc((size_t)n * sizeof *nums);
+        if (nums == NULL) return NULL;
+        for (int i = 0; i < n; i++) nums[i] = i + 1;
+        return nums;
+    }
+
+    int main(void) {
+        int sum = 0;
+        int *nums = range(5);
+        if (nums == NULL) return 1;
+        for (int i = 0; i < 5; i++) sum += nums[i];
+        printf("%d\n", sum);
+        nums = NULL;
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+    #include <stdlib.h>
+
+    int *range(int n) {
+        int *nums = malloc((size_t)n * sizeof *nums);
+        if (nums == NULL) return NULL;
+        for (int i = 0; i < n; i++) nums[i] = i + 1;
+        return nums;
+    }
+
+    int main(void) {
+        int sum = 0;
+        int *nums = range(5);
+        if (nums == NULL) return 1;
+        for (int i = 0; i < 5; i++) sum += nums[i];
+        printf("%d\n", sum);
+        free(nums);
+        return 0;
+    }
+  expected: "15"
+  requires:
+    - { pattern: 'free\s*\(', message: "빌린 메모리를 돌려주세요." }
+  hints:
+    - "`range`가 빌린 메모리는 받은 쪽이 돌려줘야 합니다."
+  explain: "누가 돌려줄지는 문법으로 정할 수 없습니다. 함수 이름이나 주석에 적어 두는 것이 관례입니다."
+- id: 4
+  type: write
+  title: 커지는 배열
+  prompt: "가득 차면 두 배로 늘리는 `push`를 완성하세요. 처음에는 4칸을 빌립니다. 성공하면 `1`, 실패하면 `0`을 돌려줍니다."
+  code: |
+    #include <stdio.h>
+    #include <stdlib.h>
+
+    typedef struct {
+        int *data;
+        size_t size, capacity;
+    } List;
+
+    int push(List *l, int value) {
+        // <solve> (void)l; (void)value; return 0;
+        if (l->size == l->capacity) {
+            size_t capacity = l->capacity == 0 ? 4 : l->capacity * 2;
+            int *grown = realloc(l->data, capacity * sizeof *grown);
+            if (grown == NULL) return 0;
+            l->data = grown;
+            l->capacity = capacity;
+        }
+        l->data[l->size++] = value;
+        return 1;
+        // <end>
+    }
+
+    int main(void) {
+        List l = {0};
+        int ok = 1;
+        for (int i = 0; i < 100 && ok; i++) ok = push(&l, i);
+        if (ok) printf("%zu %zu %d\n", l.size, l.capacity, l.data[99]);
+        free(l.data);
+        return 0;
+    }
+  expected: 100 128 99
+  hints:
+    - "`realloc(NULL, 크기)`는 `malloc`과 같습니다. 그래서 처음에도 그대로 쓸 수 있습니다."
+    - "결과를 새 변수로 받고, 성공했을 때만 `l->data`에 넣습니다."
+  explain: "100개를 넣는 동안 옮기는 일은 4, 8, 16, 32, 64, 128칸을 빌릴 때뿐입니다."

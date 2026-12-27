@@ -1,0 +1,85 @@
+- id: 1
+  type: blank
+  title: 프로토타입 잇기
+  prompt: "`base`를 물려받는 객체를 만들고, 자기 속성인지 확인하세요."
+  code: |
+    const base = {
+      greet() {
+        return `안녕, ${⟦this⟧.name}`;
+      },
+    };
+
+    const user = Object.⟦create⟧(base);
+    user.name = "kim";
+
+    console.log(user.greet());
+    console.log(Object.⟦hasOwn⟧(user, "name"), Object.hasOwn(user, "greet"));
+    console.log(Object.⟦getPrototypeOf⟧(user) === base);
+  expected: |
+    안녕, kim
+    true false
+    true
+  hints:
+    - "주어진 프로토타입으로 객체를 '만드는' 함수입니다."
+    - "점 앞의 객체가 `this`입니다. 메서드를 어디서 찾았는지는 상관없습니다."
+  explain: "`greet`은 `base`에 하나만 있고, 물려받은 객체들이 함께 씁니다."
+- id: 2
+  type: fix
+  title: 장바구니를 함께 쓴다
+  prompt: "`1 0`이 나와야 하는데 `1 1`이 나옵니다. 고치세요."
+  buggy: |
+    function Cart() {}
+    Cart.prototype.items = [];
+    Cart.prototype.add = function (item) {
+      this.items.push(item);
+    };
+
+    const a = new Cart();
+    const b = new Cart();
+    a.add("사과");
+    console.log(a.items.length, b.items.length);
+  code: |
+    function Cart() {
+      this.items = [];
+    }
+    Cart.prototype.add = function (item) {
+      this.items.push(item);
+    };
+
+    const a = new Cart();
+    const b = new Cart();
+    a.add("사과");
+    console.log(a.items.length, b.items.length);
+  expected: 1 0
+  hints:
+    - "`push`는 새 속성을 만들지 않고, 물려받은 배열을 바꿉니다."
+  explain: "`this.items = […]`처럼 넣었다면 자기 속성이 만들어져 문제가 없었을 것입니다. 바꾸는 것과 넣는 것은 다릅니다."
+- id: 3
+  type: write
+  title: new를 직접 만들기
+  prompt: "`new`와 같은 일을 하는 `create`를 완성하세요. 생성자가 객체를 돌려주는 경우는 생각하지 않아도 됩니다."
+  code: |
+    function create(Constructor, ...args) {
+      // <solve> return {};
+      const object = Object.create(Constructor.prototype);
+      Constructor.apply(object, args);
+      return object;
+      // <end>
+    }
+
+    function User(name, age) {
+      this.name = name;
+      this.age = age;
+    }
+    User.prototype.show = function () {
+      return `${this.name} ${this.age}`;
+    };
+
+    const u = create(User, "kim", 20);
+    console.log(u.show(), u instanceof User);
+  expected: kim 20 true
+  forbids:
+    - { pattern: '\bnew\b|Reflect\.construct', message: "`new`를 쓰지 말고 푸세요." }
+  hints:
+    - "`Constructor.prototype`을 물려받는 객체를 만들고, 그 객체를 `this`로 생성자를 부릅니다."
+  explain: "`instanceof`는 프로토타입 연결에 `User.prototype`이 있는지 확인하는 것입니다."

@@ -1,0 +1,74 @@
+- id: 1
+  type: blank
+  title: 알맞은 타입 고르기
+  prompt: 각 값에 맞는 타입을 적으세요.
+  code: |
+    public class Main {
+        public static void main(String[] args) {
+            ⟦long⟧ population = 8_000_000_000L;
+            ⟦double⟧ ratio = 0.25;
+            ⟦char⟧ initial = 'J';
+            ⟦boolean⟧ active = true;
+            System.out.println(population + " " + ratio + " " + initial + " " + active);
+        }
+    }
+  expected: 8000000000 0.25 J true
+  forbids:
+    - { pattern: '\bvar\b', message: "타입 이름을 직접 적어 보세요." }
+  hints:
+    - "80억은 `int`에 들어가지 않습니다."
+    - "기본 타입은 모두 소문자로 시작합니다."
+  explain: "소문자 `int`, `long`은 값 자체이고, 대문자 `Integer`, `Long`은 그 값을 감싼 객체입니다."
+- id: 2
+  type: fix
+  title: 같은 수인데 다르다고 한다
+  prompt: "`같다`가 나와야 하는데 `다르다`가 나옵니다. 비교하는 부분을 고치세요."
+  buggy: |
+    public class Main {
+        public static void main(String[] args) {
+            Integer a = Integer.valueOf(1000);
+            Integer b = Integer.valueOf(1000);
+            System.out.println(a == b ? "같다" : "다르다");
+        }
+    }
+  code: |
+    public class Main {
+        public static void main(String[] args) {
+            Integer a = Integer.valueOf(1000);
+            Integer b = Integer.valueOf(1000);
+            System.out.println(a.equals(b) ? "같다" : "다르다");
+        }
+    }
+  expected: 같다
+  requires:
+    - { pattern: 'Integer\s+a\b[\s\S]*Integer\s+b\b', message: "`a`와 `b`의 타입은 `Integer`로 두세요." }
+  hints:
+    - "`Integer`는 객체입니다. `==`는 같은 객체인지를 봅니다."
+  explain: "`-128`부터 `127`까지는 미리 만들어 둔 객체를 돌려써서 `==`도 우연히 맞습니다. 그래서 작은 수로 시험하면 버그를 놓칩니다."
+- id: 3
+  type: fix
+  title: 하루를 밀리초로 바꾸기
+  prompt: "30일은 `2592000000`밀리초인데 음수가 나옵니다. 고치세요."
+  buggy: |
+    public class Main {
+        public static void main(String[] args) {
+            int days = 30;
+            long millis = days * 24 * 60 * 60 * 1000;
+            System.out.println(millis);
+        }
+    }
+  code: |
+    public class Main {
+        public static void main(String[] args) {
+            int days = 30;
+            long millis = days * 24L * 60 * 60 * 1000;
+            System.out.println(millis);
+        }
+    }
+  expected: "2592000000"
+  requires:
+    - { pattern: 'days[^\n]*\*', message: "`days`로 계산하세요." }
+  hints:
+    - "`int`끼리 곱하면 결과도 `int`입니다. 중간에 이미 넘칩니다."
+    - "숫자 뒤에 `L`을 붙이면 `long`입니다."
+  explain: "계산에 `long`이 하나라도 있으면 그 뒤의 계산은 모두 `long`으로 합니다."

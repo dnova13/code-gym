@@ -1,0 +1,99 @@
+- id: 1
+  type: blank
+  title: 함수의 표
+  prompt: 연산 기호로 함수를 고르는 표를 만드세요.
+  code: |
+    #include <stdio.h>
+
+    int add(int a, int b) { return a + b; }
+    int sub(int a, int b) { return a - b; }
+
+    typedef int ⟦(*Op)⟧(int, int);
+
+    struct Entry { char symbol; Op run; };
+
+    int main(void) {
+        struct Entry table[] = {{'+', ⟦add⟧}, {'-', sub}};
+        const char *input = "+-";
+        for (const char *p = input; *p; p++) {
+            for (int i = 0; i < 2; i++) {
+                if (table[i].symbol == *p) printf("%d\n", table[i].⟦run⟧(7, 2));
+            }
+        }
+        return 0;
+    }
+  expected: |
+    9
+    5
+  hints:
+    - "괄호로 별표와 이름을 함께 묶습니다."
+    - "함수 이름만 적으면 그 주소입니다."
+  explain: "긴 `switch` 대신 표를 쓰면 명령을 더할 때 한 줄만 늘리면 됩니다."
+- id: 2
+  type: write
+  title: 조건에 맞는 것 세기
+  prompt: "조건 함수 `match`가 참인 것의 수를 세는 `count_if`를 완성하세요. `data`는 `match`에 그대로 전합니다."
+  code: |
+    #include <stdbool.h>
+    #include <stdio.h>
+
+    int count_if(const int *a, int n, bool (*match)(int, const void *), const void *data) {
+        // <solve> (void)a; (void)n; (void)match; (void)data; return -1;
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            if (match(a[i], data)) count++;
+        }
+        return count;
+        // <end>
+    }
+
+    bool greater(int value, const void *data) {
+        return value > *(const int *)data;
+    }
+
+    bool even(int value, const void *data) {
+        (void)data;
+        return value % 2 == 0;
+    }
+
+    int main(void) {
+        int nums[] = {5, 12, 8, 20};
+        int limit = 7;
+        printf("%d %d\n", count_if(nums, 4, greater, &limit), count_if(nums, 4, even, NULL));
+        return 0;
+    }
+  expected: 3 3
+  hints:
+    - "`match(a[i], data)`로 부릅니다."
+  explain: "`void *data`가 클로저가 붙잡은 값을 대신합니다. C 라이브러리의 콜백은 거의 이 모양입니다."
+- id: 3
+  type: write
+  title: 구조체에 함수 넣기
+  prompt: "`Shape`마다 다른 넓이 함수를 갖게 하세요. `make_rect`와 `make_square`를 완성합니다. 정사각형은 `w`에 한 변을 넣습니다."
+  code: |
+    #include <stdio.h>
+
+    typedef struct Shape {
+        int w, h;
+        int (*area)(const struct Shape *);
+    } Shape;
+
+    // <solve> static int zero(const Shape *s) { (void)s; return 0; } Shape make_rect(int w, int h) { return (Shape){w, h, zero}; } Shape make_square(int w) { return (Shape){w, 0, zero}; }
+    static int rect_area(const Shape *s) { return s->w * s->h; }
+    static int square_area(const Shape *s) { return s->w * s->w; }
+
+    Shape make_rect(int w, int h) { return (Shape){w, h, rect_area}; }
+    Shape make_square(int w) { return (Shape){w, 0, square_area}; }
+    // <end>
+
+    int main(void) {
+        Shape shapes[] = {make_rect(2, 3), make_square(4)};
+        for (int i = 0; i < 2; i++) printf("%d\n", shapes[i].area(&shapes[i]));
+        return 0;
+    }
+  expected: |
+    6
+    16
+  hints:
+    - "넓이 함수 두 개를 만들고, 만들 때 구조체에 넣습니다."
+  explain: "부르는 쪽은 어떤 모양인지 몰라도 됩니다. 이것이 C로 만든 다형성입니다."

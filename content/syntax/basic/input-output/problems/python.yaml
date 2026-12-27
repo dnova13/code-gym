@@ -1,0 +1,58 @@
+- id: 1
+  type: blank
+  title: 두 수 읽어서 더하기
+  prompt: 한 줄에 공백으로 나뉜 두 정수를 읽어 합을 출력하세요.
+  code: |
+    a, b = ⟦map⟧(⟦int⟧, ⟦input()⟧.split())
+    print(a + b)
+  tests:
+    - { stdin: "3 5\n", expected: "8" }
+    - { stdin: "-2 10\n", expected: "8" }
+  hints:
+    - "한 줄을 읽는 함수입니다."
+    - "나눈 조각마다 `int`를 적용합니다."
+  explain: "`split()`에 아무것도 안 넣으면 공백이 여러 개여도 잘 나눕니다. `split(\" \")`은 빈 조각이 생길 수 있습니다."
+- id: 2
+  type: fix
+  title: 덧셈이 이어 붙이기가 된다
+  prompt: "`3`과 `5`를 넣으면 `8`이 나와야 하는데 `35`가 나옵니다. 고치세요."
+  buggy: |
+    a = input()
+    b = input()
+    print(a + b)
+  code: |
+    a = int(input())
+    b = int(input())
+    print(a + b)
+  tests:
+    - { stdin: "3\n5\n", expected: "8" }
+    - { stdin: "10\n-4\n", expected: "6" }
+  hints:
+    - "`input()`은 항상 문자열을 돌려줍니다."
+  explain: "소수도 받아야 한다면 `float(input())`을 씁니다."
+- id: 3
+  type: write
+  title: 이름과 점수 읽기
+  prompt: |
+    첫 줄에 사람 수 `n`, 다음 `n`줄에 `이름 점수`가 있습니다. 가장 높은 점수를 받은 사람을 출력하세요. 점수가 같으면 먼저 나온 사람입니다.
+  code: |
+    import sys
+
+    # <solve> print("?")
+    lines = sys.stdin.read().split("\n")
+    n = int(lines[0])
+    best_name, best_score = "", -1
+    for line in lines[1:n + 1]:
+        name, score = line.split()
+        if int(score) > best_score:
+            best_name, best_score = name, int(score)
+    print(best_name)
+    # <end>
+  tests:
+    - { stdin: "3\nkim 70\nlee 95\npark 80\n", expected: "lee" }
+    - { stdin: "2\nkim 9\nlee 9\n", expected: "kim" }
+    - { stdin: "2\nkim 100\nlee 95\n", expected: "kim" }
+  hints:
+    - "`name, score = line.split()`으로 나눠 담습니다."
+    - "점수를 숫자로 바꾸지 않으면 `\"100\"`이 `\"95\"`보다 작습니다."
+  explain: "`input()`을 `n`번 부르는 방법도 맞습니다. 줄이 아주 많으면 `sys.stdin`이 훨씬 빠릅니다."

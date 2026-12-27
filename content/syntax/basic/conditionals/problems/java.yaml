@@ -1,0 +1,90 @@
+- id: 1
+  type: blank
+  title: 화살표 switch
+  prompt: 달을 넣으면 계절이 나오게 하세요.
+  code: |
+    public class Main {
+        static String season(int month) {
+            return ⟦switch⟧ (month) {
+                case 3, 4, 5 ⟦->⟧ "봄";
+                case 6, 7, 8 -> "여름";
+                case 9, 10, 11 -> "가을";
+                ⟦default⟧ -> "겨울";
+            }⟦;⟧
+        }
+
+        public static void main(String[] args) {
+            System.out.println(season(4) + season(10) + season(1));
+        }
+    }
+  expected: 봄가을겨울
+  hints:
+    - "람다와 같은 화살표를 씁니다."
+    - "값을 돌려주는 `switch`는 하나의 식이라서 끝에 기호가 하나 필요합니다."
+  explain: "Java 14부터 `switch`가 값을 돌려줍니다. 화살표를 쓰면 `break`가 필요 없습니다."
+- id: 2
+  type: fix
+  title: 아래까지 실행된다
+  prompt: "`add`만 나와야 하는데 세 줄이 모두 나옵니다. 고치세요."
+  buggy: |
+    public class Main {
+        public static void main(String[] args) {
+            char op = '+';
+            switch (op) {
+                case '+':
+                    System.out.println("add");
+                case '-':
+                    System.out.println("sub");
+                default:
+                    System.out.println("unknown");
+            }
+        }
+    }
+  code: |
+    public class Main {
+        public static void main(String[] args) {
+            char op = '+';
+            switch (op) {
+                case '+' -> System.out.println("add");
+                case '-' -> System.out.println("sub");
+                default -> System.out.println("unknown");
+            }
+        }
+    }
+  expected: add
+  requires:
+    - { pattern: 'switch', message: "`switch`로 고치세요." }
+    - { pattern: 'sub[\s\S]*unknown', message: "다른 경우도 남겨 두세요." }
+  hints:
+    - "콜론(`:`) 문법은 `break`를 만날 때까지 계속 내려갑니다."
+    - "각 경우에 `break;`를 넣거나 화살표 문법으로 바꿉니다."
+  explain: "이렇게 내려가는 것을 흘러내림(fall-through)이라고 합니다. 새 코드에서는 화살표 문법을 씁니다."
+- id: 3
+  type: write
+  title: 먼저 빠져나오기
+  prompt: |
+    요금을 계산하는 `fee`를 완성하세요.
+    - 나이가 0보다 작으면 `-1`
+    - 7세 미만 또는 65세 이상은 `0`
+    - 19세 미만은 `700`, 그 밖에는 `1400`
+  code: |
+    public class Main {
+        static int fee(int age) {
+            // <solve> return 0;
+            if (age < 0) return -1;
+            if (age < 7 || age >= 65) return 0;
+            if (age < 19) return 700;
+            return 1400;
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            int[] ages = {-1, 6, 7, 18, 19, 64, 65};
+            for (int age : ages) System.out.print(fee(age) + " ");
+            System.out.println();
+        }
+    }
+  expected: -1 0 700 700 1400 1400 0
+  hints:
+    - "특별한 경우부터 하나씩 반환하면 `else`가 필요 없습니다."
+  explain: "앞에서 이미 걸러졌기 때문에 `age < 19`에서 `age >= 7`을 다시 확인하지 않아도 됩니다."

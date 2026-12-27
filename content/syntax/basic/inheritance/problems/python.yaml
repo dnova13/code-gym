@@ -1,0 +1,95 @@
+- id: 1
+  type: blank
+  title: 상속하고 부모 부르기
+  prompt: "`Animal`을 물려받고 부모의 생성자를 부르세요."
+  code: |
+    class Animal:
+        def __init__(self, name):
+            self.name = name
+
+        def sound(self):
+            return "..."
+
+        def speak(self):
+            return f"{self.name}: {self.sound()}"
+
+    class Dog⟦(Animal)⟧:
+        def __init__(self, name, age):
+            ⟦super()⟧.⟦__init__⟧(name)
+            self.age = age
+
+        def sound(⟦self⟧):
+            return "멍멍"
+
+    d = Dog("초코", 3)
+    print(d.speak(), d.age)
+  expected: "초코: 멍멍 3"
+  hints:
+    - "부모는 클래스 이름 뒤 괄호에 적습니다."
+    - "부모를 가리키는 함수는 괄호를 붙여 부릅니다."
+  explain: "`super().__init__(name)`을 빼면 `self.name`이 없어서 `speak`에서 에러가 납니다."
+- id: 2
+  type: write
+  title: 추상 클래스
+  prompt: "`Shape`는 직접 만들 수 없고, 자식이 `area`를 꼭 만들게 하세요. 그리고 `Square(side)`를 만드세요."
+  code: |
+    from abc import ABC, abstractmethod
+
+    # <solve> class Shape: pass
+    class Shape(ABC):
+        @abstractmethod
+        def area(self) -> int: ...
+
+    class Square(Shape):
+        def __init__(self, side: int):
+            self.side = side
+
+        def area(self) -> int:
+            return self.side ** 2
+    # <end>
+
+    try:
+        Shape()
+        print("만들어짐")
+    except TypeError:
+        print("만들 수 없음")
+    print(Square(3).area(), isinstance(Square(1), Shape))
+  expected: |
+    만들 수 없음
+    9 True
+  hints:
+    - "`ABC`를 상속하고, 꼭 만들어야 하는 메서드에 `@abstractmethod`를 붙입니다."
+  explain: "Python은 이름만 같으면 상속하지 않아도 부를 수 있습니다. 추상 클래스는 빼먹은 것을 빨리 알려주는 용도입니다."
+- id: 3
+  type: fix
+  title: 부모의 속성이 없다
+  prompt: "`kim 1`이 나와야 하는데 `AttributeError`가 납니다. 고치세요."
+  buggy: |
+    class User:
+        def __init__(self, name):
+            self.name = name
+
+    class Admin(User):
+        def __init__(self, name, level):
+            self.level = level
+
+    a = Admin("kim", 1)
+    print(a.name, a.level)
+  code: |
+    class User:
+        def __init__(self, name):
+            self.name = name
+
+    class Admin(User):
+        def __init__(self, name, level):
+            super().__init__(name)
+            self.level = level
+
+    a = Admin("kim", 1)
+    print(a.name, a.level)
+  expected: kim 1
+  requires:
+    - { pattern: 'super\(\)|User\.__init__', message: "부모의 생성자를 부르세요." }
+  hints:
+    - "`__init__`을 새로 만들면 부모의 것은 자동으로 불리지 않습니다."
+  explain: "`self.name = name`을 자식에 또 적어도 동작은 하지만, 부모가 바뀌면 함께 고쳐야 합니다."

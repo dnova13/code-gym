@@ -1,0 +1,113 @@
+- id: 1
+  type: blank
+  title: 필드 감추기
+  prompt: 필드는 감추고, 읽는 메서드만 열어 두세요.
+  code: |
+    public class Main {
+        static class Player {
+            ⟦private⟧ int score;
+
+            ⟦public⟧ int ⟦getScore⟧() {
+                return score;
+            }
+
+            public void win() { score += bonus(); }
+
+            private int bonus() { return 10; }
+        }
+
+        public static void main(String[] args) {
+            Player p = new Player();
+            p.win();
+            System.out.println(p.getScore());
+        }
+    }
+  expected: "10"
+  hints:
+    - "읽는 메서드의 이름은 get 뒤에 필드 이름을 붙입니다."
+  explain: "아무것도 적지 않으면 `public`이 아니라 '같은 패키지에서만'입니다."
+- id: 2
+  type: fix
+  title: 감췄는데 바뀐다
+  prompt: "`private`인데도 밖에서 목록이 바뀝니다. `[사과]`가 나오게 `Cart`를 고치세요."
+  buggy: |
+    import java.util.*;
+
+    public class Main {
+        static class Cart {
+            private final List<String> items = new ArrayList<>();
+            void add(String item) { items.add(item); }
+            List<String> getItems() { return items; }
+        }
+
+        public static void main(String[] args) {
+            Cart cart = new Cart();
+            cart.add("사과");
+            try {
+                cart.getItems().add("몰래");
+            } catch (UnsupportedOperationException e) {
+                // 바꿀 수 없는 목록이면 여기로 온다
+            }
+            System.out.println(cart.getItems());
+        }
+    }
+  code: |
+    import java.util.*;
+
+    public class Main {
+        static class Cart {
+            private final List<String> items = new ArrayList<>();
+            void add(String item) { items.add(item); }
+            List<String> getItems() { return List.copyOf(items); }
+        }
+
+        public static void main(String[] args) {
+            Cart cart = new Cart();
+            cart.add("사과");
+            try {
+                cart.getItems().add("몰래");
+            } catch (UnsupportedOperationException e) {
+                // 바꿀 수 없는 목록이면 여기로 온다
+            }
+            System.out.println(cart.getItems());
+        }
+    }
+  expected: "[사과]"
+  requires:
+    - { pattern: '몰래', message: "`main`은 그대로 두세요." }
+  hints:
+    - "`final`은 다른 리스트로 바꾸는 것만 막습니다."
+    - "`List.copyOf`나 `Collections.unmodifiableList`로 감싸서 줍니다."
+  explain: "안의 리스트를 그대로 건네면 감춘 의미가 없습니다."
+- id: 3
+  type: write
+  title: 아무나 만들지 못하게 하기
+  prompt: "생성자를 감추고, `Percent.of(n)`으로만 만들 수 있게 하세요. 0~100 밖이면 가까운 끝값으로 맞춥니다."
+  code: |
+    class Percent {
+        private final int value;
+
+        // <solve> Percent(int value) { this.value = value; } static Percent of(int n) { return new Percent(n); }
+        private Percent(int value) {
+            this.value = value;
+        }
+
+        static Percent of(int n) {
+            return new Percent(Math.max(0, Math.min(100, n)));
+        }
+        // <end>
+
+        int value() { return value; }
+    }
+
+    public class Main {
+        public static void main(String[] args) {
+            System.out.println(Percent.of(50).value() + " " + Percent.of(130).value() + " " + Percent.of(-5).value());
+        }
+    }
+  expected: 50 100 0
+  requires:
+    - { pattern: 'private\s+Percent\s*\(', message: "생성자를 `private`으로 감추세요." }
+  hints:
+    - "`static Percent of(int n)` 안에서는 `private` 생성자를 부를 수 있습니다."
+  explain: "`List.of`, `Optional.of`처럼 표준 라이브러리도 이 방법을 많이 씁니다."

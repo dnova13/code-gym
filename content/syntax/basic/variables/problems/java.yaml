@@ -1,0 +1,80 @@
+- id: 1
+  type: blank
+  title: 상수와 타입 추론
+  prompt: "`LIMIT`은 다시 대입할 수 없게, `total`은 타입을 추론하게 만드세요."
+  code: |
+    public class Main {
+        static ⟦final⟧ int LIMIT = 3;
+
+        public static void main(String[] args) {
+            ⟦var⟧ total = 0;
+            for (int i = 1; i <= LIMIT; i++) {
+                total += i;
+            }
+            System.out.println(total);
+        }
+    }
+  expected: "6"
+  requires:
+    - { pattern: 'final\s+int\s+LIMIT', message: "`LIMIT`을 다시 대입할 수 없게 만드세요." }
+    - { pattern: 'var\s+total', message: "`total`은 타입 추론을 쓰세요." }
+  hints:
+    - "'마지막의'라는 뜻의 영어 단어입니다."
+    - "Java 10부터 지역 변수에 쓸 수 있는 세 글자입니다."
+  explain: "`var`는 타입이 없는 것이 아니라, 오른쪽 값을 보고 컴파일러가 `int`로 정하는 것입니다."
+- id: 2
+  type: write
+  title: 상수 정의하기
+  prompt: |
+    클래스 상수 두 개를 만드세요.
+    - `MAX_USERS`: 정수 `100`
+    - `APP_NAME`: 문자열 `gym`
+  code: |
+    public class Main {
+        // <solve> static int MAX_USERS; static String APP_NAME;
+        static final int MAX_USERS = 100;
+        static final String APP_NAME = "gym";
+        // <end>
+
+        public static void main(String[] args) {
+            System.out.println(APP_NAME + ": " + MAX_USERS);
+        }
+    }
+  expected: "gym: 100"
+  requires:
+    - { pattern: 'static\s+final\s+int\s+MAX_USERS|final\s+static\s+int\s+MAX_USERS', message: "`MAX_USERS`를 상수로 만드세요." }
+    - { pattern: 'static\s+final\s+String\s+APP_NAME|final\s+static\s+String\s+APP_NAME', message: "`APP_NAME`을 상수로 만드세요." }
+  hints:
+    - "객체 없이 쓰려면 `static`, 바꿀 수 없게 하려면 `final`입니다."
+  explain: "Java의 상수는 `static final`과 대문자 이름으로 씁니다."
+- id: 3
+  type: fix
+  title: final인데 바꾸려고 한다
+  prompt: 이름을 담은 리스트에 하나를 더 추가하려고 합니다. `final`은 그대로 두고 고치세요.
+  buggy: |
+    import java.util.*;
+
+    public class Main {
+        public static void main(String[] args) {
+            final List<String> names = new ArrayList<>(List.of("kim"));
+            names = List.of("kim", "lee");
+            System.out.println(names);
+        }
+    }
+  code: |
+    import java.util.*;
+
+    public class Main {
+        public static void main(String[] args) {
+            final List<String> names = new ArrayList<>(List.of("kim"));
+            names.add("lee");
+            System.out.println(names);
+        }
+    }
+  expected: "[kim, lee]"
+  requires:
+    - { pattern: 'final\s+List<String>\s+names', message: "`final`은 남겨 두세요." }
+    - { pattern: 'names\.add', message: "있던 리스트에 추가하세요." }
+  hints:
+    - "`final`은 다른 리스트를 대입하는 것만 막습니다."
+  explain: "`final`이어도 리스트 안의 내용은 바꿀 수 있습니다. 내용까지 막으려면 `List.of(...)`로 만듭니다."

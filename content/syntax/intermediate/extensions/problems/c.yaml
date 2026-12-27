@@ -1,0 +1,90 @@
+- id: 1
+  type: blank
+  title: 함수를 받아 감싸기
+  prompt: 연산 함수를 받아 실행하고 기록을 남기세요.
+  code: |
+    #include <stdio.h>
+
+    typedef int ⟦(*Op)⟧(int, int);
+
+    int add(int a, int b) { return a + b; }
+
+    int logged(Op op, int a, int b) {
+        int result = ⟦op⟧(a, b);
+        printf("결과 %d\n", result);
+        return ⟦result⟧;
+    }
+
+    int main(void) {
+        logged(⟦add⟧, 1, 2);
+        return 0;
+    }
+  expected: 결과 3
+  hints:
+    - "함수 포인터에 이름을 붙일 때는 괄호와 별표로 이름을 감쌉니다."
+    - "함수를 넘길 때는 괄호를 붙이지 않습니다."
+  explain: "`add`와 `&add`는 같은 뜻입니다. `op(1, 2)`와 `(*op)(1, 2)`도 같습니다."
+- id: 2
+  type: write
+  title: 다시 시도하기
+  prompt: "`job`이 0이 아닌 값을 돌려주면 최대 `times`번까지 다시 하는 `retry`를 완성하세요. 성공하면 0, 끝까지 실패하면 마지막 값을 돌려줍니다."
+  code: |
+    #include <stdio.h>
+
+    int retry(int times, int (*job)(void *), void *data) {
+        // <solve> (void)times; return job(data);
+        int result = 0;
+        for (int i = 0; i < times; i++) {
+            result = job(data);
+            if (result == 0) return 0;
+        }
+        return result;
+        // <end>
+    }
+
+    int third_time(void *data) {
+        int *count = data;
+        (*count)++;
+        return *count < 3 ? -1 : 0;
+    }
+
+    int main(void) {
+        int a = 0, b = 0;
+        int ok = retry(5, third_time, &a);
+        int fail = retry(2, third_time, &b);
+        printf("%d %d %d %d\n", ok, a, fail, b);
+        return 0;
+    }
+  expected: 0 3 -1 2
+  hints:
+    - "성공하면 바로 돌아가고, 아니면 결과를 기억해 둡니다."
+  explain: "`void *data`로 일에 필요한 값을 함께 넘깁니다."
+- id: 3
+  type: write
+  title: 어떤 자료든 정렬하기
+  prompt: "내림차순으로 정렬하도록, 받은 비교 함수의 결과를 뒤집는 비교 함수를 완성하세요."
+  code: |
+    #include <stdio.h>
+    #include <stdlib.h>
+
+    int ascending(const void *a, const void *b) {
+        int x = *(const int *)a, y = *(const int *)b;
+        return (x > y) - (x < y);
+    }
+
+    int descending(const void *a, const void *b) {
+        // <solve> return ascending(a, b);
+        return ascending(b, a);
+        // <end>
+    }
+
+    int main(void) {
+        int nums[] = {3, 9, 4};
+        qsort(nums, 3, sizeof nums[0], descending);
+        printf("%d %d %d\n", nums[0], nums[1], nums[2]);
+        return 0;
+    }
+  expected: 9 4 3
+  hints:
+    - "이미 있는 `ascending`을 부르면서 두 값의 자리를 바꿉니다."
+  explain: "원래 함수를 고치지 않고 감싸서 다른 동작을 만든 것입니다."

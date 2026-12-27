@@ -1,0 +1,112 @@
+- id: 1
+  type: blank
+  title: 어노테이션 만들기
+  prompt: 메서드에 붙이고 실행할 때 읽을 수 있는 어노테이션을 만드세요.
+  code: |
+    import java.lang.annotation.*;
+
+    public class Main {
+        @Retention(RetentionPolicy.⟦RUNTIME⟧)
+        @Target(ElementType.⟦METHOD⟧)
+        ⟦@interface⟧ Info {
+            String value();
+            int priority() ⟦default⟧ 1;
+        }
+
+        @Info("인사")
+        public static void hello() {}
+
+        public static void main(String[] args) throws Exception {
+            Info info = Main.class.getMethod("hello").getAnnotation(Info.class);
+            System.out.println(info.value() + " " + info.priority());
+        }
+    }
+  expected: 인사 1
+  hints:
+    - "`interface` 앞에 골뱅이가 붙습니다."
+    - "'실행 시간'과 '메서드'를 대문자로 적습니다."
+  explain: "어노테이션의 값은 메서드 모양으로 정의하고, 읽을 때도 메서드처럼 부릅니다."
+- id: 2
+  type: fix
+  title: 이름표를 찾지 못한다
+  prompt: "`찾음`이 나와야 하는데 `없음`이 나옵니다. 고치세요."
+  buggy: |
+    import java.lang.annotation.*;
+
+    public class Main {
+        @Target(ElementType.TYPE)
+        @interface Service {}
+
+        @Service
+        static class UserService {}
+
+        public static void main(String[] args) {
+            System.out.println(UserService.class.isAnnotationPresent(Service.class) ? "찾음" : "없음");
+        }
+    }
+  code: |
+    import java.lang.annotation.*;
+
+    public class Main {
+        @Retention(RetentionPolicy.RUNTIME)
+        @Target(ElementType.TYPE)
+        @interface Service {}
+
+        @Service
+        static class UserService {}
+
+        public static void main(String[] args) {
+            System.out.println(UserService.class.isAnnotationPresent(Service.class) ? "찾음" : "없음");
+        }
+    }
+  expected: 찾음
+  requires:
+    - { pattern: 'isAnnotationPresent', message: "`main`은 그대로 두세요." }
+  hints:
+    - "아무것도 안 적으면 클래스 파일까지만 남고, 실행할 때는 읽을 수 없습니다."
+  explain: "에러가 나지 않고 조용히 `false`가 되어 찾기 어려운 실수입니다."
+- id: 3
+  type: write
+  title: 검사 도구 만들기
+  prompt: "`@Max`가 붙은 `int` 필드가 정해진 값보다 크면 `이름은 N 이하여야 합니다`를 모아 돌려주는 `check`를 완성하세요."
+  code: |
+    import java.lang.annotation.*;
+    import java.lang.reflect.Field;
+    import java.util.*;
+
+    public class Main {
+        @Retention(RetentionPolicy.RUNTIME)
+        @interface Max { int value(); }
+
+        static class Order {
+            @Max(10) int count;
+            @Max(100) int price;
+            int memo = 9999;
+            Order(int count, int price) { this.count = count; this.price = price; }
+        }
+
+        static List<String> check(Object target) throws IllegalAccessException {
+            List<String> errors = new ArrayList<>();
+            // <solve>
+            for (Field f : target.getClass().getDeclaredFields()) {
+                Max max = f.getAnnotation(Max.class);
+                if (max != null && f.getInt(target) > max.value()) {
+                    errors.add(f.getName() + "은 " + max.value() + " 이하여야 합니다");
+                }
+            }
+            // <end>
+            return errors;
+        }
+
+        public static void main(String[] args) throws Exception {
+            System.out.println(check(new Order(5, 50)));
+            System.out.println(check(new Order(20, 50)));
+        }
+    }
+  expected: |
+    []
+    [count은 10 이하여야 합니다]
+  hints:
+    - "필드를 돌면서 `getAnnotation(Max.class)`가 `null`이 아닌 것만 봅니다."
+    - "값은 `f.getInt(target)`으로 꺼냅니다."
+  explain: "Spring의 `@Valid`와 `@Max`가 하는 일의 핵심입니다."

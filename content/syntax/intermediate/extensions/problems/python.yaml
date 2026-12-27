@@ -1,0 +1,115 @@
+- id: 1
+  type: blank
+  title: 데코레이터
+  prompt: 함수를 감싸 앞뒤로 기록을 남기세요.
+  code: |
+    import functools
+
+    def logged(f):
+        @functools.⟦wraps⟧(f)
+        def wrapper(⟦*args⟧, **kwargs):
+            print("시작")
+            result = f(*args, ⟦**kwargs⟧)
+            print("끝")
+            return result
+        return ⟦wrapper⟧
+
+    @logged
+    def add(a, b):
+        return a + b
+
+    print(add(1, b=2), add.__name__)
+  expected: |
+    시작
+    끝
+    3 add
+  hints:
+    - "어떤 인자든 받으려면 별 하나와 별 둘을 씁니다."
+    - "안쪽 함수를 부르지 않고 그대로 돌려줍니다."
+  explain: "`wraps`가 없으면 `add.__name__`이 `wrapper`가 되어 에러 메시지를 읽기 어렵습니다."
+- id: 2
+  type: write
+  title: 인자가 있는 데코레이터
+  prompt: "예외가 나면 최대 `times`번까지 다시 하는 `retry(times)`를 완성하세요. 끝까지 실패하면 마지막 예외를 던집니다."
+  code: |
+    import functools
+
+    def retry(times):
+        # <solve> return lambda f: f
+        def decorator(f):
+            @functools.wraps(f)
+            def wrapper(*args, **kwargs):
+                for i in range(times):
+                    try:
+                        return f(*args, **kwargs)
+                    except Exception:
+                        if i == times - 1:
+                            raise
+                        print("다시 시도")
+            return wrapper
+        return decorator
+        # <end>
+
+    count = 0
+
+    @retry(3)
+    def load():
+        global count
+        count += 1
+        if count < 3:
+            raise ValueError("실패")
+        return f"성공 {count}"
+
+    @retry(2)
+    def broken():
+        raise ValueError("항상 실패")
+
+    print(load())
+    try:
+        broken()
+    except ValueError as e:
+        print(e)
+  expected: |
+    다시 시도
+    다시 시도
+    성공 3
+    다시 시도
+    항상 실패
+  hints:
+    - "`@retry(3)`은 `load = retry(3)(load)`입니다. 그래서 함수가 세 겹입니다."
+    - "`except` 안에서 `raise`만 쓰면 잡은 예외를 그대로 다시 던집니다."
+  explain: "바깥부터 설정을 받는 함수, 함수를 받는 함수, 실제로 실행되는 함수입니다."
+- id: 3
+  type: fix
+  title: 결과가 사라졌다
+  prompt: "`6`이 나와야 하는데 `None`이 나옵니다. 고치세요."
+  buggy: |
+    def counted(f):
+        def wrapper(*args):
+            wrapper.calls += 1
+            f(*args)
+        wrapper.calls = 0
+        return wrapper
+
+    @counted
+    def double(n):
+        return n * 2
+
+    print(double(3), double.calls)
+  code: |
+    def counted(f):
+        def wrapper(*args):
+            wrapper.calls += 1
+            return f(*args)
+        wrapper.calls = 0
+        return wrapper
+
+    @counted
+    def double(n):
+        return n * 2
+
+    print(double(3), double.calls)
+  expected: 6 1
+  hints:
+    - "안쪽 함수가 원래 함수의 결과를 돌려줘야 합니다."
+  explain: "함수도 객체라서 `wrapper.calls`처럼 값을 붙여 둘 수 있습니다."

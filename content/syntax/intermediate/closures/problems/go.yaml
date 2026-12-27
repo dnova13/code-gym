@@ -1,0 +1,95 @@
+- id: 1
+  type: blank
+  title: 설정을 기억하는 함수
+  prompt: 할인율을 기억하는 함수를 돌려주세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    func discount(percent int) ⟦func(int) int⟧ {
+    	return ⟦func⟧(price int) int {
+    		return price * (100 - ⟦percent⟧) / 100
+    	}
+    }
+
+    func main() {
+    	sale := discount(10)
+    	fmt.Println(sale(1000), discount(50)⟦(1000)⟧)
+    }
+  expected: 900 500
+  hints:
+    - "함수 타입은 이름과 인자 이름 없이 적습니다."
+  explain: "이름 없는 함수에도 `func`를 붙입니다. 짧은 화살표 문법은 없습니다."
+- id: 2
+  type: write
+  title: 카운터 만들기
+  prompt: "부를 때마다 `step`씩 커진 값을 돌려주는 함수를 만드는 `counter`를 완성하세요. 처음 부르면 `step`이 나옵니다."
+  code: |
+    package main
+
+    import "fmt"
+
+    func counter(step int) func() int {
+    	// <solve> return func() int { return step }
+    	count := 0
+    	return func() int {
+    		count += step
+    		return count
+    	}
+    	// <end>
+    }
+
+    func main() {
+    	a, b := counter(1), counter(10)
+    	a()
+    	a()
+    	fmt.Println(a(), b(), b())
+    }
+  expected: 3 10 20
+  hints:
+    - "바깥 함수에 변수를 두고 안쪽 함수에서 바꿉니다."
+  explain: "돌려준 함수가 `count`를 쓰고 있으므로, Go는 `count`를 함수가 끝나도 남는 힙에 둡니다."
+- id: 3
+  type: fix
+  title: defer가 본 값
+  prompt: "`defer`로 마지막 값 `3`을 출력하고 싶은데 `0`이 나옵니다. 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func work() {
+    	count := 0
+    	defer fmt.Println("개수", count)
+    	for range 3 {
+    		count++
+    	}
+    }
+
+    func main() {
+    	work()
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func work() {
+    	count := 0
+    	defer func() { fmt.Println("개수", count) }()
+    	for range 3 {
+    		count++
+    	}
+    }
+
+    func main() {
+    	work()
+    }
+  expected: 개수 3
+  requires:
+    - { pattern: 'defer', message: "`defer`를 쓰세요." }
+  hints:
+    - "`defer 함수(인자)`의 인자는 `defer`를 만난 순간에 계산됩니다."
+    - "이름 없는 함수로 감싸면 실행할 때 변수를 봅니다."
+  explain: "인자는 값을 복사하고, 클로저는 변수를 기억합니다. 마지막에 괄호 `()`를 붙여 부르는 것도 잊지 않습니다."

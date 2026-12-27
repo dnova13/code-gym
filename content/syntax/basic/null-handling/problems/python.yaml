@@ -1,0 +1,72 @@
+- id: 1
+  type: blank
+  title: None 확인하기
+  prompt: 값이 없으면 `손님`이 나오게 하세요.
+  code: |
+    def greet(name: str | ⟦None⟧ = None) -> str:
+        if name ⟦is⟧ None:
+            return "손님"
+        return name
+
+    print(greet("kim"), greet())
+    print(greet("") ⟦==⟧ "")
+  expected: |
+    kim 손님
+    True
+  requires:
+    - { pattern: 'name is None', message: "`None`은 `is`로 확인하세요." }
+  hints:
+    - "'없음'을 뜻하는 값은 대문자로 시작합니다."
+    - "`None`은 하나뿐이라서 '같은 객체인지'로 확인합니다."
+  explain: "`if not name`으로 쓰면 빈 문자열도 `손님`이 됩니다."
+- id: 2
+  type: fix
+  title: 정렬했더니 None이 됐다
+  prompt: "`[1, 2, 3]`이 나와야 하는데 `None`이 나옵니다. 고치세요."
+  buggy: |
+    nums = [3, 1, 2]
+    result = nums.sort()
+    print(result)
+  code: |
+    nums = [3, 1, 2]
+    result = sorted(nums)
+    print(result)
+  expected: "[1, 2, 3]"
+  requires:
+    - { pattern: 'nums\s*=\s*\[3, 1, 2\]', message: "처음 리스트는 그대로 두세요." }
+    - { pattern: 'sort', message: "정렬해서 만드세요." }
+  hints:
+    - "`sort()`는 리스트를 직접 바꾸고 아무것도 돌려주지 않습니다."
+    - "새 리스트를 돌려주는 함수는 `sorted()`입니다."
+  explain: "직접 바꾸는 메서드(`sort`, `append`, `reverse`)는 `None`을 돌려줍니다. 결과를 변수에 담으면 안 됩니다."
+- id: 3
+  type: translate
+  title: TypeScript의 안전 호출을 Python으로
+  prompt: "왼쪽 함수와 똑같이 동작하는 `city_of`를 완성하세요. `user`가 `None`이거나 키가 없을 수 있습니다."
+  from:
+    lang: typescript
+    code: |
+      const cityOf = (user?: User) =>
+        user?.address?.city ?? "모름";
+  code: |
+    def city_of(user: dict | None) -> str:
+        # <solve> return user["address"]["city"]
+        if user is None:
+            return "모름"
+        address = user.get("address")
+        if address is None:
+            return "모름"
+        return address.get("city", "모름")
+        # <end>
+
+    print(city_of({"address": {"city": "서울"}}))
+    print(city_of({"name": "lee"}))
+    print(city_of(None))
+  expected: |
+    서울
+    모름
+    모름
+  hints:
+    - "Python에는 `?.`가 없습니다. 하나씩 확인합니다."
+    - "딕셔너리의 `get`은 키가 없으면 `None`입니다."
+  explain: "`(user or {}).get(\"address\", {}).get(\"city\", \"모름\")`으로 짧게 쓰기도 합니다. 단, 값이 `None`으로 들어 있으면 멈춥니다."

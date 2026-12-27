@@ -1,0 +1,156 @@
+- id: 1
+  type: blank
+  title: 시간 제한
+  prompt: 결과가 정해진 시간 안에 오지 않으면 포기하세요.
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"time"
+    )
+
+    func wait(ch ⟦<-chan⟧ string, limit time.Duration) string {
+    	⟦select⟧ {
+    	case s := ⟦<-ch⟧:
+    		return s
+    	case <-time.⟦After⟧(limit):
+    		return "시간 초과"
+    	}
+    }
+
+    func main() {
+    	ready := make(chan string, 1)
+    	ready <- "완료"
+    	fmt.Println(wait(ready, time.Second), wait(make(chan string), 10*time.Millisecond))
+    }
+  expected: 완료 시간 초과
+  hints:
+    - "받기만 하는 채널은 화살표가 `chan` 앞에 있습니다."
+    - "정해진 시간 '뒤에' 값을 보내 주는 채널입니다."
+  explain: "`context.WithTimeout`을 쓰면 여러 함수에 시간 제한을 함께 전할 수 있습니다."
+- id: 2
+  type: fix
+  title: 반복문이 끝나지 않는다
+  prompt: "`break`가 `select`만 끝내서 계속 돕니다. `합 6`이 나오고 끝나게 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	ch := make(chan int)
+    	go func() {
+    		for i := 1; i <= 3; i++ {
+    			ch <- i
+    		}
+    		close(ch)
+    	}()
+
+    	sum := 0
+    	for {
+    		select {
+    		case v, ok := <-ch:
+    			if !ok {
+    				break
+    			}
+    			sum += v
+    			continue
+    		}
+    		if sum < 0 {
+    			break
+    		}
+    	}
+    	fmt.Println("합", sum)
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	ch := make(chan int)
+    	go func() {
+    		for i := 1; i <= 3; i++ {
+    			ch <- i
+    		}
+    		close(ch)
+    	}()
+
+    	sum := 0
+    loop:
+    	for {
+    		select {
+    		case v, ok := <-ch:
+    			if !ok {
+    				break loop
+    			}
+    			sum += v
+    		}
+    	}
+    	fmt.Println("합", sum)
+    }
+  expected: 합 6
+  hints:
+    - "`for` 앞에 이름표를 붙이고 `break 이름표`로 끝냅니다."
+    - "채널 하나만 받는다면 `for v := range ch`가 훨씬 간단합니다."
+  explain: "닫힌 채널은 계속 빈 값을 주므로, 끝내지 않으면 쉬지 않고 돕니다."
+- id: 3
+  type: write
+  title: 채널 두 개 합치기
+  prompt: "두 채널의 값을 하나의 채널로 모으고, 둘 다 끝나면 닫는 `merge`를 완성하세요."
+  code: |
+    package main
+
+    import "fmt"
+
+    func merge(a, b <-chan int) <-chan int {
+    	out := make(chan int)
+    	go func() {
+    		defer close(out)
+    		// <solve>
+    		for a != nil || b != nil {
+    			select {
+    			case v, ok := <-a:
+    				if !ok {
+    					a = nil
+    					continue
+    				}
+    				out <- v
+    			case v, ok := <-b:
+    				if !ok {
+    					b = nil
+    					continue
+    				}
+    				out <- v
+    			}
+    		}
+    		// <end>
+    	}()
+    	return out
+    }
+
+    func emit(values ...int) <-chan int {
+    	ch := make(chan int)
+    	go func() {
+    		defer close(ch)
+    		for _, v := range values {
+    			ch <- v
+    		}
+    	}()
+    	return ch
+    }
+
+    func main() {
+    	sum, count := 0, 0
+    	for v := range merge(emit(1, 2, 3), emit(100)) {
+    		sum += v
+    		count++
+    	}
+    	fmt.Println(sum, count)
+    }
+  expected: 106 4
+  hints:
+    - "닫힌 채널을 `nil`로 바꾸면 `select`가 다시 고르지 않습니다."
+    - "둘 다 `nil`이 되면 끝입니다."
+  explain: "채널이 몇 개인지 모르면 채널마다 고루틴을 띄우고 `sync.WaitGroup`으로 끝을 기다립니다."

@@ -1,0 +1,61 @@
+- id: 1
+  type: blank
+  title: 비교와 기본값
+  prompt: 타입까지 같은지 비교하고, 값이 없을 때만 기본값을 쓰세요.
+  code: |
+    console.log(1 ⟦===⟧ "1");
+    const count = 0;
+    console.log(count ⟦??⟧ 10);
+    const user = null;
+    console.log(user ?? "손님");
+  expected: |
+    false
+    0
+    손님
+  hints:
+    - "`==`는 타입을 바꿔서 비교하므로 `1 == \"1\"`이 참이 됩니다."
+    - "`null`과 `undefined`만 없는 값으로 보는 연산자입니다."
+  explain: "`||`를 쓰면 `0`이 `10`으로 바뀝니다."
+- id: 2
+  type: fix
+  title: 순서 때문에 멈춘다
+  prompt: "`user`가 없으면 `손님`이 나와야 하는데 에러가 납니다. 고치세요."
+  buggy: |
+    function greet(user) {
+      if (user.name === "" || user === null) return "손님";
+      return user.name;
+    }
+
+    console.log(greet({ name: "kim" }), greet({ name: "" }), greet(null));
+  code: |
+    function greet(user) {
+      if (user === null || user.name === "") return "손님";
+      return user.name;
+    }
+
+    console.log(greet({ name: "kim" }), greet({ name: "" }), greet(null));
+  expected: kim 손님 손님
+  hints:
+    - "`||`는 왼쪽이 참이면 오른쪽을 실행하지 않습니다."
+  explain: "안전 확인을 앞에 둡니다. `user?.name || \"손님\"`으로 줄여 쓸 수도 있습니다."
+- id: 3
+  type: write
+  title: 시간으로 바꾸기
+  prompt: "분을 `2시간 10분` 모양으로 바꾸는 `format`을 완성하세요."
+  code: |
+    function format(minutes) {
+      // <solve> return "";
+      const hours = Math.trunc(minutes / 60);
+      return `${hours}시간 ${minutes % 60}분`;
+      // <end>
+    }
+
+    console.log(format(130));
+    console.log(format(59));
+  expected: |
+    2시간 10분
+    0시간 59분
+  hints:
+    - "`130 / 60`은 `2.1666...`입니다. 소수점을 버려야 합니다."
+    - "`Math.trunc` 또는 `Math.floor`를 씁니다."
+  explain: "JavaScript의 숫자는 모두 실수라서 몫을 구하는 연산자가 따로 없습니다."

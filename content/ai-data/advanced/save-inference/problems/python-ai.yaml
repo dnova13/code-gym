@@ -1,0 +1,98 @@
+- id: 1
+  type: blank
+  title: 저장하고 불러오기
+  prompt: 가중치를 저장한 뒤 새 모델에 채우세요.
+  code: |
+    import torch
+    from torch import nn
+
+    def build():
+        return nn.Sequential(nn.Linear(4, 8), nn.ReLU(), nn.Dropout(0.5), nn.Linear(8, 2))
+
+    model = build()
+    torch.⟦save⟧(model.⟦state_dict⟧(), "model.pt")
+
+    loaded = build()
+    loaded.⟦load_state_dict⟧(torch.⟦load⟧("model.pt", weights_only=True))
+
+    model.eval()
+    loaded.⟦eval⟧()      # 드롭아웃 끄기
+    x = torch.randn(3, 4)
+    print(torch.equal(model(x), loaded(x)))
+  expected: "True"
+  hints:
+    - "이름과 가중치가 담긴 딕셔너리를 저장합니다."
+    - "배울 때가 아니라 평가할 때의 상태로 바꿉니다."
+  explain: "`eval()`을 빼면 드롭아웃이 매번 다른 뉴런을 꺼서 결과가 달라집니다."
+- id: 2
+  type: write
+  title: 답과 확률 돌려주기
+  prompt: |
+    `predict(model, x, names)`를 만드세요. 줄마다 `(가장 높은 종류의 이름, 확률)`을 담은 목록을 돌려줍니다. 확률은 소수점 둘째 자리까지 반올림합니다.
+
+    - 드롭아웃이 꺼진 상태여야 합니다.
+    - 기울기를 기록하지 않습니다.
+  code: |
+    import torch
+    from torch import nn
+
+    def predict(model, x, names):
+        # <solve> return [(names[0], 0.0) for _ in x]
+        model.eval()
+        with torch.inference_mode():
+            chance = torch.softmax(model(x), dim=1)
+        best = chance.max(dim=1)
+        return [(names[i], round(p, 2)) for p, i in zip(best.values.tolist(), best.indices.tolist())]
+        # <end>
+  suffix: |
+    class Watch(nn.Module):
+        """기울기를 적고 있는지 지켜본다"""
+        def forward(self, x):
+            self.recording = torch.is_grad_enabled()
+            return x
+
+    watch = Watch()
+    layer = nn.Linear(2, 3, bias=False)
+    with torch.no_grad():
+        layer.weight.copy_(torch.tensor([[1.0, 0.0], [0.0, 1.0], [0.0, 0.0]]))
+    model = nn.Sequential(watch, nn.Dropout(0.9), layer)
+    print(predict(model, torch.tensor([[2.0, 0.0], [0.0, 3.0]]), ["cat", "dog", "bird"]))
+    print(model.training, getattr(watch, "recording", "안 부름"))
+  expected: |
+    [('cat', 0.79), ('dog', 0.91)]
+    False False
+  hints:
+    - "`torch.softmax(점수, dim=1)`로 줄마다 합이 1인 확률을 만듭니다."
+    - "`chance.max(dim=1)`은 가장 큰 값(`values`)과 자리(`indices`)를 함께 줍니다."
+  explain: "e² / (e² + 1 + 1) = 0.79, e³ / (e³ + 1 + 1) = 0.91입니다."
+- id: 3
+  type: fix
+  title: 물을 때마다 답이 다르다
+  prompt: "같은 입력인데 답이 매번 바뀝니다. `True`가 나오도록 고치세요. 모델의 구조는 그대로 둡니다."
+  buggy: |
+    import torch
+    from torch import nn
+
+    torch.manual_seed(0)
+    model = nn.Sequential(nn.Linear(4, 64), nn.ReLU(), nn.Dropout(0.5), nn.Linear(64, 1))
+    x = torch.ones(1, 4)
+
+    with torch.no_grad():
+        answers = [model(x).item() for _ in range(5)]
+    print(len(set(answers)) == 1)
+  code: |
+    import torch
+    from torch import nn
+
+    torch.manual_seed(0)
+    model = nn.Sequential(nn.Linear(4, 64), nn.ReLU(), nn.Dropout(0.5), nn.Linear(64, 1))
+    x = torch.ones(1, 4)
+
+    model.eval()
+    with torch.no_grad():
+        answers = [model(x).item() for _ in range(5)]
+    print(len(set(answers)) == 1)
+  expected: "True"
+  hints:
+    - "`no_grad()`는 기울기만 끕니다. 무작위로 끄는 층은 그대로입니다."
+  explain: "`no_grad()`와 `eval()`은 하는 일이 다릅니다. 추론할 때는 둘 다 필요합니다."

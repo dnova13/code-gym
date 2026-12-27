@@ -1,0 +1,82 @@
+- id: 1
+  type: blank
+  title: 이름으로, 순서로
+  prompt: "`loc`와 `iloc` 중 알맞은 것과 조건을 채우세요."
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame(
+        {"age": [28, 34, 22], "city": ["seoul", "busan", "seoul"]},
+        index=["kim", "lee", "park"],
+    )
+    print(df.⟦loc⟧["lee", "age"])       # 이름표로
+    print(df.⟦iloc⟧[0, 1])              # 순서로
+    print(*df.⟦loc⟧[df["age"] < 30, ⟦"city"⟧])   # 30보다 어린 사람들의 도시
+    print(len(df[df["city"].⟦isin⟧(["busan", "jeju"])]))
+  expected: |
+    34
+    seoul
+    seoul seoul
+    1
+  hints:
+    - "`iloc`의 i는 정수(integer)입니다."
+    - "'이 목록 안에 있나'를 묻는 메서드입니다."
+  explain: "`loc[조건, 열]`은 줄과 열을 한 번에 고릅니다. 값을 바꿀 때도 이 모양을 씁니다."
+- id: 2
+  type: write
+  title: 조건에 맞는 상품 찾기
+  prompt: |
+    `picked`에 아래 조건에 맞는 상품만 담으세요.
+
+    - 재고(`stock`)가 있고, 가격이 `10` 이상 `50` 이하
+    - 종류(`kind`)가 `toy`가 **아닌** 것
+    - 가격이 싼 것부터, 열은 `name`과 `price`만
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "name": ["pen", "bag", "lego", "cup", "desk", "hat"],
+        "kind": ["office", "fashion", "toy", "kitchen", "home", "fashion"],
+        "price": [3, 45, 30, 10, 200, 25],
+        "stock": [10, 2, 5, 7, 1, 0],
+    })
+
+    # <solve> picked = df
+    mask = (df["stock"] > 0) & df["price"].between(10, 50) & (df["kind"] != "toy")
+    picked = df.loc[mask, ["name", "price"]].sort_values("price")
+    # <end>
+  suffix: |
+    print(*picked.columns)
+    for row in picked.itertuples(index=False):
+        print(*row)
+  expected: |
+    name price
+    cup 10
+    bag 45
+  hints:
+    - "조건마다 괄호를 치고 `&`로 잇습니다."
+    - "`between(10, 50)`은 양 끝을 포함합니다."
+    - "`df.loc[조건, [\"name\", \"price\"]]`"
+  explain: "조건을 `mask` 같은 이름에 담아 두면 읽기 쉽고 다시 쓰기도 좋습니다."
+- id: 3
+  type: fix
+  title: 할인이 적용되지 않는다
+  prompt: "`price`가 `100` 이상이거나 `old`인 상품을 반값으로 바꾸려고 합니다. 오류를 고치고, 원본 `df`가 바뀌게 하세요."
+  buggy: |
+    import pandas as pd
+
+    df = pd.DataFrame({"price": [100.0, 40.0, 60.0], "old": [False, True, False]})
+    df[df["price"] >= 100 | df["old"]]["price"] *= 0.5
+    print(*df["price"])
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({"price": [100.0, 40.0, 60.0], "old": [False, True, False]})
+    df.loc[(df["price"] >= 100) | df["old"], "price"] *= 0.5
+    print(*df["price"])
+  compare: float
+  expected: "50 20 60"
+  hints:
+    - "괄호가 없으면 `100 | df[\"old\"]`가 먼저 계산됩니다."
+    - "`df[조건][열] = 값`은 고른 것의 복사본을 바꿉니다. `loc` 하나로 줄과 열을 함께 고르세요."
+  explain: "대괄호를 두 번 이어 쓰는 것을 연쇄 할당이라고 합니다. 원본이 바뀌지 않으므로 항상 `loc`를 씁니다."

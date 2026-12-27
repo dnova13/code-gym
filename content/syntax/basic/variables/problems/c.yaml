@@ -1,0 +1,75 @@
+- id: 1
+  type: blank
+  title: 상수와 초기화
+  prompt: 배열 크기로 쓸 상수를 만들고, 합계를 올바르게 시작하세요.
+  code: |
+    #include <stdio.h>
+
+    ⟦#define⟧ SIZE 3
+
+    int main(void) {
+        ⟦const⟧ int nums[SIZE] = {1, 2, 3};
+        int total = ⟦0⟧;
+        for (int i = 0; i < SIZE; i++) total += nums[i];
+        printf("%d\n", total);
+        return 0;
+    }
+  expected: "6"
+  requires:
+    - { pattern: 'const\s+int\s+nums', message: "`nums`의 내용을 바꿀 수 없게 만드세요." }
+  hints:
+    - "컴파일 전에 글자를 바꿔 주는 전처리 명령입니다. `#`으로 시작합니다."
+    - "지역 변수는 자동으로 0이 되지 않습니다."
+  explain: "`#define` 뒤에는 `=`와 `;`를 붙이지 않습니다. 붙이면 그 글자까지 그대로 들어갑니다."
+- id: 2
+  type: fix
+  title: 매크로 계산이 틀리다
+  prompt: "`10`이 나와야 하는데 `8`이 나옵니다. 매크로를 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    #define WIDTH 2 + 3
+
+    int main(void) {
+        printf("%d\n", WIDTH * 2);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    #define WIDTH (2 + 3)
+
+    int main(void) {
+        printf("%d\n", WIDTH * 2);
+        return 0;
+    }
+  expected: "10"
+  requires:
+    - { pattern: 'WIDTH\s*\*\s*2', message: "`WIDTH * 2`는 그대로 두세요." }
+  hints:
+    - "매크로는 계산한 값이 아니라 **글자 그대로** 들어갑니다."
+    - "`2 + 3 * 2`가 되어 버렸습니다."
+  explain: "매크로에 식을 쓸 때는 항상 괄호로 감쌉니다. 값 하나라면 `enum`이나 `const`를 쓰는 편이 안전합니다."
+- id: 3
+  type: write
+  title: 두 변수 바꾸기
+  prompt: "`a`와 `b`의 값을 서로 바꾸세요."
+  code: |
+    #include <stdio.h>
+
+    int main(void) {
+        int a = 1, b = 2;
+        // <solve>
+        int tmp = a;
+        a = b;
+        b = tmp;
+        // <end>
+        printf("%d %d\n", a, b);
+        return 0;
+    }
+  expected: 2 1
+  forbids:
+    - { pattern: '"2 1', message: "값을 실제로 바꾸세요." }
+  hints:
+    - "한쪽 값을 잠깐 담아 둘 변수가 필요합니다."
+  explain: "C에는 한 번에 바꾸는 문법이 없습니다. 임시 변수를 쓰는 것이 가장 분명합니다."

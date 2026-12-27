@@ -1,0 +1,85 @@
+- id: 1
+  type: blank
+  title: 상속하고 다시 정의하기
+  prompt: "`Animal`을 상속할 수 있게 열고, `Dog`에서 소리를 바꾸세요."
+  code: |
+    ⟦open⟧ class Animal(val name: String) {
+        ⟦open⟧ fun sound() = "..."
+        fun speak() = "$name: ${sound()}"
+    }
+
+    class Dog(name: String) ⟦:⟧ Animal(name) {
+        ⟦override⟧ fun sound() = "멍멍"
+    }
+
+    fun main() {
+        println(Dog("초코").speak())
+    }
+  expected: "초코: 멍멍"
+  hints:
+    - "기본은 닫혀 있습니다. '열린'이라는 뜻의 단어로 엽니다."
+    - "Java의 `@Override`에 해당하는 단어를 앞에 꼭 붙입니다."
+  explain: "`speak`는 부모에 있지만 `Dog`의 `sound`를 부릅니다. 실제 객체의 메서드가 실행되기 때문입니다."
+- id: 2
+  type: write
+  title: 인터페이스 구현하기
+  prompt: "`Shape`를 구현하는 `Square(side)`를 만드세요. `area()`는 넓이를 돌려줍니다."
+  code: |
+    interface Shape {
+        fun area(): Int
+    }
+
+    class Rect(private val w: Int, private val h: Int) : Shape {
+        override fun area() = w * h
+    }
+
+    // <solve> class Square(val side: Int) : Shape { override fun area() = 0 }
+    class Square(private val side: Int) : Shape {
+        override fun area() = side * side
+    }
+    // <end>
+
+    fun main() {
+        val shapes: List<Shape> = listOf(Rect(2, 3), Square(4))
+        println(shapes.sumOf { it.area() })
+    }
+  expected: "22"
+  hints:
+    - "인터페이스는 생성자가 없어서 이름 뒤에 괄호를 붙이지 않습니다."
+  explain: "부모가 클래스면 `: Animal(name)`, 인터페이스면 `: Shape`입니다. 괄호로 구분할 수 있습니다."
+- id: 3
+  type: fix
+  title: 상속이 막혀 있다
+  prompt: "컴파일이 안 됩니다. `관리자 kim`이 나오게 고치세요."
+  buggy: |
+    class User(val name: String) {
+        fun title() = name
+    }
+
+    class Admin(name: String) : User(name) {
+        override fun title() = "관리자 $name"
+    }
+
+    fun main() {
+        val u: User = Admin("kim")
+        println(u.title())
+    }
+  code: |
+    open class User(val name: String) {
+        open fun title() = name
+    }
+
+    class Admin(name: String) : User(name) {
+        override fun title() = "관리자 $name"
+    }
+
+    fun main() {
+        val u: User = Admin("kim")
+        println(u.title())
+    }
+  expected: 관리자 kim
+  requires:
+    - { pattern: 'Admin\(name: String\)\s*:\s*User', message: "`Admin`이 `User`를 상속하게 두세요." }
+  hints:
+    - "클래스와 메서드 **둘 다** 열어야 합니다."
+  explain: "상속을 생각하지 않고 만든 클래스를 함부로 물려받지 못하게 하려고 기본을 닫아 두었습니다."

@@ -1,0 +1,69 @@
+- id: 1
+  type: blank
+  title: let과 const
+  prompt: 다시 대입하는 것만 `let`으로 선언하고, 마지막 줄에서 두 값을 바꾸세요.
+  code: |
+    ⟦const⟧ limit = 3;
+    ⟦let⟧ total = 0;
+    for (let i = 1; i <= limit; i++) {
+      total += i;
+    }
+    console.log(total);
+
+    let a = 1;
+    let b = 2;
+    [a, b] = ⟦[b, a]⟧;
+    console.log(a, b);
+  expected: |
+    6
+    2 1
+  requires:
+    - { pattern: 'const\s+limit', message: "`limit`은 다시 대입하지 않으니 `const`로 만드세요." }
+  hints:
+    - "기본은 `const`입니다."
+    - "배열을 만들었다가 바로 풀어 담는 방법입니다."
+  explain: "`[a, b] = [b, a]`는 임시 변수 없이 값을 바꾸는 구조 분해 대입입니다."
+- id: 2
+  type: fix
+  title: var 때문에 값이 덮였다
+  prompt: "안쪽의 `message`를 바꿔도 바깥은 `안녕`으로 남아야 합니다. 고치세요."
+  buggy: |
+    var message = "안녕";
+    if (true) {
+      var message = "잘 가";
+    }
+    console.log(message);
+  code: |
+    const message = "안녕";
+    if (true) {
+      const message = "잘 가";
+    }
+    console.log(message);
+  expected: 안녕
+  requires:
+    - { pattern: 'if\s*\(true\)\s*\{\s*(const|let)\s+message', message: "안쪽 블록에도 `message`를 따로 만드세요." }
+  forbids:
+    - { pattern: '\bvar\b', message: "`var`를 쓰지 마세요." }
+  hints:
+    - "`var`는 `{ }` 블록을 무시합니다."
+  explain: "`let`과 `const`는 블록마다 따로 생깁니다. `var`는 함수 하나에 하나뿐이라 같은 변수를 덮어썼습니다."
+- id: 3
+  type: write
+  title: 바꿀 수 없는 객체
+  prompt: "`config`의 `port`가 `4000`이고, 나중에 바꾸려고 하면 에러가 나게 만드세요."
+  code: |
+    // <solve> const config = { port: 4000 };
+    const config = Object.freeze({ port: 4000 });
+    // <end>
+
+    try {
+      config.port = 1;
+      console.log("바뀌었다", config.port);
+    } catch (e) {
+      console.log("막혔다", config.port);
+    }
+  expected: 막혔다 4000
+  hints:
+    - "`const`는 속성을 바꾸는 것까지 막지 않습니다."
+    - "'얼리다'라는 뜻의 `Object` 함수가 있습니다."
+  explain: "`Object.freeze`는 바로 아래 속성만 얼립니다. 안에 또 객체가 있으면 그 안은 바꿀 수 있습니다."

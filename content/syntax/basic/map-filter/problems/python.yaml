@@ -1,0 +1,46 @@
+- id: 1
+  type: blank
+  title: 컴프리헨션
+  prompt: 짝수만 골라 제곱한 리스트를 만드세요.
+  code: |
+    nums = [1, 2, 3, 4]
+    squares = [⟦n * n⟧ ⟦for⟧ n ⟦in⟧ nums ⟦if⟧ n % 2 == 0]
+    print(squares, sum(squares))
+  expected: "[4, 16] 20"
+  hints:
+    - "맨 앞에 결과로 넣을 값을, 맨 뒤에 조건을 적습니다."
+  explain: "`{n: n * n for n in nums}`는 딕셔너리, `{n % 3 for n in nums}`는 집합을 만듭니다."
+- id: 2
+  type: write
+  title: 성인 이름 잇기
+  prompt: "19세 이상인 사람의 이름을 나이순으로 `, `로 이어 반환하세요."
+  code: |
+    def adults(users: list[dict]) -> str:
+        # <solve> return ""
+        picked = [u for u in users if u["age"] >= 19]
+        picked.sort(key=lambda u: u["age"])
+        return ", ".join(u["name"] for u in picked)
+        # <end>
+
+    print(adults([{"name": "park", "age": 32}, {"name": "lee", "age": 15}, {"name": "kim", "age": 20}]))
+  expected: kim, park
+  hints:
+    - "정렬 기준은 `key=lambda u: u[\"age\"]`로 줍니다."
+    - "`\", \".join(...)`으로 잇습니다."
+  explain: "`sorted(...)`는 새 리스트를 돌려주고, `.sort()`는 그 리스트를 바꿉니다."
+- id: 3
+  type: fix
+  title: 이상한 것이 출력된다
+  prompt: "`['1', '2']`가 나와야 하는데 `<map object …>`가 나옵니다. 고치세요."
+  buggy: |
+    nums = [1, 2]
+    texts = map(str, nums)
+    print(texts)
+  code: |
+    nums = [1, 2]
+    texts = list(map(str, nums))
+    print(texts)
+  expected: "['1', '2']"
+  hints:
+    - "`map`은 필요할 때 하나씩 만들어 주는 물건을 돌려줍니다."
+  explain: "`[str(n) for n in nums]`가 더 흔합니다. `map`의 결과는 한 번 돌고 나면 비어 있다는 점도 조심합니다."

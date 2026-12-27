@@ -1,0 +1,61 @@
+- id: 1
+  type: blank
+  title: 얼리고, 복사하고, 꺼내기
+  prompt: 바꿀 수 없는 객체를 만들고, 일부만 바꿔 복사하고, 기본값을 주며 꺼내세요.
+  code: |
+    const a = Object.⟦freeze⟧({ x: 1, y: 2 });
+    const b = { ⟦...a⟧, x: 5 };
+    const { y, z ⟦= 0⟧ } = b;
+    console.log(a, b, y, z);
+  expected: "{ x: 1, y: 2 } { x: 5, y: 2 } 2 0"
+  hints:
+    - "'얼리다'라는 뜻의 단어입니다."
+    - "분해하면서 없을 때 쓸 값을 적습니다."
+  explain: "얼린 객체의 속성을 바꾸면 모듈 코드에서는 에러가 납니다. 안쪽 객체까지 얼리지는 않습니다."
+- id: 2
+  type: fix
+  title: 원본의 목록까지 바뀐다
+  prompt: "`[ 'a' ] [ 'a', 'b' ]`가 나와야 하는데 둘 다 바뀝니다. 고치세요."
+  buggy: |
+    const original = { title: "글", tags: ["a"] };
+    const copy = { ...original };
+    copy.tags.push("b");
+    console.log(original.tags, copy.tags);
+  code: |
+    const original = { title: "글", tags: ["a"] };
+    const copy = structuredClone(original);
+    copy.tags.push("b");
+    console.log(original.tags, copy.tags);
+  expected: "[ 'a' ] [ 'a', 'b' ]"
+  requires:
+    - { pattern: 'const original', message: "`original`은 그대로 두세요." }
+  hints:
+    - "펼치기는 한 겹만 복사합니다. `tags`는 같은 배열입니다."
+    - "안쪽까지 복사하는 함수가 기본으로 들어 있습니다."
+  explain: "`{ ...original, tags: [...original.tags, \"b\"] }`처럼 바꿀 곳만 새로 만드는 방법도 많이 씁니다."
+- id: 3
+  type: write
+  title: 내용으로 비교하기
+  prompt: "속성의 개수와 값이 모두 같으면 참인 `same`을 완성하세요. 안쪽 객체는 없다고 생각합니다."
+  code: |
+    function same(a, b) {
+      // <solve> return a === b;
+      const keys = Object.keys(a);
+      return (
+        keys.length === Object.keys(b).length &&
+        keys.every((key) => Object.hasOwn(b, key) && a[key] === b[key])
+      );
+      // <end>
+    }
+
+    console.log(same({ x: 1, y: 2 }, { y: 2, x: 1 }));
+    console.log(same({ x: 1 }, { x: 1, y: 2 }), same({ x: 1 }, { x: 2 }));
+    console.log(same({ x: undefined }, { y: undefined }));
+  expected: |
+    true
+    false false
+    false
+  hints:
+    - "`Object.keys`로 이름을 꺼내 하나씩 비교합니다."
+    - "마지막 예는 이름이 다릅니다. 그 이름이 있는지도 확인해야 합니다."
+  explain: "`JSON.stringify(a) === JSON.stringify(b)`는 속성의 순서가 다르면 틀립니다."

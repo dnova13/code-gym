@@ -1,0 +1,57 @@
+- id: 1
+  type: blank
+  title: 타입으로 쓰는 if
+  prompt: 배열이면 `true`, 아니면 `false`가 되는 타입과, `null`과 `undefined`를 빼는 타입을 완성하세요.
+  code: |
+    type IsArray<T> = T ⟦extends⟧ readonly unknown[] ⟦?⟧ true : false;
+    type Clean<T> = T extends null | undefined ? ⟦never⟧ : ⟦T⟧;
+
+    const a: IsArray<number[]> = true;
+    const b: IsArray<string> = false;
+    const c: Clean<string | null> = "값";
+    console.log(a, b, c.length);
+  expected: true false 1
+  hints:
+    - "값의 삼항 연산자와 모양이 같습니다."
+    - "유니언에서 사라지게 하려면 '절대 없는' 타입으로 바꿉니다."
+  explain: "`Clean`은 이미 있는 `NonNullable`과 같은 일을 합니다."
+- id: 2
+  type: write
+  title: 함수인 속성만 고르기
+  prompt: "객체 타입에서 값이 함수인 속성의 이름만 모으는 `MethodNames`를 완성하세요."
+  code: |
+    // <solve> type MethodNames<T> = T extends object ? "" : never;
+    type MethodNames<T> = {
+      [K in keyof T]: T[K] extends (...args: never[]) => unknown ? K : never;
+    }[keyof T];
+    // <end>
+
+    interface User {
+      name: string;
+      age: number;
+      save(): void;
+      rename(name: string): void;
+    }
+
+    const names: MethodNames<User>[] = ["save", "rename"];
+    // @ts-expect-error 함수가 아닌 속성은 넣을 수 없다
+    const wrong: MethodNames<User> = "age";
+    console.log(names.join(), wrong);
+  expected: save,rename age
+  hints:
+    - "속성마다 함수이면 이름, 아니면 `never`인 객체 타입을 만듭니다."
+    - "그 뒤에 `[keyof T]`를 붙이면 값들의 유니언이 됩니다. `never`는 사라집니다."
+  explain: "맵드 타입과 조건부 타입을 함께 쓰는 가장 흔한 모양입니다."
+- id: 3
+  type: quiz
+  title: 무엇이 될까
+  prompt: |
+    `R`은 어떤 타입일까요?
+
+    ```typescript
+    type Wrap<T> = T extends unknown ? T[] : never;
+    type R = Wrap<string | number>;
+    ```
+  choices: ["`(string | number)[]`", "`string[] | number[]`", "`never`", "`unknown[]`"]
+  answer: 1
+  explain: "유니언을 하나씩 나눠 계산하므로 `string[]`과 `number[]`가 각각 만들어진 뒤 합쳐집니다. 섞인 배열을 원하면 `[T] extends [unknown]`으로 감쌉니다."

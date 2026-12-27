@@ -1,0 +1,80 @@
+- id: 1
+  type: blank
+  title: 메서드 만들기
+  prompt: 두 수를 더하는 메서드와, 출력만 하는 메서드를 완성하세요.
+  code: |
+    public class Main {
+        ⟦static⟧ ⟦int⟧ add(int a, int b) {
+            ⟦return⟧ a + b;
+        }
+
+        static ⟦void⟧ show(String text) {
+            System.out.println("> " + text);
+        }
+
+        public static void main(String[] args) {
+            show(String.valueOf(add(2, 3)));
+        }
+    }
+  expected: "> 5"
+  hints:
+    - "`main`이 객체 없이 부를 수 있어야 합니다."
+    - "돌려주는 값이 없다는 뜻의 단어입니다."
+  explain: "`static`이 없는 메서드는 `new Main().add(2, 3)`처럼 객체를 만들어야 부를 수 있습니다."
+- id: 2
+  type: translate
+  title: Kotlin의 기본값을 Java로
+  prompt: 왼쪽 함수처럼 두 가지로 부를 수 있게 하세요. Java에는 기본값이 없습니다.
+  from:
+    lang: kotlin
+    code: |
+      fun repeat(text: String, times: Int = 2) =
+          text.repeat(times)
+  code: |
+    public class Main {
+        static String repeat(String text, int times) {
+            return text.repeat(times);
+        }
+
+        // <solve> static String repeat(String text) { return text; }
+        static String repeat(String text) {
+            return repeat(text, 2);
+        }
+        // <end>
+
+        public static void main(String[] args) {
+            System.out.println(repeat("ha"));
+            System.out.println(repeat("ha", 3));
+        }
+    }
+  expected: |
+    haha
+    hahaha
+  hints:
+    - "이름은 같고 인자가 다른 메서드를 하나 더 만듭니다."
+    - "새 메서드 안에서 원래 메서드를 부릅니다."
+  explain: "이것을 오버로딩이라고 합니다. 한쪽이 다른 쪽을 부르게 하면 내용이 한곳에만 있습니다."
+- id: 3
+  type: write
+  title: 개수 제한 없이 받기
+  prompt: "숫자를 몇 개든 받아 가장 큰 값을 반환하는 `max`를 완성하세요. 하나도 없으면 `0`입니다."
+  code: |
+    public class Main {
+        // <solve> static int max(Object... nums) { return -1; }
+        static int max(int... nums) {
+            if (nums.length == 0) return 0;
+            int best = nums[0];
+            for (int n : nums) best = Math.max(best, n);
+            return best;
+        }
+        // <end>
+
+        public static void main(String[] args) {
+            System.out.println(max(3, 9, 4) + " " + max(-5, -2) + " " + max());
+        }
+    }
+  expected: 9 -2 0
+  hints:
+    - "타입 뒤에 점 세 개를 붙입니다."
+    - "처음 값을 `0`으로 두면 음수만 있을 때 틀립니다."
+  explain: "`int... nums`는 안에서 `int[]` 배열입니다. 마지막 인자에만 쓸 수 있습니다."

@@ -1,0 +1,88 @@
+- id: 1
+  type: blank
+  title: std::string 기본
+  prompt: 앞 세 글자를 자르고, 글자가 들어 있는지 확인하고, 숫자를 이어 붙이세요.
+  code: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        std::string word = "banana";
+        std::cout << word.⟦substr⟧(0, 3) << "\n";
+        if (word.find("nan") != std::string::⟦npos⟧) std::cout << "있음\n";
+        std::string label = word + "-" + std::⟦to_string⟧(7);
+        std::cout << label << "\n";
+    }
+  expected: |
+    ban
+    있음
+    banana-7
+  hints:
+    - "substring을 줄인 이름입니다. 두 번째 값은 **길이**입니다."
+    - "'위치 없음(no position)'을 뜻하는 네 글자입니다."
+  explain: "`substr(시작, 길이)`입니다. Java나 JavaScript처럼 끝 위치가 아니니 조심하세요."
+- id: 2
+  type: fix
+  title: 없는데 있다고 한다
+  prompt: "`kiwi`에는 `x`가 없으니 `없음`이 나와야 합니다. 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        std::string word = "kiwi";
+        if (word.find("x")) {
+            std::cout << "있음\n";
+        } else {
+            std::cout << "없음\n";
+        }
+    }
+  code: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        std::string word = "kiwi";
+        if (word.find("x") != std::string::npos) {
+            std::cout << "있음\n";
+        } else {
+            std::cout << "없음\n";
+        }
+    }
+  expected: 없음
+  requires:
+    - { pattern: 'npos', message: "`find`의 결과를 `std::string::npos`와 비교하세요." }
+    - { pattern: 'find\("x"\)', message: "`x`를 찾는 코드는 남겨 두세요." }
+  hints:
+    - "`find`는 참/거짓이 아니라 위치를 돌려줍니다. 맨 앞이면 `0`입니다."
+  explain: "못 찾으면 0이 아닌 아주 큰 수가 나와서 `if`가 참이 됩니다. 반대로 맨 앞에서 찾으면 `0`이라 거짓이 됩니다."
+- id: 3
+  type: write
+  title: 쉼표로 나누기
+  prompt: "쉼표로 나눈 조각을 벡터에 담아 반환하는 `split`을 완성하세요."
+  code: |
+    #include <iostream>
+    #include <sstream>
+    #include <string>
+    #include <vector>
+
+    std::vector<std::string> split(const std::string& text) {
+        // <solve> return {text};
+        std::vector<std::string> parts;
+        std::istringstream stream(text);
+        for (std::string part; std::getline(stream, part, ',');) {
+            parts.push_back(part);
+        }
+        return parts;
+        // <end>
+    }
+
+    int main() {
+        for (const auto& part : split("kim,lee,park")) std::cout << "[" << part << "]";
+        std::cout << "\n";
+    }
+  expected: "[kim][lee][park]"
+  hints:
+    - "`std::istringstream`에 넣으면 문자열을 입력처럼 읽을 수 있습니다."
+    - "`std::getline(stream, part, ',')`은 쉼표를 만날 때까지 읽습니다."
+  explain: "C++의 `std::string`에는 나누기 함수가 없습니다. 이 방법이나 `find`와 `substr`을 반복하는 방법을 씁니다."

@@ -1,0 +1,84 @@
+- id: 1
+  type: blank
+  title: 예외 던지고 잡기
+  prompt: 예외를 던지고 받아서 메시지를 출력하세요.
+  code: |
+    function check(age) {
+      if (age < 0) ⟦throw⟧ ⟦new Error⟧("나이가 잘못됐습니다");
+      return age;
+    }
+
+    ⟦try⟧ {
+      console.log(check(20));
+      console.log(check(-1));
+    } ⟦catch⟧ (e) {
+      console.log(e.message);
+    }
+  expected: |
+    20
+    나이가 잘못됐습니다
+  hints:
+    - "예외도 객체라서 만들어서(new) 던집니다."
+  explain: "글자만 던질 수도 있지만, `Error` 객체를 던져야 어디서 났는지(`stack`)가 남습니다."
+- id: 2
+  type: fix
+  title: 비동기 에러가 잡히지 않는다
+  prompt: "`실패: 서버 없음`이 나와야 하는데 프로그램이 멈춥니다. 고치세요."
+  buggy: |
+    const load = async () => {
+      throw new Error("서버 없음");
+    };
+
+    const main = async () => {
+      try {
+        return load();
+      } catch (e) {
+        console.log("실패:", e.message);
+      }
+    };
+
+    await main();
+  code: |
+    const load = async () => {
+      throw new Error("서버 없음");
+    };
+
+    const main = async () => {
+      try {
+        return await load();
+      } catch (e) {
+        console.log("실패:", e.message);
+      }
+    };
+
+    await main();
+  expected: "실패: 서버 없음"
+  requires:
+    - { pattern: 'catch\s*\(e\)', message: "`main` 안의 `try`와 `catch`는 남겨 두세요." }
+  hints:
+    - "기다리지 않으면 `try`를 빠져나간 뒤에 에러가 납니다."
+  explain: "`return load()`는 약속(Promise)만 돌려주고 끝납니다. `try` 안에서는 `return await`로 기다려야 잡을 수 있습니다."
+- id: 3
+  type: write
+  title: 직접 만든 에러
+  prompt: "`Error`를 상속한 `InputError`를 만드세요. `field`를 받아 저장하고, 메시지는 `이름을 확인하세요` 모양입니다."
+  code: |
+    // <solve> class InputError extends Error {}
+    class InputError extends Error {
+      constructor(field) {
+        super(`${field}을 확인하세요`);
+        this.name = "InputError";
+        this.field = field;
+      }
+    }
+    // <end>
+
+    try {
+      throw new InputError("이름");
+    } catch (e) {
+      console.log(e instanceof InputError, e.field, e.message);
+    }
+  expected: true 이름 이름을 확인하세요
+  hints:
+    - "생성자에서 `super(메시지)`를 먼저 부릅니다."
+  explain: "`super`를 부르기 전에는 `this`를 쓸 수 없습니다."

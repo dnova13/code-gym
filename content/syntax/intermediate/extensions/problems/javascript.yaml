@@ -1,0 +1,78 @@
+- id: 1
+  type: blank
+  title: 함수를 감싸는 함수
+  prompt: 어떤 함수든 부른 횟수를 세게 감싸세요.
+  code: |
+    function counted(f) {
+      const wrapper = (⟦...args⟧) => {
+        wrapper.calls++;
+        ⟦return⟧ f(⟦...args⟧);
+      };
+      wrapper.calls = 0;
+      return wrapper;
+    }
+
+    const add = counted((a, b) => a + b);
+    add(1, 2);
+    console.log(add(3, 4), add.calls);
+  expected: 7 2
+  hints:
+    - "인자가 몇 개든 받으려면 점 세 개를 붙입니다."
+  explain: "함수도 객체라서 `calls` 같은 속성을 붙일 수 있습니다."
+- id: 2
+  type: write
+  title: 차례로 통과시키기
+  prompt: "함수들을 왼쪽부터 차례로 통과시키는 `pipe`를 완성하세요. 함수가 하나도 없으면 받은 값을 그대로 돌려줍니다."
+  code: |
+    function pipe(...fns) {
+      // <solve> return fns[0];
+      return (x) => fns.reduce((value, f) => f(value), x);
+      // <end>
+    }
+
+    const slug = pipe(
+      (s) => s.trim(),
+      (s) => s.toLowerCase(),
+      (s) => s.replaceAll(" ", "-"),
+    );
+    console.log(slug("  Hello Big World "), pipe()(3));
+  expected: hello-big-world 3
+  hints:
+    - "`reduce`의 처음 값을 받은 값 `x`로 둡니다."
+  explain: "작은 함수를 이어 붙여 큰 함수를 만드는 방식을 합성이라고 합니다."
+- id: 3
+  type: fix
+  title: 감쌌더니 this를 잃었다
+  prompt: "`kim 1`이 나와야 하는데 에러가 납니다. `logged`를 고치세요."
+  buggy: |
+    const logged = (f) => (...args) => f(...args);
+
+    const user = {
+      name: "kim",
+      show(n) {
+        return `${this.name} ${n}`;
+      },
+    };
+    user.show = logged(user.show);
+    console.log(user.show(1));
+  code: |
+    const logged = (f) =>
+      function (...args) {
+        return f.apply(this, args);
+      };
+
+    const user = {
+      name: "kim",
+      show(n) {
+        return `${this.name} ${n}`;
+      },
+    };
+    user.show = logged(user.show);
+    console.log(user.show(1));
+  expected: kim 1
+  requires:
+    - { pattern: 'user\.show = logged\(user\.show\)', message: "아래쪽 코드는 그대로 두세요." }
+  hints:
+    - "화살표 함수에는 자기 `this`가 없습니다. `function`으로 감싸야 합니다."
+    - "`f.apply(this, args)`로 `this`를 넘겨 부릅니다."
+  explain: "메서드를 감쌀 수도 있는 도구를 만들 때는 항상 `function`과 `apply`를 씁니다."

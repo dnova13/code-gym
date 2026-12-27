@@ -1,0 +1,109 @@
+- id: 1
+  type: blank
+  title: 구조체 안에 구조체
+  prompt: "`User`를 첫 칸에 넣어 `Admin`을 만들고, 이름을 꺼내세요."
+  code: |
+    #include <stdio.h>
+
+    typedef struct { const char *name; } User;
+
+    typedef struct {
+        ⟦User⟧ base;
+        int level;
+    } Admin;
+
+    void hello(const User *u) { printf("안녕, %s\n", u->name); }
+
+    int main(void) {
+        Admin a = {{"kim"}, 1};
+        hello(⟦&a.base⟧);
+        printf("%s %d\n", a.⟦base.name⟧, a.level);
+        return 0;
+    }
+  expected: |
+    안녕, kim
+    kim 1
+  hints:
+    - "안에 넣은 구조체의 주소를 넘깁니다."
+    - "점을 두 번 써서 안쪽까지 들어갑니다."
+  explain: "첫 칸의 주소는 구조체 전체의 주소와 같습니다. 그래서 `(User *)&a`로 써도 됩니다."
+- id: 2
+  type: write
+  title: 함수 포인터로 같은 이름 부르기
+  prompt: "모든 도형의 넓이를 더하는 `total`을 완성하세요. 도형마다 `area` 함수가 다릅니다."
+  code: |
+    #include <stdio.h>
+
+    typedef struct Shape {
+        int w, h;
+        int (*area)(const struct Shape *self);
+    } Shape;
+
+    int rect(const Shape *s) { return s->w * s->h; }
+    int triangle(const Shape *s) { return s->w * s->h / 2; }
+
+    int total(const Shape *shapes, int count) {
+        int sum = 0;
+        // <solve> (void)shapes; (void)count;
+        for (int i = 0; i < count; i++) {
+            sum += shapes[i].area(&shapes[i]);
+        }
+        // <end>
+        return sum;
+    }
+
+    int main(void) {
+        Shape shapes[] = {{2, 3, rect}, {4, 5, triangle}};
+        printf("%d\n", total(shapes, 2));
+        return 0;
+    }
+  expected: "16"
+  hints:
+    - "구조체에 든 함수를 `shapes[i].area(...)`로 부릅니다."
+    - "자기 자신의 주소를 인자로 넘겨야 합니다."
+  explain: "C++의 `virtual` 함수가 안에서 하는 일과 거의 같습니다. 객체가 부를 함수의 주소를 들고 다닙니다."
+- id: 3
+  type: fix
+  title: 부모가 첫 칸에 없다
+  prompt: "`3`이 나와야 하는데 이상한 값이 나옵니다. 캐스팅은 그대로 두고 구조체를 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    typedef struct { int id; } Base;
+
+    typedef struct {
+        int extra;
+        Base base;
+    } Item;
+
+    int id_of(const void *item) { return ((const Base *)item)->id; }
+
+    int main(void) {
+        Item item = {.extra = 99, .base = {.id = 3}};
+        printf("%d\n", id_of(&item));
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    typedef struct { int id; } Base;
+
+    typedef struct {
+        Base base;
+        int extra;
+    } Item;
+
+    int id_of(const void *item) { return ((const Base *)item)->id; }
+
+    int main(void) {
+        Item item = {.extra = 99, .base = {.id = 3}};
+        printf("%d\n", id_of(&item));
+        return 0;
+    }
+  expected: "3"
+  requires:
+    - { pattern: 'id_of\(&item\)', message: "`main`은 그대로 두세요." }
+    - { pattern: '99', message: "`extra` 값은 그대로 두세요." }
+  hints:
+    - "`&item`은 첫 칸의 주소입니다. 첫 칸에 무엇이 있나요?"
+  explain: "캐스팅은 '이 주소에 `Base`가 있다'고 우기는 것입니다. 컴파일러가 확인해 주지 않습니다."

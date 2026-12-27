@@ -1,0 +1,71 @@
+- id: 1
+  type: blank
+  title: 알맞은 타입 고르기
+  prompt: 각 값에 맞는 타입을 적으세요.
+  code: |
+    fun main() {
+        val population: ⟦Long⟧ = 8_000_000_000L
+        val ratio: ⟦Double⟧ = 0.25
+        val initial: ⟦Char⟧ = 'K'
+        val active: ⟦Boolean⟧ = true
+        println("$population $ratio $initial $active")
+    }
+  expected: 8000000000 0.25 K true
+  hints:
+    - "80억은 32비트에 들어가지 않습니다."
+    - "타입 이름은 모두 대문자로 시작합니다."
+  explain: "Kotlin에서는 `Int`, `Double` 같은 기본 타입도 대문자로 시작하고 객체처럼 메서드를 부를 수 있습니다."
+- id: 2
+  type: fix
+  title: 하루를 밀리초로 바꾸기
+  prompt: "30일은 `2592000000`밀리초인데 음수가 나옵니다. 고치세요."
+  buggy: |
+    fun main() {
+        val days = 30
+        val millis: Long = (days * 24 * 60 * 60 * 1000).toLong()
+        println(millis)
+    }
+  code: |
+    fun main() {
+        val days = 30
+        val millis: Long = days.toLong() * 24 * 60 * 60 * 1000
+        println(millis)
+    }
+  expected: "2592000000"
+  requires:
+    - { pattern: 'days[^\n]*\*', message: "`days`로 계산하세요." }
+  hints:
+    - "`Int`끼리 곱하면 중간에 이미 넘칩니다."
+    - "곱하기 **전에** 한쪽을 `Long`으로 바꿉니다. `24L`처럼 써도 됩니다."
+  explain: "넘친 뒤에 `toLong()`을 해도 잃어버린 값은 돌아오지 않습니다."
+- id: 3
+  type: write
+  title: 타입에 따라 다르게
+  prompt: |
+    `describe`를 완성하세요.
+    - `Int`면 `정수`
+    - `String`이면 `글자 N개` (`N`은 길이)
+    - 그 밖에는 `모름`
+  code: |
+    fun describe(x: Any): String {
+        // <solve> return ""
+        return when (x) {
+            is Int -> "정수"
+            is String -> "글자 ${x.length}개"
+            else -> "모름"
+        }
+        // <end>
+    }
+
+    fun main() {
+        println(describe(42))
+        println(describe("hello"))
+        println(describe(1.5))
+    }
+  expected: |
+    정수
+    글자 5개
+    모름
+  hints:
+    - "`when (x) { is 타입 -> ... }` 모양을 씁니다."
+  explain: "`is`로 확인한 뒤에는 캐스팅하지 않아도 `x.length`를 바로 쓸 수 있습니다."

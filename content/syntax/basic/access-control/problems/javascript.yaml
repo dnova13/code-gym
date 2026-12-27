@@ -1,0 +1,81 @@
+- id: 1
+  type: blank
+  title: 비공개 필드
+  prompt: "`balance`를 밖에서 바꿀 수 없게 하고, 읽기만 열어 두세요."
+  code: |
+    class Account {
+      ⟦#balance⟧ = 0;
+
+      ⟦get⟧ balance() {
+        return this.#balance;
+      }
+
+      deposit(amount) {
+        ⟦this.#balance⟧ += amount;
+      }
+    }
+
+    const a = new Account();
+    a.deposit(100);
+    console.log(a.balance, Object.keys(a).length);
+  expected: 100 0
+  hints:
+    - "이름 앞에 우물 정 기호를 붙이고, 클래스 맨 위에서 선언합니다."
+  explain: "`#`이 붙은 필드는 `Object.keys`나 JSON에도 나타나지 않습니다."
+- id: 2
+  type: fix
+  title: 밖에서 바꿀 수 있는 목록
+  prompt: "`Cart`를 고쳐서 밖에서 `push`해도 안쪽은 그대로인 `[ '사과' ]`가 나오게 하세요."
+  buggy: |
+    class Cart {
+      #items = [];
+      add(item) { this.#items.push(item); }
+      get items() { return this.#items; }
+    }
+
+    const cart = new Cart();
+    cart.add("사과");
+    cart.items.push("몰래");
+    console.log(cart.items);
+  code: |
+    class Cart {
+      #items = [];
+      add(item) { this.#items.push(item); }
+      get items() { return [...this.#items]; }
+    }
+
+    const cart = new Cart();
+    cart.add("사과");
+    cart.items.push("몰래");
+    console.log(cart.items);
+  expected: "[ '사과' ]"
+  requires:
+    - { pattern: 'items\.push\("몰래"\)', message: "아래쪽 코드는 그대로 두세요." }
+  hints:
+    - "배열을 그대로 돌려주면 같은 배열을 함께 쓰게 됩니다."
+    - "펼쳐서 새 배열을 만들어 줍니다."
+  explain: "`Object.freeze([...this.#items])`로 주면 바꾸려는 순간 에러가 나서 실수를 빨리 알 수 있습니다."
+- id: 3
+  type: write
+  title: 클래스 없이 감추기
+  prompt: "함수 안의 변수를 써서 `up()`과 `value()`만 보이는 카운터를 만드세요."
+  code: |
+    function createCounter() {
+      // <solve> return { count: 0, up() { this.count++; }, value() { return this.count; } };
+      let count = 0;
+      return {
+        up: () => { count++; },
+        value: () => count,
+      };
+      // <end>
+    }
+
+    const c = createCounter();
+    c.up();
+    c.up();
+    console.log(c.value(), Object.keys(c));
+  expected: "2 [ 'up', 'value' ]"
+  hints:
+    - "함수 안에서 만든 변수는 밖에서 볼 수 없습니다."
+    - "그 변수를 쓰는 함수들만 객체로 묶어 돌려줍니다."
+  explain: "안쪽 함수가 바깥 변수를 계속 기억하는 것을 클로저라고 합니다. `#`이 생기기 전부터 쓰던 방법입니다."

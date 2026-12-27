@@ -1,0 +1,113 @@
+- id: 1
+  type: blank
+  title: 검사하는 속성
+  prompt: 문자열만 받는 디스크립터를 완성하세요.
+  code: |
+    class Text:
+        def ⟦__set_name__⟧(self, owner, name):
+            self.name = name
+
+        def ⟦__get__⟧(self, obj, owner):
+            return obj.__dict__[self.name]
+
+        def ⟦__set__⟧(self, obj, value):
+            if not isinstance(value, str):
+                raise TypeError(f"{self.name}: 글자만")
+            ⟦obj⟧.__dict__[self.name] = value
+
+    class User:
+        name = Text()
+
+    u = User()
+    u.name = "kim"
+    print(u.name)
+    try:
+        u.name = 3
+    except TypeError as e:
+        print(e)
+  expected: |
+    kim
+    name: 글자만
+  hints:
+    - "이름을 정하고(set name), 읽고(get), 쓸(set) 때 불리는 메서드입니다."
+    - "값은 디스크립터가 아니라 객체에 저장합니다."
+  explain: "`obj.name = value`로 저장하면 다시 `__set__`이 불려 끝나지 않습니다. 그래서 `__dict__`에 바로 넣습니다."
+- id: 2
+  type: fix
+  title: 모든 객체의 값이 같다
+  prompt: "`20 30`이 나와야 하는데 `30 30`이 나옵니다. 고치세요."
+  buggy: |
+    class Age:
+        def __set_name__(self, owner, name):
+            self.name = name
+
+        def __get__(self, obj, owner):
+            return self.value
+
+        def __set__(self, obj, value):
+            self.value = value
+
+    class User:
+        age = Age()
+        def __init__(self, age):
+            self.age = age
+
+    a, b = User(20), User(30)
+    print(a.age, b.age)
+  code: |
+    class Age:
+        def __set_name__(self, owner, name):
+            self.name = name
+
+        def __get__(self, obj, owner):
+            return obj.__dict__[self.name]
+
+        def __set__(self, obj, value):
+            obj.__dict__[self.name] = value
+
+    class User:
+        age = Age()
+        def __init__(self, age):
+            self.age = age
+
+    a, b = User(20), User(30)
+    print(a.age, b.age)
+  expected: 20 30
+  requires:
+    - { pattern: 'age = Age\(\)', message: "디스크립터를 쓰세요." }
+  hints:
+    - "`Age()`는 클래스에 하나만 있습니다. 모든 객체가 함께 씁니다."
+  explain: "`self`는 디스크립터, `obj`는 속성을 가진 객체입니다."
+- id: 3
+  type: write
+  title: 범위를 정하는 속성
+  prompt: "`Range(최소, 최대)`를 벗어난 값을 넣으면 가까운 끝값으로 맞추는 디스크립터를 만드세요."
+  code: |
+    # <solve> class Range:
+    # <solve>     def __init__(self, low, high): pass
+    class Range:
+        def __init__(self, low: int, high: int):
+            self.low, self.high = low, high
+
+        def __set_name__(self, owner, name):
+            self.name = name
+
+        def __get__(self, obj, owner):
+            return self if obj is None else obj.__dict__[self.name]
+
+        def __set__(self, obj, value):
+            obj.__dict__[self.name] = max(self.low, min(self.high, value))
+    # <end>
+
+    class Player:
+        hp = Range(0, 100)
+        level = Range(1, 10)
+
+    p, q = Player(), Player()
+    p.hp, p.level = 150, 0
+    q.hp, q.level = 30, 5
+    print(p.hp, p.level, q.hp, q.level)
+  expected: 100 1 30 5
+  hints:
+    - "`__init__`으로 범위를, `__set_name__`으로 이름을 받아 둡니다."
+  explain: "규칙은 디스크립터에, 값은 객체에 있습니다. 그래서 같은 규칙을 몇 번이든 다시 쓸 수 있습니다."

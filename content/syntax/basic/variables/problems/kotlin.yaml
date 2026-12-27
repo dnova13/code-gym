@@ -1,0 +1,76 @@
+- id: 1
+  type: blank
+  title: 바꿀 수 있는 것과 없는 것
+  prompt: 다시 대입하는 값은 변수로, 대입하지 않는 값은 읽기 전용으로 선언하세요.
+  code: |
+    ⟦const val⟧ LIMIT = 3
+
+    fun main() {
+        ⟦val⟧ name = "kim"
+        ⟦var⟧ count = 0
+        while (count < LIMIT) {
+            count++
+        }
+        println("$name $count")
+    }
+  expected: kim 3
+  requires:
+    - { pattern: 'const\s+val\s+LIMIT', message: "`LIMIT`은 컴파일할 때 정해지는 상수로 만드세요." }
+    - { pattern: 'val\s+name', message: "`name`은 바뀌지 않으니 읽기 전용으로 만드세요." }
+  hints:
+    - "맨 바깥에 두는 상수는 두 단어로 씁니다."
+    - "value와 variable의 앞 세 글자입니다."
+  explain: "기본은 `val`이고, 꼭 바꿔야 할 때만 `var`를 씁니다."
+- id: 2
+  type: fix
+  title: const val이 안 된다
+  prompt: 시작 시각을 상수로 만들려는데 컴파일이 안 됩니다. `시작` 하나만 출력되게 고치세요.
+  buggy: |
+    fun now(): Long = System.currentTimeMillis()
+
+    const val STARTED = now()
+
+    fun main() {
+        println(if (STARTED > 0) "시작" else "오류")
+    }
+  code: |
+    fun now(): Long = System.currentTimeMillis()
+
+    val STARTED = now()
+
+    fun main() {
+        println(if (STARTED > 0) "시작" else "오류")
+    }
+  expected: 시작
+  requires:
+    - { pattern: 'STARTED\s*(:\s*Long\s*)?=\s*now\(\)', message: "`STARTED`에는 `now()`의 결과를 담으세요." }
+    - { pattern: 'val\s+STARTED', message: "`STARTED`는 읽기 전용으로 두세요." }
+  hints:
+    - "`const val`에는 컴파일할 때 이미 알 수 있는 값만 넣을 수 있습니다."
+  explain: "함수를 부른 결과는 실행해야 알 수 있습니다. 이럴 때는 그냥 `val`을 씁니다."
+- id: 3
+  type: translate
+  title: Python의 값 바꾸기를 Kotlin으로
+  prompt: 왼쪽처럼 두 변수의 값을 서로 바꾸세요.
+  from:
+    lang: python
+    code: |
+      a, b = 1, 2
+      a, b = b, a
+      print(a, b)
+  code: |
+    fun main() {
+        var a = 1
+        var b = 2
+        // <solve>
+        a = b.also { b = a }
+        // <end>
+        println("$a $b")
+    }
+  expected: 2 1
+  forbids:
+    - { pattern: 'println\("2 1"\)', message: "값을 실제로 바꾸세요." }
+  hints:
+    - "임시 변수를 하나 만들면 됩니다."
+    - "Kotlin에서는 `a = b.also { b = a }` 한 줄로도 씁니다."
+  explain: "`b.also { b = a }`는 `b`의 원래 값을 돌려주면서 그 사이에 `b`를 바꿉니다. 임시 변수를 쓴 세 줄도 정답입니다."

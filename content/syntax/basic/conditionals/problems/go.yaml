@@ -1,0 +1,96 @@
+- id: 1
+  type: blank
+  title: 조건 안에서 변수 만들기
+  prompt: 변환에 성공했을 때만 두 배로 출력하세요.
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"strconv"
+    )
+
+    func main() {
+    	if n, err ⟦:=⟧ strconv.Atoi("21")⟦;⟧ err == ⟦nil⟧ {
+    		fmt.Println(n * 2)
+    	} else {
+    		fmt.Println("실패")
+    	}
+    }
+  expected: "42"
+  hints:
+    - "선언과 조건을 구분하는 기호가 있습니다."
+    - "에러가 없다는 것은 '값이 없음'과 같은지로 봅니다."
+  explain: "이렇게 만든 변수는 `if`와 `else` 안에서만 쓸 수 있어서 밖을 어지럽히지 않습니다."
+- id: 2
+  type: write
+  title: 조건 없는 switch
+  prompt: "90 이상 `A`, 80 이상 `B`, 그 밖에는 `C`를 반환하세요. `switch`를 써 보세요."
+  code: |
+    package main
+
+    import "fmt"
+
+    func grade(score int) string {
+    	// <solve> return ""
+    	switch {
+    	case score >= 90:
+    		return "A"
+    	case score >= 80:
+    		return "B"
+    	default:
+    		return "C"
+    	}
+    	// <end>
+    }
+
+    func main() {
+    	fmt.Println(grade(95), grade(80), grade(79))
+    }
+  expected: A B C
+  requires:
+    - { pattern: '\bswitch\b', message: "`switch`를 쓰세요." }
+  hints:
+    - "`switch` 뒤에 값을 안 쓰면 각 `case`에 조건을 쓸 수 있습니다."
+  explain: "`if - else if`가 길어질 때 이렇게 쓰면 조건이 한눈에 들어옵니다."
+- id: 3
+  type: translate
+  title: JavaScript의 switch를 Go로
+  prompt: 왼쪽과 똑같이 동작하는 `kind`를 완성하세요. `break`는 쓰지 않습니다.
+  from:
+    lang: javascript
+    code: |
+      function kind(day) {
+        let result = "평일";
+        switch (day) {
+          case "토":
+          case "일":
+            result = "주말";
+            break;
+        }
+        return result;
+      }
+  code: |
+    package main
+
+    import "fmt"
+
+    func kind(day string) string {
+    	// <solve> return ""
+    	switch day {
+    	case "토", "일":
+    		return "주말"
+    	}
+    	return "평일"
+    	// <end>
+    }
+
+    func main() {
+    	fmt.Println(kind("토"), kind("일"), kind("월"))
+    }
+  expected: 주말 주말 평일
+  forbids:
+    - { pattern: '\bbreak\b', message: "Go의 `switch`에는 `break`가 필요 없습니다." }
+  hints:
+    - "여러 값을 쉼표로 이어 쓸 수 있습니다."
+  explain: "Go에서 `case \"토\":`를 비워 두면 아래로 내려가지 않고 아무것도 안 합니다. JavaScript를 그대로 옮기면 생기는 버그입니다."

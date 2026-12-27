@@ -1,0 +1,54 @@
+- id: 1
+  type: blank
+  title: 템플릿 문자열
+  prompt: "`KIM: 3.14`가 나오게 하세요."
+  code: |
+    const name = "kim";
+    const score = 3.14159;
+    console.log(⟦`${name.toUpperCase()}: ${score.toFixed(2)}`⟧);
+  expected: "KIM: 3.14"
+  requires:
+    - { pattern: '\bname\b[\s\S]*name', message: "`name`을 쓰세요." }
+  hints:
+    - "역따옴표로 감싸고 값은 `${ ... }`로 넣습니다."
+    - "소수 자릿수를 정하는 메서드는 `toFixed`입니다."
+  explain: "`toFixed`의 결과는 숫자가 아니라 문자열입니다. 이어서 계산하려면 다시 `Number`로 바꿔야 합니다."
+- id: 2
+  type: write
+  title: 카멜 표기로 바꾸기
+  prompt: "`user-first-name`을 `userFirstName`으로 바꾸는 `toCamel`을 완성하세요."
+  code: |
+    function toCamel(text: string): string {
+      // <solve> return text;
+      return text
+        .split("-")
+        .map((word, i) => (i === 0 ? word : word.slice(0, 1).toUpperCase() + word.slice(1)))
+        .join("");
+      // <end>
+    }
+
+    console.log(toCamel("user-first-name"));
+    console.log(toCamel("id"));
+  expected: |
+    userFirstName
+    id
+  hints:
+    - "`-`로 나눈 뒤, 첫 단어가 아니면 앞 글자만 대문자로 바꿉니다."
+    - "앞 글자는 `slice(0, 1)`, 나머지는 `slice(1)`입니다."
+  explain: "`word[0]`은 타입이 `string`이지만 빈 문자열이면 `undefined`입니다. `slice`는 빈 문자열이어도 안전합니다."
+- id: 3
+  type: fix
+  title: 하나만 바뀐다
+  prompt: "`-`를 모두 지워서 `01012345678`이 나와야 합니다. 고치세요."
+  buggy: |
+    const phone: string = "010-1234-5678";
+    console.log(phone.replace("-", ""));
+  code: |
+    const phone: string = "010-1234-5678";
+    console.log(phone.replaceAll("-", ""));
+  expected: "01012345678"
+  requires:
+    - { pattern: 'phone\s*\.', message: "`phone`에서 지우세요." }
+  hints:
+    - "`replace`에 문자열을 넣으면 첫 번째 하나만 바꿉니다."
+  explain: "`replace(/-/g, \"\")`처럼 `g`가 붙은 정규식을 써도 모두 바뀝니다."

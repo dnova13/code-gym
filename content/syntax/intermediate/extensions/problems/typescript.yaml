@@ -1,0 +1,70 @@
+- id: 1
+  type: blank
+  title: 타입을 지키며 감싸기
+  prompt: 어떤 함수든 감쌀 수 있게 인자와 결과의 타입을 그대로 넘기세요.
+  code: |
+    function logged<A extends unknown[], ⟦R⟧>(f: (⟦...args⟧: A) => R): (...args: A) => R {
+      return (...args) => {
+        console.log("호출", args.length);
+        return f(⟦...args⟧);
+      };
+    }
+
+    const add = logged((a: number, b: number) => a + b);
+    console.log(add(1, 2).toFixed(1));
+  expected: |
+    호출 2
+    3.0
+  hints:
+    - "인자 묶음은 `A`, 결과는 return의 첫 글자로 이름 지었습니다."
+    - "받을 때도 넘길 때도 점 세 개를 붙입니다."
+  explain: "`add`의 타입은 여전히 `(a: number, b: number) => number`입니다. 잘못 부르면 바로 알려줍니다."
+- id: 2
+  type: write
+  title: 오래 기다리지 않기
+  prompt: "`f`가 처음 `limit`번까지만 실행되고, 그 뒤로는 마지막 결과를 돌려주는 `atMost`를 완성하세요. `limit`은 1 이상입니다."
+  code: |
+    function atMost<A extends unknown[], R>(limit: number, f: (...args: A) => R): (...args: A) => R {
+      // <solve> return f;
+      let count = 0;
+      let last: R;
+      return (...args) => {
+        if (count < limit) {
+          count++;
+          last = f(...args);
+        }
+        return last;
+      };
+      // <end>
+    }
+
+    const twice = atMost(2, (n: number) => n * 10);
+    console.log(twice(1), twice(2), twice(3));
+  expected: 10 20 20
+  hints:
+    - "부른 횟수와 마지막 결과를 클로저에 기억합니다."
+  explain: "입력할 때마다 요청하지 않게 막는 debounce, throttle도 같은 모양으로 만듭니다."
+- id: 3
+  type: fix
+  title: 감싸니 타입이 사라졌다
+  prompt: "컴파일이 안 됩니다. `any` 없이 고쳐서 `KIM`이 나오게 하세요."
+  buggy: |
+    function traced(f: (...args: unknown[]) => unknown) {
+      return (...args: unknown[]) => f(...args);
+    }
+
+    const greet = traced((name: string) => name.toUpperCase());
+    console.log(greet("kim").trim());
+  code: |
+    function traced<A extends unknown[], R>(f: (...args: A) => R) {
+      return (...args: A): R => f(...args);
+    }
+
+    const greet = traced((name: string) => name.toUpperCase());
+    console.log(greet("kim").trim());
+  expected: KIM
+  forbids:
+    - { pattern: '\bany\b|\sas\s', message: "`any`나 `as` 없이 푸세요." }
+  hints:
+    - "인자의 타입과 결과의 타입을 제네릭으로 받아 그대로 돌려줍니다."
+  explain: "`unknown`으로 받으면 원래 타입을 잊어버립니다."

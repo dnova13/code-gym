@@ -1,0 +1,81 @@
+- id: 1
+  type: blank
+  title: 길이와 비교
+  prompt: 문자열의 길이를 구하고, 내용이 같은지 비교하세요.
+  code: |
+    #include <stdio.h>
+    #include <string.h>
+
+    int main(void) {
+        char a[] = "kim";
+        char b[] = "kim";
+        printf("%zu\n", ⟦strlen⟧(a));
+        printf("%s\n", ⟦strcmp⟧(a, b) == ⟦0⟧ ? "같다" : "다르다");
+        return 0;
+    }
+  expected: |
+    3
+    같다
+  hints:
+    - "string length, string compare를 줄인 이름입니다."
+    - "비교 함수는 같으면 '차이 없음'을 뜻하는 값을 돌려줍니다."
+  explain: "`strcmp`는 같으면 `0`, 앞이 사전에서 먼저면 음수, 뒤면 양수입니다. 그래서 `if (strcmp(a, b))`는 **다를 때** 참입니다."
+- id: 2
+  type: fix
+  title: 한 칸이 모자라다
+  prompt: "`hello`를 복사하다가 메모리 오류로 멈춥니다. 배열 크기를 고치세요."
+  buggy: |
+    #include <stdio.h>
+    #include <string.h>
+
+    int main(void) {
+        const char *src = "hello";
+        char copy[5];
+        strcpy(copy, src);
+        printf("%s\n", copy);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+    #include <string.h>
+
+    int main(void) {
+        const char *src = "hello";
+        char copy[6];
+        strcpy(copy, src);
+        printf("%s\n", copy);
+        return 0;
+    }
+  expected: hello
+  requires:
+    - { pattern: 'printf\("%s\\n",\s*copy\)', message: "복사한 `copy`를 출력하세요." }
+  hints:
+    - "글자는 5개지만 문자열에는 눈에 안 보이는 글자가 하나 더 있습니다."
+  explain: "문자열 끝을 알리는 `'\\0'`까지 6칸이 필요합니다. `snprintf(copy, sizeof copy, \"%s\", src)`를 쓰면 모자라도 넘치지 않고 잘립니다."
+- id: 3
+  type: write
+  title: 제자리에서 대문자로
+  prompt: "문자열을 직접 고쳐서 모두 대문자로 바꾸는 `to_upper`를 완성하세요."
+  code: |
+    #include <ctype.h>
+    #include <stdio.h>
+
+    void to_upper(char *s) {
+        // <solve> (void)s;
+        for (; *s != '\0'; s++) {
+            *s = (char)toupper((unsigned char)*s);
+        }
+        // <end>
+    }
+
+    int main(void) {
+        char word[] = "Hello, c!";
+        to_upper(word);
+        printf("%s\n", word);
+        return 0;
+    }
+  expected: HELLO, C!
+  hints:
+    - "`'\\0'`을 만날 때까지 한 글자씩 나아갑니다."
+    - "`<ctype.h>`의 `toupper`는 글자 하나를 대문자로 바꿔 돌려줍니다."
+  explain: "`char word[] = ...`는 배열이라 고칠 수 있지만, `char *word = \"...\"`는 읽기 전용이라 고치면 프로그램이 죽습니다."

@@ -1,0 +1,121 @@
+- id: 1
+  type: blank
+  title: 상속하고 다시 정의하기
+  prompt: "`Animal`을 물려받고 부모 생성자를 부르세요."
+  code: |
+    public class Main {
+        static class Animal {
+            protected final String name;
+            Animal(String name) { this.name = name; }
+            String sound() { return "..."; }
+            String speak() { return name + ": " + sound(); }
+        }
+
+        static class Dog ⟦extends⟧ Animal {
+            Dog(String name) {
+                ⟦super⟧(name);
+            }
+
+            ⟦@Override⟧
+            String sound() { return "멍멍"; }
+        }
+
+        public static void main(String[] args) {
+            Animal a = new Dog("초코");
+            System.out.println(a.speak());
+        }
+    }
+  expected: "초코: 멍멍"
+  hints:
+    - "'확장하다'라는 뜻의 단어입니다. 3인칭 s가 붙습니다."
+    - "부모를 가리키는 단어입니다."
+  explain: "`@Override`는 없어도 실행되지만, 이름을 잘못 적었을 때 컴파일러가 알려주므로 항상 붙입니다."
+- id: 2
+  type: write
+  title: 인터페이스 구현하기
+  prompt: "`Shape`를 구현하는 `Square`를 만드세요. 생성자는 한 변의 길이를 받습니다."
+  code: |
+    import java.util.List;
+
+    public class Main {
+        interface Shape {
+            int area();
+        }
+
+        // <solve> static class Square implements Shape { Square(int s) {} public int area() { return 0; } }
+        static class Square implements Shape {
+            private final int side;
+
+            Square(int side) {
+                this.side = side;
+            }
+
+            @Override
+            public int area() {
+                return side * side;
+            }
+        }
+        // <end>
+
+        public static void main(String[] args) {
+            int sum = 0;
+            for (Shape s : List.of(new Square(2), new Square(4))) sum += s.area();
+            System.out.println(sum);
+        }
+    }
+  expected: "20"
+  hints:
+    - "인터페이스는 `extends`가 아니라 `implements`입니다."
+    - "인터페이스의 메서드는 `public`이므로 구현할 때도 `public`을 붙입니다."
+  explain: "클래스는 하나만 상속할 수 있지만 인터페이스는 여러 개를 구현할 수 있습니다."
+- id: 3
+  type: fix
+  title: 다시 정의한 줄 알았는데
+  prompt: "`p.equals(q)`가 `true`여야 하는데 리스트에서 찾지 못해 `false`가 나옵니다. `equals`를 고치세요."
+  buggy: |
+    import java.util.List;
+
+    public class Main {
+        static class Point {
+            final int x;
+            Point(int x) { this.x = x; }
+
+            public boolean equals(Point other) {
+                return x == other.x;
+            }
+        }
+
+        public static void main(String[] args) {
+            System.out.println(List.of(new Point(1)).contains(new Point(1)));
+        }
+    }
+  code: |
+    import java.util.List;
+
+    public class Main {
+        static class Point {
+            final int x;
+            Point(int x) { this.x = x; }
+
+            @Override
+            public boolean equals(Object other) {
+                return other instanceof Point p && x == p.x;
+            }
+
+            @Override
+            public int hashCode() {
+                return x;
+            }
+        }
+
+        public static void main(String[] args) {
+            System.out.println(List.of(new Point(1)).contains(new Point(1)));
+        }
+    }
+  expected: "true"
+  requires:
+    - { pattern: 'equals\(Object', message: "`equals(Object ...)`를 다시 정의하세요." }
+  hints:
+    - "`@Override`를 붙여 보면 컴파일러가 다시 정의한 것이 아니라고 알려줍니다."
+    - "부모의 `equals`는 `Object`를 받습니다."
+  explain: "인자 타입이 다르면 새 메서드를 하나 더 만든 것이 됩니다. `equals`를 바꾸면 `hashCode`도 함께 바꿉니다."

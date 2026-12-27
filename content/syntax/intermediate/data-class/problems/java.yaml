@@ -1,0 +1,97 @@
+- id: 1
+  type: blank
+  title: 레코드
+  prompt: 값을 담는 레코드를 만들고 꺼내세요.
+  code: |
+    public class Main {
+        ⟦record⟧ Point⟦(int x, int y)⟧ {}
+
+        public static void main(String[] args) {
+            Point a = new Point(1, 2);
+            System.out.println(a.equals(new Point(1, 2)) + " " + a + " " + a.⟦x()⟧);
+        }
+    }
+  expected: true Point[x=1, y=2] 1
+  hints:
+    - "'기록'이라는 뜻의 단어입니다."
+    - "꺼내는 메서드에는 `get`이 붙지 않습니다."
+  explain: "생성자, 꺼내는 메서드, `equals`, `hashCode`, `toString`이 자동으로 생깁니다. Java 16부터 있습니다."
+- id: 2
+  type: write
+  title: 검사와 복사
+  prompt: "`won`이 음수면 `IllegalArgumentException`을 던지고, `plus`는 두 금액을 더한 새 `Money`를 돌려주게 하세요."
+  code: |
+    public class Main {
+        record Money(int won) {
+            // <solve> Money plus(Money other) { return this; }
+            Money {
+                if (won < 0) throw new IllegalArgumentException("음수");
+            }
+
+            Money plus(Money other) {
+                return new Money(won + other.won);
+            }
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            Money a = new Money(100);
+            System.out.println(a.plus(new Money(50)) + " " + a);
+            try {
+                new Money(-1);
+                System.out.println("만들어짐");
+            } catch (IllegalArgumentException e) {
+                System.out.println("막힘");
+            }
+        }
+    }
+  expected: |
+    Money[won=150] Money[won=100]
+    막힘
+  hints:
+    - "`Money { … }`처럼 괄호 없이 적으면 대입 전에 검사하는 생성자가 됩니다."
+  explain: "레코드의 값은 바꿀 수 없으므로 항상 새로 만들어 돌려줍니다."
+- id: 3
+  type: fix
+  title: 맵에서 찾지 못한다
+  prompt: "`찾음`이 나와야 하는데 `없음`이 나옵니다. `Key`를 고치세요."
+  buggy: |
+    import java.util.*;
+
+    public class Main {
+        static class Key {
+            final String name;
+            final int id;
+            Key(String name, int id) { this.name = name; this.id = id; }
+
+            @Override
+            public boolean equals(Object o) {
+                return o instanceof Key k && k.id == id && k.name.equals(name);
+            }
+        }
+
+        public static void main(String[] args) {
+            Map<Key, String> map = new HashMap<>();
+            map.put(new Key("a", 1), "찾음");
+            System.out.println(map.getOrDefault(new Key("a", 1), "없음"));
+        }
+    }
+  code: |
+    import java.util.*;
+
+    public class Main {
+        record Key(String name, int id) {}
+
+        public static void main(String[] args) {
+            Map<Key, String> map = new HashMap<>();
+            map.put(new Key("a", 1), "찾음");
+            System.out.println(map.getOrDefault(new Key("a", 1), "없음"));
+        }
+    }
+  expected: 찾음
+  requires:
+    - { pattern: 'new HashMap', message: "`HashMap`을 그대로 쓰세요." }
+  hints:
+    - "`HashMap`은 `hashCode`로 칸을 먼저 찾고, 그 안에서 `equals`로 비교합니다."
+    - "`hashCode`를 만들거나, 클래스를 레코드로 바꿉니다."
+  explain: "`equals`만 바꾸면 해시가 달라 다른 칸을 봅니다. 둘은 항상 함께 바꿔야 합니다."

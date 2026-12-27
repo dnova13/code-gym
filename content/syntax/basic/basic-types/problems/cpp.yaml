@@ -1,0 +1,76 @@
+- id: 1
+  type: blank
+  title: 알맞은 타입 고르기
+  prompt: 각 값에 맞는 타입을 적으세요. 참/거짓은 글자로 출력되게 합니다.
+  code: |
+    #include <cstdint>
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        ⟦std::int64_t⟧ population = 8'000'000'000;
+        ⟦bool⟧ active = true;
+        ⟦std::string⟧ name = "cpp";
+        std::cout << std::⟦boolalpha⟧ << population << " " << active << " " << name.size() << "\n";
+    }
+  expected: 8000000000 true 3
+  hints:
+    - "`<cstdint>`에 있는 정확히 64비트인 정수입니다. `long long`도 됩니다."
+    - "마지막은 bool을 알파벳(alpha)으로 출력하라는 뜻입니다."
+  explain: "`std::boolalpha`가 없으면 `true`가 `1`로 나옵니다."
+- id: 2
+  type: fix
+  title: 하루를 밀리초로 바꾸기
+  prompt: "30일은 `2592000000`밀리초인데 계산이 넘칩니다. 고치세요."
+  buggy: |
+    #include <iostream>
+
+    int main() {
+        int days = 30;
+        long long millis = days * 24 * 60 * 60 * 1000;
+        std::cout << millis << "\n";
+    }
+  code: |
+    #include <iostream>
+
+    int main() {
+        int days = 30;
+        long long millis = days * 24LL * 60 * 60 * 1000;
+        std::cout << millis << "\n";
+    }
+  expected: "2592000000"
+  requires:
+    - { pattern: 'days[^\n]*\*', message: "`days`로 계산하세요." }
+  hints:
+    - "`int`끼리 곱하면 결과도 `int`입니다. 중간에 이미 넘칩니다."
+    - "숫자 뒤에 `LL`을 붙이면 `long long`입니다."
+  explain: "날짜와 시간은 직접 곱하기보다 `<chrono>`를 쓰면 단위 실수를 막을 수 있습니다."
+- id: 3
+  type: fix
+  title: 끝나지 않는 비교
+  prompt: "빈 벡터의 마지막 번호를 구하면 `-1`이 나와야 하는데 아주 큰 수가 나옵니다. 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <vector>
+
+    int main() {
+        std::vector<int> v;
+        auto last = v.size() - 1;
+        std::cout << last << "\n";
+    }
+  code: |
+    #include <iostream>
+    #include <vector>
+
+    int main() {
+        std::vector<int> v;
+        auto last = static_cast<int>(v.size()) - 1;
+        std::cout << last << "\n";
+    }
+  expected: "-1"
+  requires:
+    - { pattern: 'v\s*\.\s*size\(\)|ssize\(v\)', message: "벡터의 크기로 계산하세요." }
+  hints:
+    - "`size()`가 돌려주는 타입에는 음수가 없습니다."
+    - "빼기 전에 `int`로 바꾸거나 C++20의 `std::ssize(v)`를 씁니다."
+  explain: "부호 없는 정수에서 0보다 작아지면 가장 큰 수로 돌아갑니다. `i < v.size() - 1` 같은 조건이 자주 이 문제를 일으킵니다."

@@ -1,0 +1,90 @@
+- id: 1
+  type: blank
+  title: 조건과 여러 인자
+  prompt: 정수만 받는 함수와, 몇 개든 더하는 함수를 완성하세요.
+  code: |
+    #include <⟦concepts⟧>
+    #include <iostream>
+
+    template <std::⟦integral⟧ T>
+    bool is_even(T n) { return n % 2 == 0; }
+
+    template <typename⟦...⟧ Args>
+    auto sum(Args... args) { return (args ⟦+ ...⟧); }
+
+    int main() {
+        std::cout << is_even(4) << is_even(7L) << " " << sum(1, 2, 3.5) << "\n";
+    }
+  expected: 10 6.5
+  hints:
+    - "정수라는 뜻의 조건입니다."
+    - "점 세 개로 모두 접어 더합니다."
+  explain: "`is_even(2.5)`를 부르면 '정수 조건을 지키지 않았다'는 짧은 에러가 납니다."
+- id: 2
+  type: fix
+  title: 안 맞는 쪽도 컴파일된다
+  prompt: "`int`에는 `size()`가 없어서 컴파일이 안 됩니다. `3 5`가 나오게 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <string>
+    #include <type_traits>
+
+    template <typename T>
+    int measure(const T& value) {
+        if (std::is_integral_v<T>) return static_cast<int>(value);
+        else return static_cast<int>(value.size());
+    }
+
+    int main() {
+        std::cout << measure(3) << " " << measure(std::string("hello")) << "\n";
+    }
+  code: |
+    #include <iostream>
+    #include <string>
+    #include <type_traits>
+
+    template <typename T>
+    int measure(const T& value) {
+        if constexpr (std::is_integral_v<T>) return static_cast<int>(value);
+        else return static_cast<int>(value.size());
+    }
+
+    int main() {
+        std::cout << measure(3) << " " << measure(std::string("hello")) << "\n";
+    }
+  expected: 3 5
+  hints:
+    - "그냥 `if`는 실행할 때 고르므로 양쪽 모두 컴파일돼야 합니다."
+    - "컴파일할 때 고르게 하는 단어를 `if` 뒤에 붙입니다."
+  explain: "함수를 두 개 만들어 오버로드해도 됩니다."
+- id: 3
+  type: write
+  title: 조건 직접 만들기
+  prompt: "`area()`를 부르면 `double`로 바꿀 수 있는 값이 나오는 타입만 받는 `HasArea`를 만드세요."
+  code: |
+    #include <concepts>
+    #include <iostream>
+
+    // <solve> template <typename T> concept HasArea = std::integral<T>;
+    template <typename T>
+    concept HasArea = requires(const T& t) {
+        { t.area() } -> std::convertible_to<double>;
+    };
+    // <end>
+
+    struct Square { double size; double area() const { return size * size; } };
+    struct Line { double length; };
+
+    template <HasArea T>
+    double twice(const T& shape) { return shape.area() * 2; }
+
+    int main() {
+        static_assert(HasArea<Square>);
+        static_assert(!HasArea<Line>);
+        std::cout << twice(Square{3}) << "\n";
+    }
+  expected: "18"
+  hints:
+    - "`requires(const T& t) { … }` 안에 돼야 하는 코드를 적습니다."
+    - "결과 타입의 조건은 `{ 코드 } -> 조건;`으로 적습니다."
+  explain: "상속 없이도 '이런 기능이 있는 타입'을 받을 수 있습니다. Go의 인터페이스와 비슷하지만 컴파일할 때 확인합니다."

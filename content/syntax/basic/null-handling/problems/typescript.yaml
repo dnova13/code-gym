@@ -1,0 +1,71 @@
+- id: 1
+  type: blank
+  title: 없을 수 있는 속성
+  prompt: "`city`는 없을 수도 있는 속성입니다. 없으면 `모름`이 나오게 하세요."
+  code: |
+    interface User {
+      name: string;
+      city⟦?⟧: string;
+    }
+
+    function cityOf(user: User ⟦|⟧ null): string {
+      return user⟦?.⟧city ⟦??⟧ "모름";
+    }
+
+    console.log(cityOf({ name: "kim", city: "서울" }), cityOf({ name: "lee" }), cityOf(null));
+  expected: 서울 모름 모름
+  hints:
+    - "없어도 되는 속성은 이름 뒤에 기호를 붙입니다."
+    - "점 앞에 물음표를 붙이면 없을 때 멈추지 않고 `undefined`가 됩니다."
+  explain: "`city?: string`은 `city: string | undefined`와 비슷하지만, 속성 자체를 안 적어도 된다는 점이 다릅니다."
+- id: 2
+  type: fix
+  title: 찾은 값이 없을 수도 있다
+  prompt: "컴파일이 안 됩니다. 없으면 `없음`이 나오게 고치세요."
+  buggy: |
+    const users = [{ id: 1, name: "kim" }, { id: 2, name: "lee" }];
+
+    function nameOf(id: number): string {
+      const user = users.find((u) => u.id === id);
+      return user.name;
+    }
+
+    console.log(nameOf(2), nameOf(9));
+  code: |
+    const users = [{ id: 1, name: "kim" }, { id: 2, name: "lee" }];
+
+    function nameOf(id: number): string {
+      const user = users.find((u) => u.id === id);
+      return user?.name ?? "없음";
+    }
+
+    console.log(nameOf(2), nameOf(9));
+  expected: lee 없음
+  forbids:
+    - { pattern: 'user!|\bas\b|\bany\b', message: "검사를 끄지 말고 없는 경우를 처리하세요." }
+  hints:
+    - "`find`는 못 찾으면 `undefined`를 돌려줍니다."
+  explain: "`user!.name`으로 써도 컴파일은 되지만, 없는 id를 넣으면 실행하다 멈춥니다."
+- id: 3
+  type: write
+  title: 없는 값 걸러내기
+  prompt: "`null`과 `undefined`를 뺀 배열을 돌려주는 `compact`를 완성하세요. `0`과 빈 문자열은 남깁니다."
+  code: |
+    function compact(values: (string | number | null | undefined)[]): (string | number)[] {
+      // <solve> return [];
+      const result: (string | number)[] = [];
+      for (const v of values) {
+        if (v !== null && v !== undefined) result.push(v);
+      }
+      return result;
+      // <end>
+    }
+
+    console.log(compact([1, null, 0, "", undefined, "a"]));
+  expected: "[ 1, 0, '', 'a' ]"
+  forbids:
+    - { pattern: '\bas\b|\bany\b', message: "`as`나 `any` 없이 확인해서 타입을 좁히세요." }
+  hints:
+    - "`if (v)`로 확인하면 `0`과 빈 문자열도 빠집니다."
+    - "`v != null`은 `null`과 `undefined`를 한 번에 확인합니다."
+  explain: "`values.filter((v) => v != null)`도 됩니다. TypeScript 5.5부터는 `filter`가 타입까지 좁혀 줍니다."

@@ -1,0 +1,70 @@
+- id: 1
+  type: blank
+  title: for...of
+  prompt: 값을 차례로 더하고, 번호와 값을 함께 출력하세요.
+  code: |
+    const nums: number[] = [10, 20, 30];
+    let sum = 0;
+    for (const n ⟦of⟧ nums) sum += n;
+    console.log(sum);
+
+    for (const ⟦[i, n]⟧ of nums.⟦entries⟧()) console.log(i, n);
+  expected: |
+    60
+    0 10
+    1 20
+    2 30
+  hints:
+    - "`in`이 아닙니다."
+    - "번호와 값의 짝을 배열처럼 풀어 받습니다."
+  explain: "`for...in`은 객체의 키를 도는 문법이고, 배열에서는 번호를 문자열로 줍니다."
+- id: 2
+  type: fix
+  title: 합이 문자열이 된다
+  prompt: "`6`이 나와야 하는데 컴파일이 안 됩니다. 고치세요."
+  buggy: |
+    const nums: number[] = [1, 2, 3];
+    let sum = 0;
+    for (const n in nums) {
+      sum += n;
+    }
+    console.log(sum);
+  code: |
+    const nums: number[] = [1, 2, 3];
+    let sum = 0;
+    for (const n of nums) {
+      sum += n;
+    }
+    console.log(sum);
+  expected: "6"
+  requires:
+    - { pattern: '\bfor\b', message: "반복문으로 고치세요." }
+  hints:
+    - "`for...in`이 주는 것은 `\"0\"`, `\"1\"`, `\"2\"`입니다."
+  explain: "JavaScript였다면 에러 없이 `\"0012\"`가 나왔을 것입니다. TypeScript가 미리 잡아 준 것입니다."
+- id: 3
+  type: write
+  title: 처음 나오는 짝
+  prompt: "합이 `target`인 첫 번째 짝을 `[a, b]`로 반환하세요. 앞에서부터 찾고, 없으면 `null`입니다."
+  code: |
+    function findPair(nums: number[], target: number): [number, number] | null {
+      // <solve>
+      for (const [i, a] of nums.entries()) {
+        for (const b of nums.slice(i + 1)) {
+          if (a + b === target) return [a, b];
+        }
+      }
+      // <end>
+      return null;
+    }
+
+    console.log(findPair([1, 5, 3, 7], 10));
+    console.log(findPair([1, 2], 10));
+    console.log(findPair([5, 1], 10));
+  expected: |
+    [ 3, 7 ]
+    null
+    null
+  hints:
+    - "같은 칸을 두 번 쓰면 안 됩니다. 안쪽은 `i + 1`부터 돕니다."
+  explain: "반환 타입을 `[number, number]`로 적으면 길이가 2인 배열(튜플)이라는 뜻입니다."

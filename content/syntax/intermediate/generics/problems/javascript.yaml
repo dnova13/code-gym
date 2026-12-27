@@ -1,0 +1,75 @@
+- id: 1
+  type: blank
+  title: 어떤 값이든 담는 상자
+  prompt: "`Box`에 담긴 값을 바꿔 새 `Box`로 돌려주세요."
+  code: |
+    class Box {
+      ⟦constructor⟧(value) {
+        this.value = value;
+      }
+
+      map(f) {
+        return new Box(⟦f⟧(⟦this.value⟧));
+      }
+    }
+
+    console.log(new Box(3).map((n) => n * 2).map(⟦String⟧).value + "!");
+  expected: 6!
+  hints:
+    - "넘겨받은 함수를 부르고, 안에 든 값을 넣습니다."
+    - "마지막은 문자열로 바꾸는 함수를 그대로 넘깁니다."
+  explain: "JavaScript에는 제네릭이 필요 없습니다. 대신 잘못된 값이 들어가도 실행하기 전에는 알 수 없습니다."
+- id: 2
+  type: fix
+  title: 섞인 타입
+  prompt: "숫자만 비교해 `9`가 나와야 하는데 `NaN`이 나옵니다. 숫자가 아닌 것은 건너뛰게 고치세요."
+  buggy: |
+    function biggest(items) {
+      return Math.max(...items);
+    }
+
+    console.log(biggest([3, "x", 9, null]));
+  code: |
+    function biggest(items) {
+      return Math.max(...items.filter((item) => typeof item === "number"));
+    }
+
+    console.log(biggest([3, "x", 9, null]));
+  expected: "9"
+  hints:
+    - "타입을 미리 막아 주지 않으므로 직접 확인해야 합니다."
+  explain: "TypeScript라면 `biggest(items: number[])`로 적어 이런 호출을 처음부터 막습니다."
+- id: 3
+  type: write
+  title: 정해진 타입만 받는 목록
+  prompt: "`typeof`가 `type`과 다르면 `TypeError`를 던지는 `add`를 완성하세요. 메시지는 `number만 넣을 수 있습니다` 모양입니다."
+  code: |
+    class TypedList {
+      items = [];
+      constructor(type) {
+        this.type = type;
+      }
+      add(item) {
+        // <solve>
+        if (typeof item !== this.type) {
+          throw new TypeError(`${this.type}만 넣을 수 있습니다`);
+        }
+        // <end>
+        this.items.push(item);
+        return this;
+      }
+    }
+
+    const list = new TypedList("number").add(1).add(2);
+    try {
+      list.add("3");
+    } catch (e) {
+      console.log(e.message);
+    }
+    console.log(list.items);
+  expected: |
+    number만 넣을 수 있습니다
+    [ 1, 2 ]
+  hints:
+    - "넣기 전에 확인합니다."
+  explain: "제네릭이 컴파일할 때 하는 검사를 실행할 때 직접 하는 셈입니다."

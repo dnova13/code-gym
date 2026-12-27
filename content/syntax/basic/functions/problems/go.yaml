@@ -1,0 +1,92 @@
+- id: 1
+  type: blank
+  title: 여러 값 반환하기
+  prompt: 몫과 나머지를 함께 반환하세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    ⟦func⟧ divmod(a, b int) ⟦(int, int)⟧ {
+    	return a / b⟦,⟧ a % b
+    }
+
+    func main() {
+    	q, r := divmod(17, 5)
+    	fmt.Println(q, r)
+    	q, ⟦_⟧ = divmod(9, 2)
+    	fmt.Println(q)
+    }
+  expected: |
+    3 2
+    4
+  hints:
+    - "반환 타입이 여러 개면 괄호로 묶습니다."
+    - "필요 없는 값을 버릴 때 쓰는 기호입니다."
+  explain: "Go에서는 `결과, 에러`를 함께 반환하는 모양을 가장 많이 씁니다."
+- id: 2
+  type: write
+  title: 개수 제한 없이 받기
+  prompt: "숫자를 몇 개든 받아 합을 구하는 `sum`을 완성하세요. 슬라이스도 넘길 수 있어야 합니다."
+  code: |
+    package main
+
+    import "fmt"
+
+    // <solve> func sum(nums ...int) int { return 0 }
+    func sum(nums ...int) int {
+    	total := 0
+    	for _, n := range nums {
+    		total += n
+    	}
+    	return total
+    }
+    // <end>
+
+    func main() {
+    	list := []int{10, 20}
+    	fmt.Println(sum(1, 2, 3), sum(), sum(list...))
+    }
+  expected: 6 0 30
+  hints:
+    - "타입 앞에 점 세 개를 붙입니다. 안에서는 슬라이스입니다."
+  explain: "슬라이스를 넘길 때는 뒤에 점 세 개를 붙여 펼칩니다. 받을 때는 앞, 넘길 때는 뒤입니다."
+- id: 3
+  type: fix
+  title: 원래 값이 바뀌지 않는다
+  prompt: "`2`가 나와야 하는데 `1`이 나옵니다. `increase`가 원래 변수를 바꾸도록 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func increase(n int) {
+    	n++
+    }
+
+    func main() {
+    	count := 1
+    	increase(count)
+    	fmt.Println(count)
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func increase(n *int) {
+    	*n++
+    }
+
+    func main() {
+    	count := 1
+    	increase(&count)
+    	fmt.Println(count)
+    }
+  expected: "2"
+  requires:
+    - { pattern: 'increase\(&count\)|count\s*=\s*increase\(count\)', message: "`count`의 주소를 넘기거나, 돌려받은 값을 다시 담으세요." }
+  hints:
+    - "Go는 값을 복사해서 넘깁니다."
+    - "주소를 넘기고(`&count`) 포인터로 받습니다(`n *int`)."
+  explain: "바뀐 값을 반환해서 `count = increase(count)`로 받는 방법도 좋습니다."

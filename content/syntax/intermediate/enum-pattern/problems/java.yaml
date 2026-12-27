@@ -1,0 +1,105 @@
+- id: 1
+  type: blank
+  title: 값이 있는 enum
+  prompt: 요금이 함께 있는 enum을 만들고 `switch`로 나누세요.
+  code: |
+    public class Main {
+        ⟦enum⟧ Size {
+            SMALL(100), LARGE(300)⟦;⟧
+            final int price;
+            Size(int price) { this.price = price; }
+        }
+
+        static String label(Size size) {
+            return ⟦switch⟧ (size) {
+                case SMALL ⟦->⟧ "작은 것";
+                case LARGE -> "큰 것";
+            };
+        }
+
+        public static void main(String[] args) {
+            System.out.println(Size.valueOf("LARGE").price + " " + label(Size.SMALL));
+        }
+    }
+  expected: 300 작은 것
+  hints:
+    - "값 목록이 끝나고 필드가 나오기 전에 필요한 기호가 있습니다."
+    - "콜론 대신 화살표를 쓰면 `break`가 필요 없습니다."
+  explain: "값을 만드는 `switch`는 모든 경우가 있어야 합니다. `default`를 안 쓰면 새 값을 추가했을 때 컴파일러가 알려줍니다."
+- id: 2
+  type: write
+  title: 종류마다 다른 값
+  prompt: "종류에 따라 요금을 구하는 `cost`를 완성하세요. `Free`는 0, `Flat`은 정해진 금액, `PerUse`는 `price * count`입니다."
+  code: |
+    import java.util.List;
+
+    public class Main {
+        sealed interface Plan permits Free, Flat, PerUse {}
+        record Free() implements Plan {}
+        record Flat(int price) implements Plan {}
+        record PerUse(int price, int count) implements Plan {}
+
+        static int cost(Plan plan) {
+            // <solve> return 0;
+            return switch (plan) {
+                case Free f -> 0;
+                case Flat(int price) -> price;
+                case PerUse(int price, int count) -> price * count;
+            };
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            int sum = 0;
+            for (Plan p : List.of(new Free(), new Flat(100), new PerUse(10, 5))) sum += cost(p);
+            System.out.println(sum);
+        }
+    }
+  expected: "150"
+  hints:
+    - "`case Flat(int price) -> price`처럼 분해해서 꺼냅니다."
+  explain: "Java 21부터 `switch`에서 타입과 모양을 볼 수 있습니다. 그 전에는 `instanceof`를 이어 썼습니다."
+- id: 3
+  type: fix
+  title: 아래까지 실행된다
+  prompt: "`준비 중`만 나와야 하는데 `준비 중배송 중`이 나옵니다. 화살표 모양으로 고치세요."
+  buggy: |
+    public class Main {
+        enum Status { READY, SHIPPED }
+
+        static void show(Status s) {
+            switch (s) {
+                case READY:
+                    System.out.print("준비 중");
+                case SHIPPED:
+                    System.out.print("배송 중");
+            }
+            System.out.println();
+        }
+
+        public static void main(String[] args) {
+            show(Status.READY);
+        }
+    }
+  code: |
+    public class Main {
+        enum Status { READY, SHIPPED }
+
+        static void show(Status s) {
+            switch (s) {
+                case READY -> System.out.print("준비 중");
+                case SHIPPED -> System.out.print("배송 중");
+            }
+            System.out.println();
+        }
+
+        public static void main(String[] args) {
+            show(Status.READY);
+        }
+    }
+  expected: 준비 중
+  requires:
+    - { pattern: 'case\s+READY\s*->', message: "화살표 모양으로 바꾸세요." }
+  hints:
+    - "콜론 모양은 `break`를 만날 때까지 아래로 계속 실행합니다."
+  explain: "화살표 모양은 한 줄만 실행하고 끝납니다. 새로 쓰는 코드는 화살표가 안전합니다."

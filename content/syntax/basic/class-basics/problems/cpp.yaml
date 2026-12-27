@@ -1,0 +1,109 @@
+- id: 1
+  type: blank
+  title: 클래스의 기본 모양
+  prompt: 밖에서 쓸 부분을 공개하고, 초기화 목록으로 이름을 채우세요.
+  code: |
+    #include <iostream>
+    #include <string>
+
+    class Player {
+    ⟦public:⟧
+        Player(std::string name) ⟦:⟧ name_(name) {}
+        void win() { score_ += 10; }
+        std::string name() ⟦const⟧ { return name_; }
+        int score() const { return score_; }
+
+    private:
+        std::string name_;
+        int score_ = 0;
+    }⟦;⟧
+
+    int main() {
+        Player p("kim");
+        p.win();
+        const Player& view = p;
+        std::cout << view.name() << " " << view.score() << "\n";
+    }
+  expected: kim 10
+  hints:
+    - "`class`는 아무것도 안 적으면 모두 비공개입니다."
+    - "객체를 바꾸지 않는 메서드에는 뒤에 약속을 적습니다."
+  explain: "`const` 객체나 `const` 참조로는 `const`가 붙은 메서드만 부를 수 있습니다."
+- id: 2
+  type: write
+  title: 카운터 만들기
+  prompt: |
+    `Counter` 클래스를 만드세요.
+    - `up()`을 부르면 1 커집니다.
+    - `value()`로 지금 값을 읽습니다.
+    - 실제 값은 밖에서 볼 수 없습니다.
+  code: |
+    #include <iostream>
+
+    // <solve> struct Counter { void up() {} int value() const { return 0; } };
+    class Counter {
+    public:
+        void up() { count_++; }
+        int value() const { return count_; }
+
+    private:
+        int count_ = 0;
+    };
+    // <end>
+
+    int main() {
+        Counter c;
+        c.up();
+        c.up();
+        std::cout << c.value() << "\n";
+    }
+  expected: "2"
+  requires:
+    - { pattern: '\bclass\s+Counter|\bprivate\s*:', message: "실제 값은 비공개로 두세요." }
+  hints:
+    - "`int count_ = 0;`처럼 처음 값을 바로 줄 수 있습니다."
+  explain: "처음 값을 안 주면 `int` 멤버에는 쓰레기 값이 들어 있습니다."
+- id: 3
+  type: fix
+  title: const 객체로 부를 수 없다
+  prompt: "컴파일이 안 됩니다. `12`가 나오게 고치세요. `print`는 그대로 둡니다."
+  buggy: |
+    #include <iostream>
+
+    class Rect {
+    public:
+        Rect(int w, int h) : w_(w), h_(h) {}
+        int area() { return w_ * h_; }
+
+    private:
+        int w_, h_;
+    };
+
+    void print(const Rect& r) { std::cout << r.area() << "\n"; }
+
+    int main() {
+        print(Rect(3, 4));
+    }
+  code: |
+    #include <iostream>
+
+    class Rect {
+    public:
+        Rect(int w, int h) : w_(w), h_(h) {}
+        int area() const { return w_ * h_; }
+
+    private:
+        int w_, h_;
+    };
+
+    void print(const Rect& r) { std::cout << r.area() << "\n"; }
+
+    int main() {
+        print(Rect(3, 4));
+    }
+  expected: "12"
+  requires:
+    - { pattern: 'print\(const Rect& r\)', message: "`print`는 그대로 두세요." }
+  hints:
+    - "`area()`가 객체를 바꾸지 않는다고 컴파일러에 알려야 합니다."
+  explain: "값을 읽기만 하는 메서드에는 습관처럼 `const`를 붙입니다."

@@ -1,0 +1,93 @@
+- id: 1
+  type: blank
+  title: 함수를 감싸는 템플릿
+  prompt: 어떤 함수든 감싸서 부른 횟수를 세세요.
+  code: |
+    #include <iostream>
+
+    ⟦template⟧ <typename F>
+    auto counted(F f, int& calls) {
+        return [f, ⟦&calls⟧](auto... args) {
+            calls++;
+            return f(⟦args...⟧);
+        };
+    }
+
+    int main() {
+        int calls = 0;
+        auto add = counted([](int a, int b) { return a + b; }, calls);
+        add(1, 2);
+        int sum = add(3, 4);
+        std::cout << sum << " " << calls << "\n";
+    }
+  expected: 7 2
+  hints:
+    - "밖의 변수를 바꾸려면 참조로 붙잡습니다."
+    - "점 세 개를 뒤에 붙여 인자를 모두 펼칩니다."
+  explain: "큰 값을 복사하지 않으려면 `auto&&... args`로 받고 `std::forward`로 넘깁니다."
+- id: 2
+  type: write
+  title: 다시 시도하기
+  prompt: "예외가 나면 최대 `times`번까지 다시 하는 `retry`를 완성하세요. 끝까지 실패하면 마지막 예외를 던집니다."
+  code: |
+    #include <iostream>
+    #include <stdexcept>
+    #include <string>
+
+    template <typename F>
+    auto retry(int times, F f) {
+        // <solve> (void)times; return f();
+        for (int i = 1;; i++) {
+            try {
+                return f();
+            } catch (const std::exception&) {
+                if (i >= times) throw;
+                std::cout << "다시 시도\n";
+            }
+        }
+        // <end>
+    }
+
+    int main() {
+        int count = 0;
+        std::cout << retry(3, [&] {
+            if (++count < 3) throw std::runtime_error("실패");
+            return "성공 " + std::to_string(count);
+        }) << "\n";
+        try {
+            retry(2, []() -> int { throw std::runtime_error("항상 실패"); });
+        } catch (const std::exception& e) {
+            std::cout << e.what() << "\n";
+        }
+    }
+  expected: |
+    다시 시도
+    다시 시도
+    성공 3
+    다시 시도
+    항상 실패
+  hints:
+    - "`catch` 안에서 `throw;`만 쓰면 잡은 예외를 그대로 다시 던집니다."
+  explain: "`throw e;`로 쓰면 복사되면서 자식 예외의 정보가 사라질 수 있습니다."
+- id: 3
+  type: write
+  title: 출력 방법 붙이기
+  prompt: "`std::cout << p`로 `(3, 4)`가 출력되도록 `Point` 밖에서 함수를 만드세요."
+  code: |
+    #include <iostream>
+
+    struct Point { int x, y; };
+
+    // <solve> std::ostream& operator<<(std::ostream& out, const Point&) { return out; }
+    std::ostream& operator<<(std::ostream& out, const Point& p) {
+        return out << "(" << p.x << ", " << p.y << ")";
+    }
+    // <end>
+
+    int main() {
+        std::cout << Point{3, 4} << " " << Point{0, 1} << "\n";
+    }
+  expected: (3, 4) (0, 1)
+  hints:
+    - "`operator<<`는 출력할 곳과 값을 받아, 출력할 곳을 다시 돌려줍니다."
+  explain: "`Point`의 코드를 고치지 않고 기능을 더했습니다. C++에서 확장 함수에 가장 가까운 방법입니다."

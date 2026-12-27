@@ -1,0 +1,93 @@
+- id: 1
+  type: blank
+  title: 템플릿
+  prompt: 어떤 타입이든 담는 `Box`와, 큰 쪽을 돌려주는 `biggest`를 완성하세요.
+  code: |
+    #include <iostream>
+    #include <string>
+
+    ⟦template⟧ <⟦typename⟧ T>
+    struct Box {
+        ⟦T⟧ value;
+    };
+
+    template <typename T>
+    T biggest(const T& a, const T& b) { return a > b ? a : b; }
+
+    int main() {
+        Box⟦<std::string>⟧ box{"책"};
+        std::cout << box.value << " " << biggest(3, 9) << " " << biggest<double>(1, 2.5) << "\n";
+    }
+  expected: 책 9 2.5
+  hints:
+    - "'틀'이라는 뜻의 단어로 시작합니다."
+    - "`class T`라고 적어도 같은 뜻입니다."
+  explain: "`biggest(1, 2.5)`는 두 인자의 타입이 달라 `T`를 정할 수 없습니다. 그래서 `<double>`을 직접 적었습니다."
+- id: 2
+  type: write
+  title: 조건에 맞는 것만 고르기
+  prompt: "어떤 타입의 벡터든 `keep`이 참인 것만 남기는 `filter`를 만드세요."
+  code: |
+    #include <iostream>
+    #include <string>
+    #include <vector>
+
+    // <solve> template <typename T, typename F> std::vector<T> filter(const std::vector<T>& items, F) { return items; }
+    template <typename T, typename F>
+    std::vector<T> filter(const std::vector<T>& items, F keep) {
+        std::vector<T> result;
+        for (const T& item : items) {
+            if (keep(item)) result.push_back(item);
+        }
+        return result;
+    }
+    // <end>
+
+    int main() {
+        for (int n : filter(std::vector{1, 2, 3, 4}, [](int n) { return n % 2 == 0; })) std::cout << n << " ";
+        for (const auto& s : filter(std::vector<std::string>{"go", "java"}, [](const auto& s) { return s.size() < 3; }))
+            std::cout << s << "\n";
+    }
+  expected: 2 4 go
+  hints:
+    - "넘겨받는 함수의 타입도 템플릿 인자로 둡니다."
+  explain: "`std::function<bool(T)>`로 받을 수도 있지만, 템플릿 인자로 받으면 컴파일러가 함수를 그 자리에 풀어 넣어 더 빠릅니다."
+- id: 3
+  type: fix
+  title: 숫자만 받고 싶다
+  prompt: "컴파일이 안 됩니다. 숫자용 `half`에 조건을 붙여, 문자열은 다른 `half`가 받게 고치세요. `5 ab`가 나와야 합니다."
+  buggy: |
+    #include <concepts>
+    #include <iostream>
+    #include <string>
+
+    template <typename T>
+    T half(T n) { return n / 2; }
+
+    template <typename T>
+    T half(T text) { return text.substr(0, text.size() / 2); }
+
+    int main() {
+        std::cout << half(10) << " " << half(std::string("abcd")) << "\n";
+    }
+  code: |
+    #include <concepts>
+    #include <iostream>
+    #include <string>
+
+    template <std::integral T>
+    T half(T n) { return n / 2; }
+
+    template <std::convertible_to<std::string> T>
+    T half(T text) { return text.substr(0, text.size() / 2); }
+
+    int main() {
+        std::cout << half(10) << " " << half(std::string("abcd")) << "\n";
+    }
+  expected: 5 ab
+  requires:
+    - { pattern: 'half\(T n\)|half\(T\b', message: "숫자용은 템플릿으로 두세요." }
+  hints:
+    - "`typename` 자리에 `std::integral` 같은 조건(concept)을 적습니다."
+    - "문자열용은 템플릿이 아니라 `std::string half(std::string text)`로 써도 됩니다."
+  explain: "concept가 있으면 조건에 맞는 것만 후보가 되고, 틀렸을 때의 에러 메시지도 짧아집니다. C++20부터 있습니다."

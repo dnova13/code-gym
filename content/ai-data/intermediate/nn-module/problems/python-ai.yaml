@@ -1,0 +1,111 @@
+- id: 1
+  type: blank
+  title: 모델 만들기
+  prompt: 층 두 개짜리 모델을 완성하세요.
+  code: |
+    import torch
+    from torch import nn
+
+    class Net(nn.⟦Module⟧):
+        def __init__(self):
+            ⟦super()⟧.__init__()
+            self.hidden = nn.Linear(4, 8)
+            self.out = nn.Linear(⟦8⟧, 3)
+
+        def ⟦forward⟧(self, x):
+            return self.out(torch.relu(self.hidden(x)))
+
+    model = Net()
+    print(*model(torch.zeros(5, 4)).shape)
+    print(sum(p.numel() for p in model.⟦parameters⟧()))
+  expected: |
+    5 3
+    67
+  hints:
+    - "앞 층에서 나온 수가 뒤 층에 들어갑니다."
+    - "부모 클래스의 `__init__`을 먼저 불러야 합니다."
+  explain: "(4 × 8 + 8) + (8 × 3 + 3) = 40 + 27 = 67개입니다."
+- id: 2
+  type: write
+  title: Linear 직접 만들기
+  prompt: |
+    `nn.Linear`와 같은 일을 하는 `MyLinear`를 만드세요.
+
+    - `weight`: 모양 `(나가는 수, 들어오는 수)`, `bias`: 모양 `(나가는 수,)`
+    - 둘 다 **배울 수 있는 가중치**(`nn.Parameter`)이고, 처음 값은 무엇이든 괜찮습니다.
+    - 결과는 `x @ weight의 전치 + bias`
+  code: |
+    import torch
+    from torch import nn
+
+    class MyLinear(nn.Module):
+        def __init__(self, inputs, outputs):
+            super().__init__()
+            # <solve> self.inputs, self.outputs = inputs, outputs
+            self.weight = nn.Parameter(torch.randn(outputs, inputs) * 0.1)
+            self.bias = nn.Parameter(torch.zeros(outputs))
+            # <end>
+
+        def forward(self, x):
+            # <solve> return torch.zeros(len(x), self.outputs)
+            return x @ self.weight.T + self.bias
+            # <end>
+  suffix: |
+    layer = MyLinear(3, 2)
+    print(sum(p.numel() for p in layer.parameters()))
+    if hasattr(layer, "weight"):
+        real = nn.Linear(3, 2)
+        layer.load_state_dict(real.state_dict())
+        x = torch.randn(5, 3)
+        print(torch.allclose(layer(x), real(x)))
+        layer(x).sum().backward()
+        print(layer.weight.grad is not None)
+  expected: |
+    8
+    True
+    True
+  hints:
+    - "`nn.Parameter(텐서)`로 감싸면 `parameters()`에 들어갑니다."
+    - "`(5, 3) @ (3, 2)`가 되도록 `weight`를 전치(`.T`)합니다."
+  explain: "그냥 텐서로 두면 `parameters()`에 나오지 않아 최적화 도구가 고치지 못합니다."
+- id: 3
+  type: fix
+  title: 배우지 않는 모델
+  prompt: "가중치 수가 `60`이어야 하는데 `0`이라고 나옵니다. 고치세요."
+  buggy: |
+    import torch
+    from torch import nn
+
+    class Deep(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layers = [nn.Linear(4, 4) for _ in range(3)]
+
+        def forward(self, x):
+            for layer in self.layers:
+                x = torch.relu(layer(x))
+            return x
+
+    model = Deep()
+    print(sum(p.numel() for p in model.parameters()))
+  code: |
+    import torch
+    from torch import nn
+
+    class Deep(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layers = nn.ModuleList(nn.Linear(4, 4) for _ in range(3))
+
+        def forward(self, x):
+            for layer in self.layers:
+                x = torch.relu(layer(x))
+            return x
+
+    model = Deep()
+    print(sum(p.numel() for p in model.parameters()))
+  expected: "60"
+  hints:
+    - "`nn.Module`은 파이썬 리스트 안을 들여다보지 않습니다."
+    - "층을 담는 전용 목록이 있습니다."
+  explain: "이름으로 찾고 싶으면 `nn.ModuleDict`, 순서대로 지나가기만 하면 `nn.Sequential`을 씁니다."

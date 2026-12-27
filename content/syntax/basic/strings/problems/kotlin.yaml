@@ -1,0 +1,59 @@
+- id: 1
+  type: blank
+  title: 값 끼워 넣기
+  prompt: "`KIM님, 3개 남음`이 나오게 하세요."
+  code: |
+    fun main() {
+        val name = "kim"
+        val left = 2
+        println("⟦${name.uppercase()}⟧님, ⟦${left + 1}⟧개 남음")
+    }
+  expected: KIM님, 3개 남음
+  requires:
+    - { pattern: '\$\{[^}]*name', message: "`name`을 끼워 넣으세요." }
+    - { pattern: '\$\{[^}]*left', message: "`left`에 1을 더한 값을 끼워 넣으세요." }
+  hints:
+    - "변수 하나면 `$이름`, 식이면 `${ ... }`입니다."
+    - "대문자로 바꾸는 함수는 `uppercase()`입니다."
+  explain: "메서드를 부르거나 계산할 때는 중괄호가 필요합니다."
+- id: 2
+  type: write
+  title: 이름 정리하기
+  prompt: "쉼표로 이어진 이름을 나누고, 앞뒤 공백을 지우고, `-`로 다시 이으세요."
+  code: |
+    fun clean(text: String): String {
+        // <solve> return text
+        return text.split(",").joinToString("-") { it.trim() }
+        // <end>
+    }
+
+    fun main() {
+        println(clean("kim, lee ,  park"))
+    }
+  expected: kim-lee-park
+  hints:
+    - "`split`으로 나누고 `joinToString`으로 합칩니다."
+    - "`joinToString(\"-\") { ... }`처럼 이을 때 값을 바꿀 수 있습니다."
+  explain: "`map { it.trim() }.joinToString(\"-\")`로 나눠 써도 됩니다."
+- id: 3
+  type: fix
+  title: trim을 했는데 그대로다
+  prompt: "`[kim]`이 나와야 하는데 공백이 남아 있습니다. 고치세요."
+  buggy: |
+    fun main() {
+        var name = "  kim  "
+        name.trim()
+        println("[$name]")
+    }
+  code: |
+    fun main() {
+        var name = "  kim  "
+        name = name.trim()
+        println("[$name]")
+    }
+  expected: "[kim]"
+  requires:
+    - { pattern: 'trim\(\)', message: "`trim()`을 쓰세요." }
+  hints:
+    - "문자열은 바뀌지 않습니다. `trim()`은 새 문자열을 돌려줍니다."
+  explain: "결과를 다시 담지 않으면 버려집니다. `uppercase()`나 `replace()`도 마찬가지입니다."

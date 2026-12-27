@@ -1,0 +1,154 @@
+- id: 1
+  type: blank
+  title: 모두 끝나기를 기다리기
+  prompt: 고루틴이 모두 끝난 뒤에 합을 출력하세요.
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"sync"
+    )
+
+    func main() {
+    	results := make([]int, 5)
+    	var wg sync.⟦WaitGroup⟧
+    	for i := range results {
+    		wg.⟦Add(1)⟧
+    		go func() {
+    			⟦defer⟧ wg.Done()
+    			results[i] = i * i
+    		}()
+    	}
+    	wg.⟦Wait()⟧
+    	fmt.Println(results)
+    }
+  expected: "[0 1 4 9 16]"
+  hints:
+    - "띄우기 전에 하나 늘리고, 끝나면 하나 줄이고, 0이 될 때까지 기다립니다."
+  explain: "고루틴마다 다른 칸에 쓰므로 잠글 필요가 없습니다."
+- id: 2
+  type: fix
+  title: 동시에 쓰다가 멈춘다
+  prompt: "여러 고루틴이 맵을 함께 바꿔서 프로그램이 멈추거나 수가 모자랍니다. `map[a:5000 b:5000]`이 나오게 고치세요."
+  buggy: |
+    package main
+
+    import (
+    	"fmt"
+    	"sync"
+    )
+
+    type Counter struct {
+    	counts map[string]int
+    }
+
+    func (c *Counter) Add(key string) {
+    	c.counts[key]++
+    }
+
+    func main() {
+    	c := &Counter{counts: map[string]int{}}
+    	var wg sync.WaitGroup
+    	for i := range 10000 {
+    		wg.Add(1)
+    		go func() {
+    			defer wg.Done()
+    			c.Add([]string{"a", "b"}[i%2])
+    		}()
+    	}
+    	wg.Wait()
+    	fmt.Println(c.counts)
+    }
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"sync"
+    )
+
+    type Counter struct {
+    	mu     sync.Mutex
+    	counts map[string]int
+    }
+
+    func (c *Counter) Add(key string) {
+    	c.mu.Lock()
+    	defer c.mu.Unlock()
+    	c.counts[key]++
+    }
+
+    func main() {
+    	c := &Counter{counts: map[string]int{}}
+    	var wg sync.WaitGroup
+    	for i := range 10000 {
+    		wg.Add(1)
+    		go func() {
+    			defer wg.Done()
+    			c.Add([]string{"a", "b"}[i%2])
+    		}()
+    	}
+    	wg.Wait()
+    	fmt.Println(c.counts)
+    }
+  expected: "map[a:5000 b:5000]"
+  requires:
+    - { pattern: 'go func', message: "고루틴으로 세세요." }
+    - { pattern: 'Lock\(\)|sync\.Map|chan ', message: "맵을 함께 쓰지 못하게 지키세요." }
+  hints:
+    - "구조체에 `sync.Mutex`를 넣고, 바꾸는 동안 잠급니다."
+  explain: "고루틴이 많을수록 잠금을 기다리는 시간이 길어집니다. 각자 센 뒤 마지막에 합치는 방법이 더 빠를 때도 많습니다."
+- id: 3
+  type: write
+  title: 동시에 도는 수 제한하기
+  prompt: "`jobs`를 고루틴으로 실행하되 한 번에 `limit`개까지만 돌게 하는 `run`을 완성하세요. 모두 끝난 뒤 돌아와야 합니다."
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"sync"
+    	"sync/atomic"
+    	"time"
+    )
+
+    func run(jobs []func(), limit int) {
+    	// <solve> var wg sync.WaitGroup; for _, job := range jobs { wg.Add(1); go func() { defer wg.Done(); job() }() }; wg.Wait()
+    	slots := make(chan struct{}, limit)
+    	var wg sync.WaitGroup
+    	for _, job := range jobs {
+    		wg.Add(1)
+    		slots <- struct{}{}
+    		go func() {
+    			defer wg.Done()
+    			defer func() { <-slots }()
+    			job()
+    		}()
+    	}
+    	wg.Wait()
+    	// <end>
+    }
+
+    func main() {
+    	var _ sync.WaitGroup
+    	var now, peak, done atomic.Int64
+    	var jobs []func()
+    	for range 12 {
+    		jobs = append(jobs, func() {
+    			n := now.Add(1)
+    			for p := peak.Load(); n > p && !peak.CompareAndSwap(p, n); p = peak.Load() {
+    			}
+    			time.Sleep(10 * time.Millisecond)
+    			now.Add(-1)
+    			done.Add(1)
+    		})
+    	}
+    	run(jobs, 3)
+    	fmt.Println(done.Load(), peak.Load() <= 3, peak.Load() > 1)
+    }
+  expected: 12 true true
+  hints:
+    - "칸이 `limit`개인 채널을 주차장처럼 씁니다. 넣고 들어가고, 나올 때 뺍니다."
+    - "일꾼 고루틴을 `limit`개만 띄우고 채널로 일을 나눠 줘도 됩니다."
+  explain: "제한 없이 수천 개를 띄우면 상대 서버나 데이터베이스가 버티지 못합니다."

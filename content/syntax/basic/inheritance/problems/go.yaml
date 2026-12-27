@@ -1,0 +1,100 @@
+- id: 1
+  type: blank
+  title: 인터페이스 만족하기
+  prompt: "`Shape` 인터페이스를 정의하고, `Square`가 그것을 만족하게 하세요."
+  code: |
+    package main
+
+    import "fmt"
+
+    type Shape ⟦interface⟧ {
+    	Area() int
+    }
+
+    type Square struct{ Side int }
+
+    func ⟦(s Square)⟧ ⟦Area()⟧ int {
+    	return s.Side * s.Side
+    }
+
+    func show(s ⟦Shape⟧) { fmt.Println(s.Area()) }
+
+    func main() {
+    	show(Square{3})
+    }
+  expected: "9"
+  hints:
+    - "구현한다고 적는 문법은 없습니다. 메서드의 이름과 모양만 같으면 됩니다."
+  explain: "이미 있는 타입도 나중에 만든 인터페이스를 만족할 수 있습니다. 그래서 인터페이스를 작게, 쓰는 쪽에서 만듭니다."
+- id: 2
+  type: write
+  title: 구조체 안에 넣기
+  prompt: "`Logger`를 안에 넣어서 `Server`가 `Log`를 바로 부를 수 있게 하세요. `Server`에는 `Port int`도 있습니다."
+  code: |
+    package main
+
+    import "fmt"
+
+    type Logger struct{ Prefix string }
+
+    func (l Logger) Log(text string) { fmt.Println(l.Prefix, text) }
+
+    // <solve> type Server struct { Port int; Logger Logger }; func (s Server) Log(string) {}
+    type Server struct {
+    	Logger
+    	Port int
+    }
+    // <end>
+
+    func main() {
+    	s := Server{Port: 80, Logger: Logger{"[서버]"}}
+    	s.Log("시작")
+    	fmt.Println(s.Port)
+    }
+  expected: |
+    [서버] 시작
+    80
+  hints:
+    - "필드 이름 없이 타입만 적으면 임베딩입니다."
+  explain: "상속처럼 보이지만 `Server`가 `Logger`를 **가지고 있는** 것입니다. `s.Logger.Log(...)`를 줄여 쓰는 셈입니다."
+- id: 3
+  type: fix
+  title: 인터페이스를 만족하지 않는다
+  prompt: "컴파일이 안 됩니다. `멍멍`이 나오게 `main`을 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    type Speaker interface{ Speak() string }
+
+    type Dog struct{ sound string }
+
+    func (d *Dog) Speak() string { return d.sound }
+
+    func main() {
+    	var s Speaker = Dog{"멍멍"}
+    	fmt.Println(s.Speak())
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    type Speaker interface{ Speak() string }
+
+    type Dog struct{ sound string }
+
+    func (d *Dog) Speak() string { return d.sound }
+
+    func main() {
+    	var s Speaker = &Dog{"멍멍"}
+    	fmt.Println(s.Speak())
+    }
+  expected: 멍멍
+  requires:
+    - { pattern: 'var s Speaker', message: "`Speaker` 변수에 담으세요." }
+    - { pattern: '\(d \*Dog\)', message: "메서드는 그대로 두고 `main`을 고치세요." }
+  hints:
+    - "`Speak`는 `*Dog`의 메서드입니다. `Dog` 값에는 없는 것으로 봅니다."
+  explain: "포인터로 받는 메서드가 하나라도 있으면 인터페이스에는 주소를 담습니다."

@@ -1,0 +1,82 @@
+- id: 1
+  type: blank
+  title: 제너레이터
+  prompt: 두 배씩 커지는 수를 하나씩 내주고, 제곱의 합을 리스트 없이 구하세요.
+  code: |
+    from itertools import islice
+
+    def powers():
+        n = 1
+        while True:
+            ⟦yield⟧ n
+            n *= 2
+
+    print(list(⟦islice⟧(powers(), 5)))
+    print(sum⟦(⟧n * n for n in range(4)⟦)⟧)
+    gen = powers()
+    print(⟦next⟧(gen), next(gen))
+  expected: |
+    [1, 2, 4, 8, 16]
+    14
+    1 2
+  hints:
+    - "`return` 대신 '내주다'라는 뜻의 단어를 씁니다."
+    - "하나를 꺼낼 때는 '다음'이라는 뜻의 함수를 씁니다."
+  explain: "대괄호 대신 소괄호로 감싸면 리스트를 만들지 않고 하나씩 계산합니다."
+- id: 2
+  type: fix
+  title: 두 번째는 비어 있다
+  prompt: "`6 3`이 나와야 하는데 `6 0`이 나옵니다. 고치세요."
+  buggy: |
+    def load():
+        for n in [1, 2, 3]:
+            yield n
+
+    nums = load()
+    total = sum(nums)
+    count = sum(1 for _ in nums)
+    print(total, count)
+  code: |
+    def load():
+        for n in [1, 2, 3]:
+            yield n
+
+    nums = list(load())
+    total = sum(nums)
+    count = sum(1 for _ in nums)
+    print(total, count)
+  expected: 6 3
+  requires:
+    - { pattern: 'yield', message: "`load`는 그대로 두세요." }
+  hints:
+    - "제너레이터는 한 번 다 꺼내면 비어 있습니다."
+  explain: "두 번 쓸 거면 리스트로 만들어 둡니다. 너무 크면 한 번 돌면서 합과 개수를 함께 셉니다."
+- id: 3
+  type: write
+  title: 묶음으로 나누기
+  prompt: "`size`개씩 묶은 리스트를 하나씩 내주는 `chunks`를 완성하세요. 마지막 묶음은 짧을 수 있습니다. `items`는 제너레이터일 수도 있습니다."
+  code: |
+    from collections.abc import Iterable, Iterator
+
+    def chunks(items: Iterable[int], size: int) -> Iterator[list[int]]:
+        # <solve> yield list(items)
+        chunk = []
+        for item in items:
+            chunk.append(item)
+            if len(chunk) == size:
+                yield chunk
+                chunk = []
+        if chunk:
+            yield chunk
+        # <end>
+
+    for c in chunks((n for n in range(5)), 2):
+        print(c)
+  expected: |
+    [0, 1]
+    [2, 3]
+    [4]
+  hints:
+    - "제너레이터에는 `len`이나 자르기를 쓸 수 없습니다. 하나씩 모읍니다."
+    - "반복이 끝난 뒤 남은 것을 잊지 않습니다."
+  explain: "Python 3.12부터 `itertools.batched`가 이 일을 합니다. 데이터베이스에 1000개씩 넣을 때 씁니다."

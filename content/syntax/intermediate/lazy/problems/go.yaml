@@ -1,0 +1,124 @@
+- id: 1
+  type: blank
+  title: 반복 함수
+  prompt: "`for range`로 돌 수 있는 함수를 만드세요. 부른 쪽이 멈추면 함께 멈춥니다."
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"iter"
+    )
+
+    func powers() iter.⟦Seq[int]⟧ {
+    	return func(⟦yield⟧ func(int) bool) {
+    		for n := 1; ; n *= 2 {
+    			if ⟦!yield(n)⟧ {
+    				return
+    			}
+    		}
+    	}
+    }
+
+    func main() {
+    	for n := range powers() {
+    		if n > 20 {
+    			⟦break⟧
+    		}
+    		fmt.Print(n, " ")
+    	}
+    	fmt.Println()
+    }
+  expected: 1 2 4 8 16
+  hints:
+    - "Sequence를 줄인 이름이고 대괄호로 값의 타입을 적습니다."
+    - "거짓이 돌아오면 그만하라는 뜻입니다."
+  explain: "Go 1.23부터 쓸 수 있습니다. 그 전에는 채널이나 `Next()` 메서드로 만들었습니다."
+- id: 2
+  type: write
+  title: 앞에서 몇 개만
+  prompt: "앞에서 `count`개만 내주는 `Take`를 완성하세요. 끝없는 수열도 받을 수 있어야 합니다."
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"iter"
+    	"slices"
+    )
+
+    func Take[T any](seq iter.Seq[T], count int) iter.Seq[T] {
+    	// <solve> return func(yield func(T) bool) { if count > 0 { for v := range seq { yield(v); return } } }
+    	return func(yield func(T) bool) {
+    		if count <= 0 {
+    			return
+    		}
+    		left := count
+    		for v := range seq {
+    			if !yield(v) {
+    				return
+    			}
+    			left--
+    			if left == 0 {
+    				return
+    			}
+    		}
+    	}
+    	// <end>
+    }
+
+    func naturals(yield func(int) bool) {
+    	for n := 1; yield(n); n++ {
+    	}
+    }
+
+    func main() {
+    	fmt.Println(slices.Collect(Take(naturals, 4)), slices.Collect(Take(naturals, 0)))
+    }
+  expected: "[1 2 3 4] []"
+  hints:
+    - "받은 수열을 `for v := range seq`로 돌면서 하나씩 `yield`합니다."
+    - "마지막 것을 내준 뒤 바로 끝내야 하나를 더 꺼내지 않습니다."
+  explain: "`left`를 안쪽 함수에 두어야 같은 수열을 두 번 돌아도 매번 새로 셉니다."
+- id: 3
+  type: fix
+  title: 설정을 여러 번 읽는다
+  prompt: "`설정 읽기`가 한 번만 나오게 고치세요. 표준 라이브러리의 `sync`를 쓰면 됩니다."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    var config = func() string {
+    	fmt.Println("설정 읽기")
+    	return "운영"
+    }
+
+    func main() {
+    	fmt.Println("시작")
+    	fmt.Println(config(), config())
+    }
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"sync"
+    )
+
+    var config = sync.OnceValue(func() string {
+    	fmt.Println("설정 읽기")
+    	return "운영"
+    })
+
+    func main() {
+    	fmt.Println("시작")
+    	fmt.Println(config(), config())
+    }
+  expected: |
+    시작
+    설정 읽기
+    운영 운영
+  hints:
+    - "`sync.OnceValue(함수)`는 한 번만 실행하는 함수로 바꿔 줍니다."
+  explain: "여러 고루틴이 한꺼번에 불러도 한 번만 실행됩니다. `init()`에서 읽으면 안 쓸 때도 읽게 됩니다."

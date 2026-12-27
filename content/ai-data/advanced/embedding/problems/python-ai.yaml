@@ -1,0 +1,59 @@
+- id: 1
+  type: blank
+  title: 번호를 벡터로
+  prompt: 단어 100개를 숫자 8개짜리 벡터로 바꾸세요. 0번은 채움이라 배우지 않습니다.
+  code: |
+    import torch
+    from torch import nn
+
+    table = nn.⟦Embedding⟧(⟦100⟧, ⟦8⟧, ⟦padding_idx⟧=0)
+    ids = torch.tensor([[5, 2, 9, 0, 0], [1, 5, 7, 3, 0]])
+    x = table(ids)
+    print(*x.shape)
+    print(torch.equal(x[0, 0], x[1, 1]))      # 둘 다 5번 단어
+    print(x[0, 3].abs().sum().item())         # 채운 자리
+    print(sum(p.numel() for p in table.parameters()))
+  expected: |
+    2 5 8
+    True
+    0.0
+    800
+  hints:
+    - "단어의 수가 먼저, 벡터의 크기가 나중입니다."
+  explain: "100줄 8칸짜리 표에서 번호에 해당하는 줄을 꺼내는 것뿐입니다. 그 표를 배웁니다."
+- id: 2
+  type: write
+  title: 비슷한 단어 찾기
+  prompt: |
+    `nearest(name, names, vectors)`를 만드세요. **코사인 유사도**가 가장 높은 단어를 돌려줍니다. 자기 자신은 뺍니다. `vectors`의 `i`번째 줄이 `names[i]`의 벡터입니다.
+  code: |
+    import torch
+
+    def nearest(name, names, vectors):
+        # <solve> return name
+        unit = vectors / vectors.norm(dim=1, keepdim=True)
+        me = names.index(name)
+        score = unit @ unit[me]
+        score[me] = -2
+        return names[score.argmax()]
+        # <end>
+  suffix: |
+    names = ["cat", "dog", "car", "bus", "tea"]
+    vectors = torch.tensor([[1.0, 0.1, 0.0], [9.0, 2.0, 0.5], [0.1, 1.0, 0.1], [0.5, 6.0, 0.0], [0.6, 0.6, 5.0]])
+    print(*[nearest(name, names, vectors) for name in names])
+  expected: "dog cat bus car car"
+  hints:
+    - "벡터마다 길이로 나눠 길이를 1로 맞추면, 내적이 곧 코사인 유사도입니다."
+    - "자기와의 유사도는 항상 1이므로 아주 작은 값으로 덮어씁니다."
+  explain: "거리로 찾으면 `cat`에 가장 가까운 것은 `car`가 됩니다. `dog`는 방향은 같지만 길이가 길기 때문입니다."
+- id: 3
+  type: quiz
+  title: 무엇을 넣어야 할까
+  prompt: "`nn.Embedding(100, 8)`에 넣으면 **오류가 나는** 것은?"
+  choices:
+    - "`torch.tensor([100])`"
+    - "`torch.tensor([0])`"
+    - "`torch.tensor([[1, 2], [3, 4]])`"
+    - "`torch.tensor([99, 99, 99])`"
+  answer: 0
+  explain: "번호는 0부터 99까지입니다. 새 단어가 들어올 수 있으면 '모르는 단어' 번호를 따로 정해 둡니다."

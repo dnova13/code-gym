@@ -1,0 +1,64 @@
+- id: 1
+  type: blank
+  title: 직선으로 맞히기
+  prompt: 공부 시간으로 점수를 맞히는 모델입니다.
+  code: |
+    import numpy as np
+    from sklearn.linear_model import LinearRegression
+
+    hours = np.array([1, 2, 3, 4])
+    score = np.array([52, 54, 56, 58])
+
+    X = hours.⟦reshape⟧(-1, 1)       # 특징이 하나여도 2차원
+    model = LinearRegression()
+    model.⟦fit⟧(X, score)
+    print(round(model.⟦coef_⟧[0], 2), round(model.intercept_, 2))
+    print(round(model.⟦predict⟧([[10]])[0], 2))
+  compare: float
+  expected: |
+    2 50
+    70
+  hints:
+    - "배우는 것과 맞히는 것의 메서드 이름입니다."
+    - "배운 값의 이름은 `_`로 끝납니다."
+  explain: "점수 = 2 × 시간 + 50을 찾아냈습니다. 배운 범위(1~4시간) 밖은 믿기 어렵다는 것도 기억하세요."
+- id: 2
+  type: write
+  title: 종양 분류하기
+  prompt: |
+    종양이 악성인지 양성인지 맞히는 `model`을 만들어 **학습 데이터로** 배우게 하세요. 테스트 정확도가 `0.95` 이상이면 통과입니다.
+
+    특징마다 크기가 매우 다르므로 표준화와 분류 모델을 묶습니다.
+  code: |
+    from sklearn.datasets import load_breast_cancer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import train_test_split
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    X, y = load_breast_cancer(return_X_y=True)
+    X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)
+
+    # <solve> from sklearn.dummy import DummyClassifier; model = DummyClassifier().fit(X_train, y_train)
+    model = make_pipeline(StandardScaler(), LogisticRegression())
+    model.fit(X_train, y_train)
+    # <end>
+  suffix: |
+    accuracy = model.score(X_test, y_test)
+    print("통과" if accuracy >= 0.95 else f"정확도 {accuracy:.3f}")
+  expected: "통과"
+  hints:
+    - "`make_pipeline(전처리, 모델)`은 모델 하나처럼 쓸 수 있습니다."
+    - "테스트 데이터로 `fit`하면 안 됩니다."
+  explain: "표준화를 빼면 배우는 데 오래 걸리고 경고가 나옵니다."
+- id: 3
+  type: quiz
+  title: 어떤 문제일까
+  prompt: 다음 중 **회귀** 문제는 무엇인가요?
+  choices:
+    - "내일 가게에 올 손님 수 맞히기"
+    - "메일이 스팸인지 맞히기"
+    - "사진 속 동물의 종류 맞히기"
+    - "고객이 다음 달에 떠날지 맞히기"
+  answer: 0
+  explain: "손님 수는 크고 작음이 있는 숫자입니다. 나머지는 정해진 종류 가운데 하나를 고릅니다."

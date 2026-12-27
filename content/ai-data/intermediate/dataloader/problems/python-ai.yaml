@@ -1,0 +1,83 @@
+- id: 1
+  type: blank
+  title: 묶음으로 꺼내기
+  prompt: 데이터 10개를 4개씩 꺼내세요. 순서는 그대로 둡니다.
+  code: |
+    import torch
+    from torch.utils.data import DataLoader, TensorDataset
+
+    x = torch.arange(10.0).unsqueeze(1)
+    y = torch.arange(10)
+    data = ⟦TensorDataset⟧(x, y)
+    loader = ⟦DataLoader⟧(data, ⟦batch_size⟧=4, ⟦shuffle⟧=False)
+
+    print(len(loader))
+    for bx, by in loader:
+        print(*bx.shape, by.sum().item())
+  expected: |
+    3
+    4 1 6
+    4 1 22
+    2 1 17
+  hints:
+    - "이미 텐서로 있는 것을 짝지어 주는 데이터셋이 있습니다."
+  explain: "마지막 묶음은 2개뿐입니다. 학습할 때는 `shuffle=True`로 둡니다."
+- id: 2
+  type: write
+  title: Dataset 만들기
+  prompt: |
+    문장과 정답이 담긴 목록으로 `Reviews` 데이터셋을 완성하세요. `i`번째는 다음 둘입니다.
+
+    - 문장의 단어를 번호로 바꾼 텐서. 길이는 항상 `size`이고, 모자라면 뒤를 `0`으로 채우고 넘치면 자릅니다. `vocab`에 없는 단어는 `1`입니다.
+    - 정답 숫자
+  code: |
+    import torch
+    from torch.utils.data import DataLoader, Dataset
+
+    class Reviews(Dataset):
+        def __init__(self, rows, vocab, size):
+            self.rows, self.vocab, self.size = rows, vocab, size
+
+        def __len__(self):
+            # <solve> return 1
+            return len(self.rows)
+            # <end>
+
+        def __getitem__(self, i):
+            # <solve> return torch.zeros(self.size, dtype=torch.long), 0
+            text, label = self.rows[i]
+            ids = [self.vocab.get(word, 1) for word in text.split()][: self.size]
+            return torch.tensor(ids + [0] * (self.size - len(ids))), label
+            # <end>
+  suffix: |
+    vocab = {"good": 2, "bad": 3, "movie": 4, "very": 5}
+    rows = [("very good movie", 1), ("bad", 0), ("very very very bad film", 0)]
+    data = Reviews(rows, vocab, size=4)
+    print(len(data))
+    for x, y in DataLoader(data, batch_size=2):
+        print(x.tolist(), y.tolist())
+  expected: |
+    3
+    [[5, 2, 4, 0], [3, 0, 0, 0]] [1, 0]
+    [[5, 5, 5, 3]] [0]
+  hints:
+    - "`self.vocab.get(word, 1)`은 없는 단어를 1로 바꿉니다."
+    - "길이가 모두 같아야 `DataLoader`가 쌓을 수 있습니다."
+  explain: "0은 채움, 1은 모르는 단어로 쓰는 것이 흔한 약속입니다."
+- id: 3
+  type: quiz
+  title: 몇 걸음일까
+  prompt: 다음 코드는 무엇을 출력하나요?
+  code: |
+    import torch
+    from torch.utils.data import DataLoader, TensorDataset
+
+    data = TensorDataset(torch.zeros(1000, 3))
+    print(len(DataLoader(data, batch_size=64)), len(DataLoader(data, batch_size=64, drop_last=True)))
+  choices:
+    - "16 15"
+    - "15 15"
+    - "16 16"
+    - "15 16"
+  answer: 0
+  explain: "1000 ÷ 64는 15 묶음과 나머지 40개입니다. 나머지를 버리지 않으면 16묶음입니다."

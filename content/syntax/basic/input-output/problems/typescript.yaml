@@ -1,0 +1,64 @@
+- id: 1
+  type: blank
+  title: 두 수 읽어서 더하기
+  prompt: 한 줄에 공백으로 나뉜 두 정수를 읽어 합을 출력하세요.
+  code: |
+    import { readFileSync } from "node:fs";
+
+    const [a = 0, b = 0]: number[] = ⟦readFileSync⟧(⟦0⟧, "utf8")
+      .trim()
+      .split(⟦" "⟧)
+      .map(⟦Number⟧);
+    console.log(a + b);
+  tests:
+    - { stdin: "3 5\n", expected: "8" }
+    - { stdin: "-2 10\n", expected: "8" }
+  hints:
+    - "표준 입력은 0번 파일입니다."
+    - "문자열을 숫자로 바꾸는 함수를 그대로 넘깁니다."
+  explain: "`map(parseInt)`로 쓰면 안 됩니다. `map`이 번호까지 넘겨서 `parseInt(\"10\", 1)`처럼 진법으로 쓰입니다."
+- id: 2
+  type: fix
+  title: 마지막에 0이 하나 더 있다
+  prompt: "줄 수가 `3`이 나와야 하는데 `4`가 나옵니다. 고치세요."
+  buggy: |
+    import { readFileSync } from "node:fs";
+
+    const lines: string[] = readFileSync(0, "utf8").split("\n");
+    console.log(lines.length);
+  code: |
+    import { readFileSync } from "node:fs";
+
+    const lines: string[] = readFileSync(0, "utf8").trim().split("\n");
+    console.log(lines.length);
+  tests:
+    - { stdin: "a\nb\nc\n", expected: "3" }
+    - { stdin: "a\n", expected: "1" }
+  hints:
+    - "입력의 맨 끝에도 줄바꿈이 있습니다. 그 뒤의 빈 글도 한 조각이 됩니다."
+  explain: "`Number(\"\")`가 `0`이라서, 숫자를 읽을 때는 `0`이 하나 더 생기는 모양으로 나타납니다."
+- id: 3
+  type: write
+  title: 이름과 점수 읽기
+  prompt: |
+    첫 줄에 사람 수 `n`, 다음 `n`줄에 `이름 점수`가 있습니다. 가장 높은 점수를 받은 사람을 출력하세요. 점수가 같으면 먼저 나온 사람입니다.
+  code: |
+    import { readFileSync } from "node:fs";
+
+    const [, ...lines] = readFileSync(0, "utf8").trim().split("\n");
+    // <solve> console.log(lines.length);
+    let best = { name: "", score: -1 };
+    for (const line of lines) {
+      const [name = "", score = "0"] = line.split(" ");
+      if (Number(score) > best.score) best = { name, score: Number(score) };
+    }
+    console.log(best.name);
+    // <end>
+  tests:
+    - { stdin: "3\nkim 70\nlee 95\npark 80\n", expected: "lee" }
+    - { stdin: "2\nkim 9\nlee 9\n", expected: "kim" }
+    - { stdin: "2\nkim 100\nlee 95\n", expected: "kim" }
+  hints:
+    - "`const [name, score] = line.split(\" \")`로 나눠 담습니다."
+    - "점수를 숫자로 바꾸지 않으면 `\"100\"`이 `\"95\"`보다 작습니다."
+  explain: "`[, ...lines]`는 첫 줄을 건너뛰고 나머지를 모두 받는다는 뜻입니다."

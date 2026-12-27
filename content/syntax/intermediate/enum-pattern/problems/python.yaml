@@ -1,0 +1,92 @@
+- id: 1
+  type: blank
+  title: Enum과 match
+  prompt: 정해진 값을 만들고 `match`로 나누세요.
+  code: |
+    from enum import ⟦Enum⟧
+
+    class Status(Enum):
+        READY = "준비"
+        DONE = "완료"
+
+    def label(s):
+        ⟦match⟧ s:
+            ⟦case⟧ Status.READY:
+                return "기다리는 중"
+            case Status.DONE:
+                return "끝남"
+            case ⟦_⟧:
+                return "모름"
+
+    print(label(Status.READY), label(Status("완료")), label(3))
+  expected: 기다리는 중 끝남 모름
+  hints:
+    - "나머지 모두를 받을 때는 밑줄 하나를 씁니다."
+  explain: "`Status(\"완료\")`는 값으로, `Status[\"DONE\"]`은 이름으로 찾습니다."
+- id: 2
+  type: fix
+  title: 항상 첫 번째로 간다
+  prompt: "`완료`가 나와야 하는데 항상 `준비`가 나옵니다. 고치세요."
+  buggy: |
+    READY = 0
+    DONE = 1
+
+    def label(status):
+        match status:
+            case ready:
+                return "준비"
+        return "완료"
+
+    print(label(DONE), label(READY))
+  code: |
+    from enum import Enum
+
+    class Status(Enum):
+        READY = 0
+        DONE = 1
+
+    def label(status):
+        match status:
+            case Status.READY:
+                return "준비"
+        return "완료"
+
+    print(label(Status.DONE), label(Status.READY))
+  expected: 완료 준비
+  requires:
+    - { pattern: 'match', message: "`match`를 쓰세요." }
+  hints:
+    - "점이 없는 이름은 비교하는 값이 아니라, 무엇이든 받아 담는 새 변수입니다."
+    - "`Enum`으로 만들어 `case Status.READY:`처럼 점을 붙입니다."
+  explain: "`case 0:`처럼 숫자를 바로 적어도 됩니다. 이름 붙인 상수를 비교하려면 꼭 점이 있어야 합니다."
+- id: 3
+  type: write
+  title: 명령 해석하기
+  prompt: |
+    단어로 나눈 명령을 해석하세요.
+    - `["go", 방향]` → `방향으로 이동`
+    - `["get", 물건들...]` → `N개 줍기`
+    - 나머지 → `모르는 명령`
+  code: |
+    def run(command: str) -> str:
+        # <solve> return "모르는 명령"
+        match command.split():
+            case ["go", direction]:
+                return f"{direction}으로 이동"
+            case ["get", *items] if items:
+                return f"{len(items)}개 줍기"
+            case _:
+                return "모르는 명령"
+        # <end>
+
+    for c in ["go 동쪽", "get 칼 방패", "get", "go"]:
+        print(run(c))
+  expected: |
+    동쪽으로 이동
+    2개 줍기
+    모르는 명령
+    모르는 명령
+  hints:
+    - "`case [\"go\", direction]:`은 칸이 두 개이고 첫 칸이 `go`인 것만 받습니다."
+    - "나머지를 모두 받으려면 `*items`를 씁니다."
+  explain: "길이를 확인하고 하나씩 꺼내는 코드가 모양 하나로 끝납니다."

@@ -1,0 +1,83 @@
+- id: 1
+  type: blank
+  title: 새 열 만들고 정렬하기
+  prompt: 매출을 계산해 큰 것부터 늘어놓으세요.
+  code: |
+    import pandas as pd
+
+    df = ⟦pd.DataFrame⟧({
+        "item": ["pen", "bag", "cup"],
+        "price": [2, 30, 5],
+        "count": [50, 1, 12],
+    })
+    df[⟦"sales"⟧] = df["price"] * df["count"]
+    df = df.⟦sort_values⟧("sales", ascending=⟦False⟧)
+    print(*df["item"])
+    print(*df["sales"])
+  expected: |
+    pen cup bag
+    100 60 30
+  hints:
+    - "아래에서 `sales` 열을 쓰고 있습니다."
+    - "`ascending`은 작은 것부터라는 뜻입니다."
+  explain: "`sort_values`는 새 표를 돌려주므로 다시 담았습니다."
+- id: 2
+  type: write
+  title: CSV 읽고 정리하기
+  prompt: |
+    글자로 된 CSV를 읽어 `df`를 만드세요.
+
+    - `Name` 열의 이름은 `name`으로 바꾸고, `memo` 열은 뺍니다.
+    - `bmi` 열을 더합니다. 몸무게(kg) ÷ 키(m)², 소수점 첫째 자리까지 반올림
+  code: |
+    import io
+    import pandas as pd
+
+    text = """Name,height,weight,memo
+    kim,170,65,
+    lee,160,50,new
+    """.replace("    ", "")
+
+    # <solve> df = pd.DataFrame()
+    df = pd.read_csv(io.StringIO(text)).rename(columns={"Name": "name"}).drop(columns=["memo"])
+    df["bmi"] = (df["weight"] / (df["height"] / 100) ** 2).round(1)
+    # <end>
+  suffix: |
+    print(*df.columns)
+    for row in df.itertuples(index=False):
+        print(*row)
+  compare: float
+  expected: |
+    name height weight bmi
+    kim 170 65 22.5
+    lee 160 50 19.5
+  hints:
+    - "글자를 파일처럼 읽으려면 `io.StringIO(text)`로 감쌉니다."
+    - "`rename(columns={...})`, `drop(columns=[...])`"
+  explain: "열끼리 바로 계산하면 모든 줄에 한꺼번에 적용됩니다."
+- id: 3
+  type: fix
+  title: 이름이 안 바뀐다
+  prompt: 열 이름을 바꿨는데 그대로입니다. 고치세요.
+  buggy: |
+    import pandas as pd
+
+    df = pd.DataFrame({"a": [3, 1], "b": [4, 2]})
+    df.rename(columns={"a": "x"})
+    df.sort_values("b")
+    print(*df.columns)
+    print(*df["b"])
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({"a": [3, 1], "b": [4, 2]})
+    df = df.rename(columns={"a": "x"})
+    df = df.sort_values("b")
+    print(*df.columns)
+    print(*df["b"])
+  expected: |
+    x b
+    2 4
+  hints:
+    - "이 메서드들은 원본을 바꾸지 않습니다. 돌려준 것을 어디에 담았나요?"
+  explain: "`inplace=True`를 줄 수도 있지만, 다시 담는 쪽이 이어 쓰기 좋고 헷갈리지 않습니다."

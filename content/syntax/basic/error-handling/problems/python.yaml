@@ -1,0 +1,83 @@
+- id: 1
+  type: blank
+  title: 예외 던지고 잡기
+  prompt: 예외를 던지고 받아서 메시지를 출력하세요.
+  code: |
+    def check(age):
+        if age < 0:
+            ⟦raise⟧ ValueError("나이가 잘못됐습니다")
+        return age
+
+    ⟦try⟧:
+        print(check(20))
+        print(check(-1))
+    ⟦except⟧ ValueError ⟦as⟧ e:
+        print(e)
+  expected: |
+    20
+    나이가 잘못됐습니다
+  hints:
+    - "Python은 `throw`가 아니라 '들어 올리다'라는 뜻의 단어를 씁니다."
+    - "`catch`가 아니라 '~을 제외하고'라는 뜻의 단어입니다."
+  explain: "잘못된 값은 `ValueError`, 잘못된 타입은 `TypeError`, 없는 키는 `KeyError`를 씁니다."
+- id: 2
+  type: fix
+  title: 엉뚱한 에러까지 숨긴다
+  prompt: "`price` 함수 안의 오타 때문에 항상 `0`이 나옵니다. 예외를 좁게 잡고, 오타도 고쳐서 `500 0`이 나오게 하세요."
+  buggy: |
+    prices = {"apple": 500}
+
+    def price(name):
+        try:
+            return price[name]
+        except:
+            return 0
+
+    print(price("apple"), price("kiwi"))
+  code: |
+    prices = {"apple": 500}
+
+    def price(name):
+        try:
+            return prices[name]
+        except KeyError:
+            return 0
+
+    print(price("apple"), price("kiwi"))
+  expected: 500 0
+  requires:
+    - { pattern: 'except KeyError', message: "없는 키일 때의 예외만 잡으세요." }
+  hints:
+    - "딕셔너리에 없는 키를 꺼내면 `KeyError`가 납니다."
+    - "`price[name]`에서 `price`는 함수 자신입니다."
+  explain: "`except KeyError`로 썼다면 오타가 `TypeError`로 바로 드러났을 것입니다. 넓게 잡을수록 버그가 숨습니다."
+- id: 3
+  type: write
+  title: 직접 만든 예외
+  prompt: "`Exception`을 상속한 `EmptyCartError`를 만들고, `items`가 비었으면 던지세요. 메시지는 `장바구니가 비었습니다`입니다."
+  code: |
+    # <solve> class EmptyCartError(Exception): pass
+    class EmptyCartError(Exception):
+        def __init__(self):
+            super().__init__("장바구니가 비었습니다")
+    # <end>
+
+    def pay(items: list[int]) -> int:
+        # <solve>
+        if not items:
+            raise EmptyCartError()
+        # <end>
+        return sum(items)
+
+    print(pay([100, 200]))
+    try:
+        print(pay([]))
+    except EmptyCartError as e:
+        print(e)
+  expected: |
+    300
+    장바구니가 비었습니다
+  hints:
+    - "`class 이름(Exception):`으로 만듭니다."
+    - "`raise EmptyCartError(\"메시지\")`로 던져도 됩니다."
+  explain: "직접 만든 예외가 있으면 부른 쪽에서 이 상황만 골라 처리할 수 있습니다."

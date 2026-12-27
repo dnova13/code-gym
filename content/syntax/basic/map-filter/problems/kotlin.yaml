@@ -1,0 +1,58 @@
+- id: 1
+  type: blank
+  title: 고르고 바꾸기
+  prompt: 짝수만 골라 제곱한 뒤 합을 구하세요.
+  code: |
+    fun main() {
+        val nums = listOf(1, 2, 3, 4)
+        val squares = nums.⟦filter⟧ { ⟦it⟧ % 2 == 0 }.⟦map⟧ { it * it }
+        println("$squares ${squares.⟦sum⟧()}")
+    }
+  expected: "[4, 16] 20"
+  hints:
+    - "인자가 하나인 람다에서는 그 인자를 짧은 이름으로 부릅니다."
+  explain: "`filter`를 먼저 하면 바꿀 개수가 줄어듭니다."
+- id: 2
+  type: write
+  title: 성인 이름 잇기
+  prompt: "19세 이상인 사람의 이름을 나이순으로 `, `로 이어 반환하세요."
+  code: |
+    data class User(val name: String, val age: Int)
+
+    fun adults(users: List<User>): String {
+        // <solve> return ""
+        return users.filter { it.age >= 19 }.sortedBy { it.age }.joinToString(", ") { it.name }
+        // <end>
+    }
+
+    fun main() {
+        println(adults(listOf(User("park", 32), User("lee", 15), User("kim", 20))))
+    }
+  expected: kim, park
+  hints:
+    - "고르고, 정렬하고, 잇습니다."
+    - "`joinToString(\", \") { it.name }`은 바꾸면서 잇습니다."
+  explain: "`sortedBy`는 새 리스트를 돌려줍니다. 원래 리스트를 바꾸는 것은 `sortBy`입니다."
+- id: 3
+  type: translate
+  title: JavaScript의 reduce를 Kotlin으로
+  prompt: 왼쪽 코드와 똑같이 동작하게 완성하세요.
+  from:
+    lang: javascript
+    code: |
+      const longest = (words) =>
+        words.reduce((best, w) => (w.length > best.length ? w : best), "");
+  code: |
+    fun longest(words: List<String>): String {
+        // <solve> return words.last()
+        return words.fold("") { best, w -> if (w.length > best.length) w else best }
+        // <end>
+    }
+
+    fun main() {
+        println(longest(listOf("go", "kotlin", "java", "python")))
+    }
+  expected: kotlin
+  hints:
+    - "처음 값이 있는 모으기는 Kotlin에서 `fold`입니다."
+  explain: "`words.maxBy { it.length }`가 더 간단합니다. 길이가 같으면 먼저 나온 것을 돌려줍니다."

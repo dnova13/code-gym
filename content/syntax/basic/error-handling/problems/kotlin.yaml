@@ -1,0 +1,80 @@
+- id: 1
+  type: blank
+  title: 예외 잡기
+  prompt: 숫자로 바꾸지 못하면 `-1`이 나오게 하세요.
+  code: |
+    fun parse(text: String): Int {
+        return ⟦try⟧ {
+            text.toInt()
+        } ⟦catch⟧ (e⟦:⟧ NumberFormatException) {
+            -1
+        }
+    }
+
+    fun main() {
+        println("${parse("7")} ${parse("x")}")
+    }
+  expected: 7 -1
+  hints:
+    - "시도하고, 잡습니다."
+    - "변수 이름과 타입은 콜론으로 나눕니다."
+  explain: "Kotlin의 `try`는 값을 만드는 식입니다. 마지막 줄이 값이 됩니다."
+- id: 2
+  type: write
+  title: 나이 확인하기
+  prompt: "`age`가 0보다 작으면 `나이가 잘못됐습니다`라는 메시지로 `IllegalArgumentException`을 던지세요."
+  code: |
+    fun check(age: Int): String {
+        // <solve>
+        require(age >= 0) { "나이가 잘못됐습니다" }
+        // <end>
+        return "$age"
+    }
+
+    fun main() {
+        println(check(20))
+        try {
+            println(check(-1))
+        } catch (e: IllegalArgumentException) {
+            println(e.message)
+        }
+    }
+  expected: |
+    20
+    나이가 잘못됐습니다
+  hints:
+    - "`throw IllegalArgumentException(\"…\")`으로 던집니다."
+    - "`require(조건) { 메시지 }`는 조건이 거짓일 때 던집니다."
+  explain: "인자가 잘못됐으면 `require`, 지금 상태가 맞지 않으면 `check`를 씁니다."
+- id: 3
+  type: fix
+  title: 넓은 예외를 먼저 잡았다
+  prompt: "`0으로 나눔`이 나와야 하는데 `알 수 없음`이 나옵니다. 고치세요."
+  buggy: |
+    fun main() {
+        try {
+            val n = listOf<Int>().size
+            println(10 / n)
+        } catch (e: Exception) {
+            println("알 수 없음")
+        } catch (e: ArithmeticException) {
+            println("0으로 나눔")
+        }
+    }
+  code: |
+    fun main() {
+        try {
+            val n = listOf<Int>().size
+            println(10 / n)
+        } catch (e: ArithmeticException) {
+            println("0으로 나눔")
+        } catch (e: Exception) {
+            println("알 수 없음")
+        }
+    }
+  expected: 0으로 나눔
+  requires:
+    - { pattern: '알 수 없음', message: "두 `catch`를 모두 남기세요." }
+  hints:
+    - "위에서부터 차례로 맞는지 봅니다. `Exception`은 모든 예외에 맞습니다."
+  explain: "Java는 이런 순서를 컴파일 에러로 막지만 Kotlin은 막지 않습니다."

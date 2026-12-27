@@ -1,0 +1,91 @@
+- id: 1
+  type: blank
+  title: 구조체 복사와 비교
+  prompt: 구조체를 복사해 하나만 바꾸고, 칸마다 비교하세요.
+  code: |
+    #include <stdbool.h>
+    #include <stdio.h>
+
+    typedef struct { int x, y; } Point;
+
+    bool equal(Point a, Point b) { return a.x == b.x ⟦&&⟧ ⟦a.y == b.y⟧; }
+
+    int main(void) {
+        Point a = {⟦.x⟧ = 1, .y = 2};
+        Point b = ⟦a⟧;
+        printf("%d ", equal(a, b));
+        b.x = 5;
+        printf("%d %d\n", a.x, equal(a, b));
+        return 0;
+    }
+  expected: 1 1 0
+  hints:
+    - "점으로 시작해 칸의 이름을 적으면 순서와 상관없이 채울 수 있습니다."
+  explain: "구조체끼리 `==`는 컴파일되지 않습니다. 대입(`=`)은 됩니다."
+- id: 2
+  type: fix
+  title: 복사했는데 함께 바뀐다
+  prompt: "`kim Kim`이 나와야 하는데 `Kim Kim`이 나옵니다. 구조체를 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    typedef struct { char *name; } User;
+
+    int main(void) {
+        char buf[20] = "kim";
+        User a = {buf};
+        User b = a;
+        b.name[0] = 'K';
+        printf("%s %s\n", a.name, b.name);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    typedef struct { char name[20]; } User;
+
+    int main(void) {
+        User a = {"kim"};
+        User b = a;
+        b.name[0] = 'K';
+        printf("%s %s\n", a.name, b.name);
+        return 0;
+    }
+  expected: kim Kim
+  requires:
+    - { pattern: 'User b = a;', message: "대입으로 복사하세요." }
+  hints:
+    - "포인터를 복사하면 주소만 복사되어 같은 곳을 가리킵니다."
+    - "구조체 안에 배열을 두면 글자까지 함께 복사됩니다."
+  explain: "글자 수를 미리 알 수 없으면 `malloc`과 `strcpy`로 새 자리를 만드는 복사 함수를 따로 둡니다."
+- id: 3
+  type: write
+  title: 정렬 기준 만들기
+  prompt: "`qsort`에 넘길 비교 함수를 완성하세요. 나이가 적은 사람이 앞이고, 같으면 이름순입니다."
+  code: |
+    #include <stdio.h>
+    #include <stdlib.h>
+    #include <string.h>
+
+    typedef struct { char name[10]; int age; } User;
+
+    int compare(const void *pa, const void *pb) {
+        // <solve> (void)strcmp; (void)pa; (void)pb; return 0;
+        const User *a = pa, *b = pb;
+        if (a->age != b->age) return a->age < b->age ? -1 : 1;
+        return strcmp(a->name, b->name);
+        // <end>
+    }
+
+    int main(void) {
+        User users[] = {{"park", 30}, {"lee", 20}, {"kim", 20}};
+        qsort(users, 3, sizeof users[0], compare);
+        for (int i = 0; i < 3; i++) printf("%s ", users[i].name);
+        printf("\n");
+        return 0;
+    }
+  expected: kim lee park
+  hints:
+    - "`void *`를 `const User *`로 바꿔 씁니다."
+    - "앞이면 음수, 뒤면 양수, 같으면 0을 돌려줍니다."
+  explain: "`return a->age - b->age;`는 짧지만 값이 아주 크면 넘칠 수 있습니다."

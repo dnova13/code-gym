@@ -1,0 +1,92 @@
+- id: 1
+  type: blank
+  title: enum class와 switch
+  prompt: 신호등 색에 따라 할 일을 고르세요.
+  code: |
+    #include <iostream>
+    #include <string>
+
+    enum class Light { Red, Yellow, Green };
+
+    std::string action(Light light) {
+        ⟦switch⟧ (light) {
+            case ⟦Light::⟧Red: return "멈춤";
+            ⟦case⟧ Light::Yellow: return "주의";
+            case Light::Green: return "출발";
+        }
+        return "";
+    }
+
+    int main() {
+        std::cout << action(Light::Red) << " " << action(Light::Green) << "\n";
+    }
+  expected: 멈춤 출발
+  hints:
+    - "`enum class`의 값은 앞에 타입 이름을 붙여야 합니다."
+  explain: "`default`를 쓰지 않으면, 나중에 색을 추가했을 때 빠뜨린 `case`를 컴파일러가 경고해 줍니다."
+- id: 2
+  type: fix
+  title: 아래까지 실행된다
+  prompt: "`add`만 나와야 하는데 두 줄이 더 나옵니다. 고치세요."
+  buggy: |
+    #include <iostream>
+
+    int main() {
+        char op = '+';
+        switch (op) {
+            case '+':
+                std::cout << "add\n";
+            case '-':
+                std::cout << "sub\n";
+            default:
+                std::cout << "unknown\n";
+        }
+    }
+  code: |
+    #include <iostream>
+
+    int main() {
+        char op = '+';
+        switch (op) {
+            case '+':
+                std::cout << "add\n";
+                break;
+            case '-':
+                std::cout << "sub\n";
+                break;
+            default:
+                std::cout << "unknown\n";
+        }
+    }
+  expected: add
+  requires:
+    - { pattern: 'switch', message: "`switch`로 고치세요." }
+    - { pattern: 'sub[\s\S]*unknown', message: "다른 경우도 남겨 두세요." }
+  hints:
+    - "각 경우가 끝날 때 멈추는 문장이 필요합니다."
+  explain: "일부러 이어서 실행할 때는 `[[fallthrough]];`라고 적어서 실수가 아님을 알립니다."
+- id: 3
+  type: write
+  title: 조건 안에서 변수 만들기
+  prompt: "재고 맵에서 이름을 찾아, 있으면 수량을, 없으면 `0`을 반환하세요. 맵에 새 항목이 생기면 안 됩니다."
+  code: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+
+    int stock_of(const std::map<std::string, int>& stock, const std::string& name) {
+        // <solve> return -1;
+        if (auto it = stock.find(name); it != stock.end()) return it->second;
+        return 0;
+        // <end>
+    }
+
+    int main() {
+        std::map<std::string, int> stock{{"apple", 3}};
+        std::cout << stock_of(stock, "apple") << " " << stock_of(stock, "kiwi") << " " << stock.size() << "\n";
+    }
+  expected: 3 0 1
+  hints:
+    - "`find`는 못 찾으면 `end()`를 돌려줍니다."
+    - "`if (auto it = ...; 조건)` 모양을 써 보세요."
+  explain: "`stock[name]`은 없으면 새로 만들어 넣습니다. 여기서는 `const`라서 쓸 수도 없습니다."

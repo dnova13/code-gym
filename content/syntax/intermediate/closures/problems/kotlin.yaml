@@ -1,0 +1,80 @@
+- id: 1
+  type: blank
+  title: 설정을 기억하는 함수
+  prompt: 할인율을 기억하는 함수를 돌려주세요.
+  code: |
+    fun discount(percent: Int): ⟦(Int) -> Int⟧ {
+        return ⟦{⟧ price -> price * (100 - ⟦percent⟧) / 100 }
+    }
+
+    fun main() {
+        val sale = discount(10)
+        println("${sale(1000)} ${discount(50)⟦(1000)⟧}")
+    }
+  expected: 900 500
+  hints:
+    - "함수 타입은 `(받는 타입) -> 돌려주는 타입`입니다."
+    - "돌려받은 함수를 바로 부를 수 있습니다."
+  explain: "`discount`는 이미 끝났지만 돌려준 함수가 `percent`를 계속 기억합니다."
+- id: 2
+  type: write
+  title: 카운터 만들기
+  prompt: "부를 때마다 `step`씩 커진 값을 돌려주는 함수를 만드는 `counter`를 완성하세요. 처음 부르면 `step`이 나옵니다."
+  code: |
+    fun counter(step: Int): () -> Int {
+        // <solve> return { step }
+        var count = 0
+        return {
+            count += step
+            count
+        }
+        // <end>
+    }
+
+    fun main() {
+        val a = counter(1)
+        val b = counter(10)
+        a(); a()
+        println("${a()} ${b()} ${b()}")
+    }
+  expected: 3 10 20
+  hints:
+    - "바깥 함수에 `var`를 두고 람다에서 바꿉니다."
+    - "람다의 마지막 줄이 돌려주는 값입니다."
+  explain: "`counter`를 부를 때마다 새 `count`가 생기므로 `a`와 `b`는 서로 영향을 주지 않습니다."
+- id: 3
+  type: fix
+  title: 하나만 건너뛰고 싶다
+  prompt: "`2`만 건너뛰어 `1`, `3`, `끝`이 나와야 하는데 `1`만 나옵니다. 고치세요."
+  buggy: |
+    fun show(nums: List<Int>) {
+        nums.forEach {
+            if (it == 2) return
+            println(it)
+        }
+        println("끝")
+    }
+
+    fun main() {
+        show(listOf(1, 2, 3))
+    }
+  code: |
+    fun show(nums: List<Int>) {
+        nums.forEach {
+            if (it == 2) return@forEach
+            println(it)
+        }
+        println("끝")
+    }
+
+    fun main() {
+        show(listOf(1, 2, 3))
+    }
+  expected: |
+    1
+    3
+    끝
+  hints:
+    - "`forEach`의 람다에서 `return`은 `show` 전체를 끝냅니다."
+    - "`return` 뒤에 `@이름표`를 붙여 어디까지 끝낼지 정합니다."
+  explain: "`forEach`가 `inline` 함수라서 생기는 일입니다. `filter { it != 2 }`로 먼저 거르는 방법이 더 읽기 쉽기도 합니다."

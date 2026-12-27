@@ -1,0 +1,99 @@
+- id: 1
+  type: blank
+  title: 기준은 학습 데이터에서
+  prompt: 학습 데이터로 기준을 정하고, 테스트에도 같은 기준을 쓰세요.
+  code: |
+    import numpy as np
+    from sklearn.preprocessing import StandardScaler
+
+    train = np.array([[0.0], [10.0]])
+    test = np.array([[15.0], [5.0]])
+
+    scaler = ⟦StandardScaler⟧()
+    train_z = scaler.⟦fit_transform⟧(train)
+    test_z = scaler.⟦transform⟧(test)
+    print(*train_z.ravel())
+    print(*test_z.ravel())
+  compare: float
+  expected: |
+    -1 1
+    2 0
+  hints:
+    - "학습에는 '알아내고 바꾸기', 테스트에는 '바꾸기'만 합니다."
+  explain: "학습 데이터의 평균은 5, 표준편차는 5입니다. 15는 (15 - 5) / 5 = 2가 됩니다."
+- id: 2
+  type: write
+  title: 종류를 열로 나누기
+  prompt: |
+    `one_hot(values, kinds)`를 **넘파이만으로** 만드세요. 줄마다 자기 종류의 칸만 1이고 나머지는 0입니다. `kinds`에 없는 값은 모두 0으로 둡니다.
+
+    ```text
+    values = [b, a, z], kinds = [a, b, c]
+    [[0 1 0]
+     [1 0 0]
+     [0 0 0]]
+    ```
+  code: |
+    import numpy as np
+
+    def one_hot(values, kinds):
+        # <solve> return np.zeros((len(values), len(kinds)), dtype=int)
+        return (np.array(values)[:, None] == np.array(kinds)).astype(int)
+        # <end>
+  suffix: |
+    result = one_hot(["b", "a", "z"], ["a", "b", "c"])
+    print(result.shape)
+    for row in result:
+        print(*row)
+    print(one_hot(["x"] * 3, ["x", "y"]).sum(axis=0))
+  expected: |
+    (3, 3)
+    0 1 0
+    1 0 0
+    0 0 0
+    [3 0]
+  hints:
+    - "`(3, 1)`과 `(3,)`을 비교하면 `(3, 3)`의 True/False가 됩니다."
+    - "`astype(int)`로 0과 1로 바꿉니다."
+  explain: "반복문으로 써도 됩니다. pandas에는 `pd.get_dummies`가 있지만, 학습 때의 종류를 기억하지 못해 새 데이터에서 열이 달라질 수 있습니다."
+- id: 3
+  type: fix
+  title: 테스트 점수가 이상하다
+  prompt: "학습 때는 잘 맞았는데 새 데이터 한 줄을 넣으면 항상 같은 답이 나옵니다. `1 0`이 나오도록 고치세요."
+  buggy: |
+    import numpy as np
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+
+    X = np.array([[150.0], [155.0], [160.0], [180.0], [185.0], [190.0]])
+    y = np.array([0, 0, 0, 1, 1, 1])
+
+    scaler = StandardScaler()
+    model = LogisticRegression().fit(scaler.fit_transform(X), y)
+
+    def predict(height):
+        x = StandardScaler().fit_transform([[height]])
+        return model.predict(x)[0]
+
+    print(predict(195.0), predict(150.0))
+  code: |
+    import numpy as np
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+
+    X = np.array([[150.0], [155.0], [160.0], [180.0], [185.0], [190.0]])
+    y = np.array([0, 0, 0, 1, 1, 1])
+
+    scaler = StandardScaler()
+    model = LogisticRegression().fit(scaler.fit_transform(X), y)
+
+    def predict(height):
+        x = scaler.transform([[height]])
+        return model.predict(x)[0]
+
+    print(predict(195.0), predict(150.0))
+  expected: "1 0"
+  hints:
+    - "한 줄만으로 평균을 구하면 그 줄은 항상 0이 됩니다."
+    - "학습 때 만든 `scaler`가 기준을 기억하고 있습니다."
+  explain: "서비스에 올릴 때는 모델과 함께 `scaler`도 저장해야 합니다. `Pipeline`으로 묶으면 한꺼번에 저장됩니다."

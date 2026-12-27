@@ -1,0 +1,102 @@
+- id: 1
+  type: blank
+  title: 참조와 포인터
+  prompt: "`r`은 `n`의 다른 이름으로, `p`는 `n`의 주소로 만드세요."
+  code: |
+    #include <iostream>
+
+    int main() {
+        int n = 10;
+        int⟦&⟧ r = n;
+        int⟦*⟧ p = ⟦&n⟧;
+        r += 1;
+        ⟦*p⟧ += 1;
+        std::cout << n << " " << r << "\n";
+    }
+  expected: 12 12
+  hints:
+    - "타입 뒤의 `&`는 참조, 값 앞의 `&`는 주소입니다."
+  explain: "참조는 만들 때 대상이 정해지고 바뀌지 않습니다. 그래서 `*` 없이 바로 씁니다."
+- id: 2
+  type: fix
+  title: 복사본만 바뀐다
+  prompt: "`[2] [4]`가 나와야 하는데 `[1] [2]`가 나옵니다. 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <vector>
+
+    void twice(std::vector<int> nums) {
+        for (int n : nums) n *= 2;
+    }
+
+    int main() {
+        std::vector<int> nums{1, 2};
+        twice(nums);
+        for (int n : nums) std::cout << "[" << n << "] ";
+        std::cout << "\n";
+    }
+  code: |
+    #include <iostream>
+    #include <vector>
+
+    void twice(std::vector<int>& nums) {
+        for (int& n : nums) n *= 2;
+    }
+
+    int main() {
+        std::vector<int> nums{1, 2};
+        twice(nums);
+        for (int n : nums) std::cout << "[" << n << "] ";
+        std::cout << "\n";
+    }
+  expected: "[2] [4]"
+  requires:
+    - { pattern: 'twice\(nums\);', message: "`main`은 그대로 두세요." }
+  hints:
+    - "복사가 두 번 일어납니다. 인자에서 한 번, 반복문에서 한 번입니다."
+  explain: "`for (int n : nums)`는 칸마다 복사합니다. 바꾸려면 `int&`, 읽기만 하되 복사를 피하려면 `const auto&`를 씁니다."
+- id: 3
+  type: write
+  title: 찾은 곳의 주소
+  prompt: "`target`이 있는 칸의 주소를 반환하세요. 없으면 `nullptr`입니다."
+  code: |
+    #include <iostream>
+    #include <vector>
+
+    int* find(std::vector<int>& nums, int target) {
+        // <solve> (void)target; return nums.data();
+        for (int& n : nums) {
+            if (n == target) return &n;
+        }
+        return nullptr;
+        // <end>
+    }
+
+    int main() {
+        std::vector<int> nums{3, 5, 7};
+        if (int* p = find(nums, 5)) *p = 50;
+        std::cout << nums[1] << " " << (find(nums, 9) == nullptr) << "\n";
+    }
+  expected: 50 1
+  hints:
+    - "반복문에서 참조로 받아야 진짜 칸의 주소를 얻습니다."
+  explain: "`for (int n : nums)`로 돌면서 `&n`을 돌려주면 곧 사라질 복사본의 주소가 됩니다."
+- id: 4
+  type: quiz
+  title: 참조에 대입하면
+  prompt: |
+    아래 코드가 끝나면 `a`는 얼마일까요?
+
+    ```cpp
+    int a = 1, b = 2;
+    int& r = a;
+    r = b;
+    b = 10;
+    ```
+  choices:
+    - "`1`"
+    - "`2`"
+    - "`10`"
+    - "컴파일되지 않는다"
+  answer: 1
+  explain: "`r = b`는 `r`이 `b`를 가리키게 하는 것이 아니라 `a = b`입니다. 그 뒤에 `b`를 바꿔도 `a`와는 상관없습니다."

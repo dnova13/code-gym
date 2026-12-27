@@ -1,0 +1,101 @@
+- id: 1
+  type: blank
+  title: 읽기와 쓰기 가로채기
+  prompt: 없는 속성은 0으로 읽히고, 음수는 넣지 못하게 하세요.
+  code: |
+    const scores = new ⟦Proxy⟧({}, {
+      ⟦get⟧(target, key) {
+        return key in target ? target[key] : 0;
+      },
+      ⟦set⟧(target, key, value) {
+        if (value < 0) throw new RangeError("음수");
+        target[key] = value;
+        return ⟦true⟧;
+      },
+    });
+
+    scores.kim += 10;
+    console.log(scores.kim, scores.lee);
+    try {
+      scores.kim = -1;
+    } catch (e) {
+      console.log(e.message);
+    }
+  expected: |
+    10 0
+    음수
+  hints:
+    - "'대리인'이라는 뜻의 클래스입니다."
+    - "쓰기에 성공했으면 참을 돌려줘야 합니다."
+  explain: "`scores.kim += 10`은 읽기(0)와 쓰기(10)가 차례로 일어납니다."
+- id: 2
+  type: fix
+  title: 쓰기가 실패한다
+  prompt: "`'set' on proxy: trap returned falsish`라며 에러가 납니다. `바뀜 count`와 `1`이 나오게 고치세요."
+  buggy: |
+    const state = new Proxy({ count: 0 }, {
+      set(target, key, value) {
+        console.log("바뀜", key);
+        target[key] = value;
+      },
+    });
+    state.count = 1;
+    console.log(state.count);
+  code: |
+    const state = new Proxy({ count: 0 }, {
+      set(target, key, value) {
+        console.log("바뀜", key);
+        return Reflect.set(target, key, value);
+      },
+    });
+    state.count = 1;
+    console.log(state.count);
+  expected: |
+    바뀜 count
+    1
+  requires:
+    - { pattern: 'new Proxy', message: "`Proxy`를 그대로 쓰세요." }
+  hints:
+    - "`set`은 성공했는지를 돌려줘야 합니다. `Reflect.set`이 그 값을 줍니다."
+  explain: "아무것도 돌려주지 않으면 `undefined`, 곧 거짓이라서 실패로 봅니다."
+- id: 3
+  type: write
+  title: 바꾼 것을 되돌리기
+  prompt: "`undoable`은 객체를 감싸 바꾼 기록을 남기고, `undo()`로 하나씩 되돌립니다. `set`을 완성하세요. 새로 생긴 속성은 되돌리면 사라져야 합니다."
+  code: |
+    function undoable(target) {
+      const history = [];
+      const proxy = new Proxy(target, {
+        // <solve>
+        set(t, key, value, receiver) {
+          const existed = Object.hasOwn(t, key);
+          const old = t[key];
+          history.push(() => {
+            if (existed) t[key] = old;
+            else delete t[key];
+          });
+          return Reflect.set(t, key, value, receiver);
+        },
+        // <end>
+      });
+      const undo = () => history.pop()?.();
+      return { proxy, undo };
+    }
+
+    const { proxy: user, undo } = undoable({ name: "kim" });
+    user.name = "lee";
+    user.age = 20;
+    console.log(JSON.stringify(user));
+    undo();
+    console.log(JSON.stringify(user));
+    undo();
+    undo();
+    console.log(JSON.stringify(user));
+  expected: |
+    {"name":"lee","age":20}
+    {"name":"lee"}
+    {"name":"kim"}
+  hints:
+    - "바꾸기 전에 되돌리는 함수를 만들어 `history`에 넣습니다."
+    - "원래 있던 속성인지는 `Object.hasOwn`으로 확인합니다."
+  explain: "되돌리는 방법을 함수로 저장하면 `undo`는 꺼내 부르기만 하면 됩니다."

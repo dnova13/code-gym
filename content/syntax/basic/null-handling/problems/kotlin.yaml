@@ -1,0 +1,62 @@
+- id: 1
+  type: blank
+  title: 안전하게 꺼내기
+  prompt: 이름이 없으면 `0`이 나오게 하세요.
+  code: |
+    fun length(name: String⟦?⟧): Int = name⟦?.⟧length ⟦?:⟧ 0
+
+    fun main() {
+        println("${length("kim")} ${length(null)}")
+    }
+  expected: 3 0
+  hints:
+    - "없을 수도 있는 타입은 뒤에 기호 하나가 붙습니다."
+    - "마지막은 엘비스 연산자입니다. 옆으로 눕히면 머리 모양처럼 보입니다."
+  explain: "`?.`는 왼쪽이 `null`이면 전체가 `null`이 되고, `?:`는 `null`일 때 쓸 값을 정합니다."
+- id: 2
+  type: fix
+  title: 느낌표 두 개를 없애기
+  prompt: "`!!` 때문에 `lee`에서 멈춥니다. 도시가 없으면 `모름`이 나오게 고치세요."
+  buggy: |
+    class User(val name: String, val city: String?)
+
+    fun main() {
+        for (u in listOf(User("kim", "서울"), User("lee", null))) {
+            println("${u.name} ${u.city!!}")
+        }
+    }
+  code: |
+    class User(val name: String, val city: String?)
+
+    fun main() {
+        for (u in listOf(User("kim", "서울"), User("lee", null))) {
+            println("${u.name} ${u.city ?: "모름"}")
+        }
+    }
+  expected: |
+    kim 서울
+    lee 모름
+  forbids:
+    - { pattern: '!!', message: "`!!`를 쓰지 마세요." }
+  hints:
+    - "없을 때 쓸 값을 정하는 연산자가 있습니다."
+  explain: "`!!`는 '절대 없을 리 없다'고 약속하는 것입니다. 약속이 틀리면 바로 멈춥니다."
+- id: 3
+  type: write
+  title: 숫자만 더하기
+  prompt: "숫자로 바꿀 수 있는 것만 더하는 `sum`을 완성하세요. `null`이 섞여 있을 수 있습니다."
+  code: |
+    fun sum(texts: List<String?>): Int {
+        // <solve> return -1
+        return texts.mapNotNull { it?.toIntOrNull() }.sum()
+        // <end>
+    }
+
+    fun main() {
+        println(sum(listOf("1", null, "abc", "20")))
+    }
+  expected: "21"
+  hints:
+    - "`toIntOrNull()`은 바꿀 수 없으면 `null`입니다."
+    - "`mapNotNull`은 바꾼 결과가 `null`인 것을 빼 줍니다."
+  explain: "`filterNotNull()`은 이미 있는 리스트에서 `null`만 빼고, 타입도 `List<String>`으로 바꿔 줍니다."

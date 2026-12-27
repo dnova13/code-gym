@@ -1,0 +1,81 @@
+- id: 1
+  type: blank
+  title: 끝없는 뷰
+  prompt: 1부터 끝없이 커지는 수에서 제곱이 짝수인 것 세 개만 꺼내세요.
+  code: |
+    #include <iostream>
+    #include <ranges>
+
+    int main() {
+        auto r = std::views::⟦iota⟧(1)
+            | std::views::⟦transform⟧([](int n) { return n * n; })
+            | std::views::filter([](int n) { return n % 2 == 0; })
+            | std::views::⟦take⟧(3);
+        for (int n : r) std::cout << n << " ";
+        std::cout << "\n";
+    }
+  expected: 4 16 36
+  hints:
+    - "그리스 문자 이름입니다. Go의 enum에서도 씁니다."
+    - "앞에서 몇 개를 '가져온다'는 뜻입니다."
+  explain: "반복문이 달라고 할 때 하나씩 계산하므로 끝이 없어도 됩니다."
+- id: 2
+  type: write
+  title: 한 번만 계산하기
+  prompt: "처음 `get()`을 부를 때만 `make`를 실행하는 `Lazy`를 완성하세요."
+  code: |
+    #include <functional>
+    #include <iostream>
+    #include <optional>
+
+    template <typename T>
+    class Lazy {
+    public:
+        explicit Lazy(std::function<T()> make) : make_(std::move(make)) {}
+
+        const T& get() {
+            // <solve> value_ = make_(); return *value_;
+            if (!value_) value_ = make_();
+            return *value_;
+            // <end>
+        }
+
+    private:
+        std::function<T()> make_;
+        std::optional<T> value_;
+    };
+
+    int main() {
+        Lazy<int> answer([] {
+            std::cout << "계산\n";
+            return 42;
+        });
+        std::cout << "시작\n";
+        int a = answer.get(), b = answer.get();
+        std::cout << a + b << "\n";
+    }
+  expected: |
+    시작
+    계산
+    84
+  hints:
+    - "`optional`이 비어 있을 때만 계산합니다."
+  explain: "값이 0이나 빈 문자열이어도 `optional`은 '있음'으로 보므로 다시 계산하지 않습니다."
+- id: 3
+  type: quiz
+  title: 몇 번 계산될까
+  prompt: |
+    `계산`은 몇 번 출력될까요?
+
+    ```cpp
+    std::vector<int> v{1, 2, 3};
+    auto r = v | std::views::transform([](int n) {
+        std::cout << "계산\n";
+        return n * 2;
+    });
+    for (int n : r) sum += n;
+    for (int n : r) sum += n;
+    ```
+  choices: ["0번", "3번", "6번", "1번"]
+  answer: 2
+  explain: "뷰는 결과를 저장하지 않습니다. 돌 때마다 다시 계산하므로, 여러 번 쓸 거면 벡터에 담아 둡니다."

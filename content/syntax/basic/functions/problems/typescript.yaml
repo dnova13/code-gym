@@ -1,0 +1,63 @@
+- id: 1
+  type: blank
+  title: 타입이 있는 함수
+  prompt: 인자와 반환값에 타입을 적으세요. `unit`은 안 넘겨도 됩니다.
+  code: |
+    function label(price: ⟦number⟧, unit⟦?⟧: string): ⟦string⟧ {
+      return `${price}${unit ?? "원"}`;
+    }
+
+    const show = (text: string): ⟦void⟧ => console.log(text);
+
+    show(label(100));
+    show(label(5, "점"));
+  expected: |
+    100원
+    5점
+  hints:
+    - "없어도 되는 인자는 이름 뒤에 기호 하나를 붙입니다."
+    - "돌려주는 값이 없다는 뜻의 타입입니다."
+  explain: "`unit = \"원\"`처럼 기본값을 쓰면 `?` 없이도 생략할 수 있고 타입도 추론됩니다."
+- id: 2
+  type: write
+  title: 객체로 인자 받기
+  prompt: "`host`(문자열)는 필수, `port`(숫자)는 안 넘기면 `80`입니다. `host:port`를 반환하는 `connect`를 완성하세요."
+  code: |
+    // <solve> function connect(options: { host: string; port?: number }): string { return ""; }
+    function connect({ host, port = 80 }: { host: string; port?: number }): string {
+      return `${host}:${port}`;
+    }
+    // <end>
+
+    console.log(connect({ host: "local" }));
+    console.log(connect({ port: 3000, host: "dev" }));
+  expected: |
+    local:80
+    dev:3000
+  hints:
+    - "인자 자리에서 바로 `{ host, port = 80 }`으로 풀어 받을 수 있습니다."
+    - "그 뒤에 `: { host: string; port?: number }`로 타입을 적습니다."
+  explain: "인자가 많아지면 객체로 받는 편이 좋습니다. 부르는 쪽에서 무엇을 넘기는지 바로 보입니다."
+- id: 3
+  type: fix
+  title: 없을 수도 있는 값
+  prompt: "컴파일이 안 됩니다. `name`을 안 넘기면 `손님`이 나오게 고치세요."
+  buggy: |
+    function greet(name?: string): string {
+      return name.toUpperCase();
+    }
+
+    console.log(greet("kim"), greet());
+  code: |
+    function greet(name?: string): string {
+      return name?.toUpperCase() ?? "손님";
+    }
+
+    console.log(greet("kim"), greet());
+  expected: KIM 손님
+  forbids:
+    - { pattern: 'name!', message: "`!`로 검사를 끄지 말고 없는 경우를 처리하세요." }
+  hints:
+    - "`name?: string`의 실제 타입은 `string | undefined`입니다."
+    - "`name = \"손님\"`처럼 기본값을 주거나 `if`로 먼저 확인합니다."
+  explain: "기본값으로 풀어도 정답입니다. 한글은 `toUpperCase`를 해도 그대로이기 때문입니다."

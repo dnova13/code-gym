@@ -1,0 +1,101 @@
+- id: 1
+  type: blank
+  title: 예외 던지고 잡기
+  prompt: 예외를 던지고 받아서 메시지를 출력하세요.
+  code: |
+    public class Main {
+        static int check(int age) {
+            if (age < 0) ⟦throw new⟧ IllegalArgumentException("나이가 잘못됐습니다");
+            return age;
+        }
+
+        public static void main(String[] args) {
+            ⟦try⟧ {
+                System.out.println(check(20));
+                System.out.println(check(-1));
+            } ⟦catch⟧ (IllegalArgumentException e) {
+                System.out.println(e.⟦getMessage()⟧);
+            }
+        }
+    }
+  expected: |
+    20
+    나이가 잘못됐습니다
+  hints:
+    - "예외도 객체라서 만들어서(new) 던집니다."
+  explain: "`IllegalArgumentException`은 비검사 예외라 메서드에 `throws`를 적지 않아도 됩니다."
+- id: 2
+  type: fix
+  title: 검사 예외를 처리하지 않았다
+  prompt: "컴파일이 안 됩니다. `load` 안에서 예외를 잡아 `실패`를 반환하게 고치세요."
+  buggy: |
+    import java.io.*;
+
+    public class Main {
+        static String read(String name) throws IOException {
+            throw new IOException(name + " 없음");
+        }
+
+        static String load(String name) {
+            return read(name);
+        }
+
+        public static void main(String[] args) {
+            System.out.println(load("a.txt"));
+        }
+    }
+  code: |
+    import java.io.*;
+
+    public class Main {
+        static String read(String name) throws IOException {
+            throw new IOException(name + " 없음");
+        }
+
+        static String load(String name) {
+            try {
+                return read(name);
+            } catch (IOException e) {
+                return "실패";
+            }
+        }
+
+        public static void main(String[] args) {
+            System.out.println(load("a.txt"));
+        }
+    }
+  expected: 실패
+  requires:
+    - { pattern: 'read\(name\)', message: "`read`를 부르고 예외를 잡으세요." }
+  hints:
+    - "`IOException`은 검사 예외입니다. 잡거나 `throws`로 떠넘겨야 합니다."
+  explain: "처리할 수 없으면 `throws IOException`을 적어 부른 쪽에 맡깁니다."
+- id: 3
+  type: write
+  title: 자동으로 닫기
+  prompt: "`try`가 끝나면 `Door`가 저절로 닫히게 하세요. `Door`는 `AutoCloseable`입니다."
+  code: |
+    public class Main {
+        static class Door implements AutoCloseable {
+            Door() { System.out.println("열림"); }
+            void enter() { System.out.println("들어감"); }
+            @Override public void close() { System.out.println("닫힘"); }
+        }
+
+        public static void main(String[] args) {
+            // <solve> new Door().enter();
+            try (Door door = new Door()) {
+                door.enter();
+            }
+            // <end>
+        }
+    }
+  expected: |
+    열림
+    들어감
+    닫힘
+  requires:
+    - { pattern: 'try\s*\(', message: "`try (…)` 괄호 안에서 만드세요." }
+  hints:
+    - "`try (Door door = new Door()) { … }` 모양입니다."
+  explain: "중간에 예외가 나도 `close()`가 불립니다. 파일이나 데이터베이스 연결은 항상 이렇게 씁니다."

@@ -1,0 +1,86 @@
+- id: 1
+  type: blank
+  title: 스트림으로 고르고 바꾸기
+  prompt: 짝수만 골라 제곱한 리스트를 만드세요.
+  code: |
+    import java.util.List;
+
+    public class Main {
+        public static void main(String[] args) {
+            List<Integer> nums = List.of(1, 2, 3, 4);
+            List<Integer> squares = nums.⟦stream()⟧
+                .⟦filter⟧(n -> n % 2 == 0)
+                .⟦map⟧(n -> n * n)
+                .⟦toList()⟧;
+            System.out.println(squares);
+        }
+    }
+  expected: "[4, 16]"
+  hints:
+    - "먼저 리스트를 '흐름'으로 바꿉니다."
+    - "마지막에 다시 리스트로 모읍니다."
+  explain: "`toList()`는 Java 16부터 있습니다. 그 전에는 `collect(Collectors.toList())`를 썼습니다."
+- id: 2
+  type: write
+  title: 성인 이름 잇기
+  prompt: "19세 이상인 사람의 이름을 나이순으로 `, `로 이어 반환하세요."
+  code: |
+    import java.util.*;
+    import java.util.stream.*;
+
+    public class Main {
+        record User(String name, int age) {}
+
+        static String adults(List<User> users) {
+            // <solve> return "";
+            return users.stream()
+                .filter(u -> u.age() >= 19)
+                .sorted(Comparator.comparing(User::age))
+                .map(User::name)
+                .collect(Collectors.joining(", "));
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            System.out.println(adults(List.of(new User("park", 32), new User("lee", 15), new User("kim", 20))));
+        }
+    }
+  expected: kim, park
+  hints:
+    - "정렬은 `sorted(Comparator.comparing(User::age))`입니다."
+    - "잇는 것은 `collect(Collectors.joining(\", \"))`입니다."
+  explain: "이름으로 바꾼 뒤에는 나이를 볼 수 없으므로 정렬을 먼저 해야 합니다."
+- id: 3
+  type: fix
+  title: 스트림을 두 번 썼다
+  prompt: "`10 4`가 나와야 하는데 예외가 납니다. 고치세요."
+  buggy: |
+    import java.util.*;
+    import java.util.stream.*;
+
+    public class Main {
+        public static void main(String[] args) {
+            IntStream nums = List.of(1, 2, 3, 4).stream().mapToInt(n -> n);
+            int sum = nums.sum();
+            int max = nums.max().getAsInt();
+            System.out.println(sum + " " + max);
+        }
+    }
+  code: |
+    import java.util.*;
+    import java.util.stream.*;
+
+    public class Main {
+        public static void main(String[] args) {
+            List<Integer> nums = List.of(1, 2, 3, 4);
+            int sum = nums.stream().mapToInt(n -> n).sum();
+            int max = nums.stream().mapToInt(n -> n).max().getAsInt();
+            System.out.println(sum + " " + max);
+        }
+    }
+  expected: 10 4
+  requires:
+    - { pattern: 'stream\(\)|IntStream', message: "스트림으로 푸세요." }
+  hints:
+    - "`sum()`을 부르는 순간 그 스트림은 끝납니다."
+  explain: "`summaryStatistics()`를 쓰면 한 번에 합, 최댓값, 평균을 모두 얻을 수 있습니다."

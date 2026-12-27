@@ -1,0 +1,130 @@
+- id: 1
+  type: blank
+  title: 순수 가상 함수
+  prompt: "`Shape`의 자식이 `area`를 꼭 만들게 하고, `Square`를 완성하세요."
+  code: |
+    #include <iostream>
+
+    class Shape {
+    public:
+        virtual ⟦~Shape()⟧ = default;
+        ⟦virtual⟧ int area() const ⟦= 0⟧;
+    };
+
+    class Square : ⟦public⟧ Shape {
+    public:
+        explicit Square(int side) : side_(side) {}
+        int area() const ⟦override⟧ { return side_ * side_; }
+
+    private:
+        int side_;
+    };
+
+    void show(const Shape& s) { std::cout << s.area() << "\n"; }
+
+    int main() {
+        show(Square(3));
+    }
+  expected: "9"
+  hints:
+    - "물결표로 시작하는 것은 소멸자입니다."
+    - "본문 대신 0을 대입하는 모양이면 자식이 꼭 만들어야 합니다."
+  explain: "순수 가상 함수가 하나라도 있으면 그 클래스는 직접 만들 수 없습니다. C++에서 인터페이스를 만드는 방법입니다."
+- id: 2
+  type: fix
+  title: 부모의 함수가 불린다
+  prompt: "`멍멍`이 나와야 하는데 `...`이 나옵니다. 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <string>
+
+    class Animal {
+    public:
+        std::string sound() const { return "..."; }
+    };
+
+    class Dog : public Animal {
+    public:
+        std::string sound() const { return "멍멍"; }
+    };
+
+    void speak(const Animal& a) { std::cout << a.sound() << "\n"; }
+
+    int main() {
+        speak(Dog());
+    }
+  code: |
+    #include <iostream>
+    #include <string>
+
+    class Animal {
+    public:
+        virtual ~Animal() = default;
+        virtual std::string sound() const { return "..."; }
+    };
+
+    class Dog : public Animal {
+    public:
+        std::string sound() const override { return "멍멍"; }
+    };
+
+    void speak(const Animal& a) { std::cout << a.sound() << "\n"; }
+
+    int main() {
+        speak(Dog());
+    }
+  expected: 멍멍
+  requires:
+    - { pattern: 'speak\(const Animal& a\)', message: "`speak`는 그대로 두세요." }
+  hints:
+    - "기본은 변수의 타입에 적힌 함수를 부릅니다."
+    - "실제 객체의 함수를 부르게 하려면 부모 함수에 `virtual`을 붙입니다."
+  explain: "Java, Kotlin, Python은 모든 메서드가 처음부터 `virtual`입니다. 자식에 `override`를 붙이면 부모에 `virtual`이 빠졌을 때 컴파일러가 알려줍니다."
+- id: 3
+  type: fix
+  title: 자식 부분이 잘려 나간다
+  prompt: "`speak`가 값으로 받아서 자식이 잘립니다. `야옹`이 나오게 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <string>
+
+    struct Animal {
+        virtual ~Animal() = default;
+        virtual std::string sound() const { return "..."; }
+    };
+
+    struct Cat : Animal {
+        std::string sound() const override { return "야옹"; }
+    };
+
+    void speak(Animal a) { std::cout << a.sound() << "\n"; }
+
+    int main() {
+        Cat cat;
+        speak(cat);
+    }
+  code: |
+    #include <iostream>
+    #include <string>
+
+    struct Animal {
+        virtual ~Animal() = default;
+        virtual std::string sound() const { return "..."; }
+    };
+
+    struct Cat : Animal {
+        std::string sound() const override { return "야옹"; }
+    };
+
+    void speak(const Animal& a) { std::cout << a.sound() << "\n"; }
+
+    int main() {
+        Cat cat;
+        speak(cat);
+    }
+  expected: 야옹
+  requires:
+    - { pattern: 'Animal\s*[&*]', message: "`Animal`을 참조나 포인터로 받으세요." }
+  hints:
+    - "`Animal a`에는 `Animal` 크기만큼만 복사됩니다."
+  explain: "객체 슬라이싱이라고 합니다. 자식을 부모 타입으로 다룰 때는 항상 참조나 포인터를 씁니다."

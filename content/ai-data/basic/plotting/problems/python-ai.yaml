@@ -1,0 +1,60 @@
+- id: 1
+  type: blank
+  title: 선 그래프
+  prompt: 그래프를 완성하세요. 그린 내용을 확인해 채점합니다.
+  code: |
+    import matplotlib.pyplot as plt
+
+    month = [1, 2, 3, 4]
+    fig, ax = plt.⟦subplots⟧()
+    ax.⟦plot⟧(month, [10, 25, 18, 30], ⟦label⟧="seoul")
+    ax.plot(month, [8, 12, 20, 22], label="busan")
+    ax.⟦set_title⟧("sales")
+    ax.set_xlabel("month")
+    ax.⟦legend⟧()
+    plt.show()
+  suffix: |
+    print(ax.get_title(), ax.get_xlabel(), len(ax.lines))
+    print(*[t.get_text() for t in ax.get_legend().get_texts()])
+  expected: |
+    sales month 2
+    seoul busan
+  hints:
+    - "종이(`fig`)와 그래프(`ax`)를 함께 만드는 함수입니다."
+    - "범례에 나올 이름을 정하는 인자입니다."
+  explain: "`label`만 정하고 `legend()`를 부르지 않으면 이름이 보이지 않습니다."
+- id: 2
+  type: write
+  title: 많이 팔린 순서로 막대 그리기
+  prompt: |
+    `ax`에 막대그래프를 그리세요.
+
+    - 상품마다 막대 하나, 많이 팔린 것부터 왼쪽에
+    - 제목은 `top items`, 세로축 이름은 `count`
+  code: |
+    import matplotlib.pyplot as plt
+    import pandas as pd
+
+    df = pd.DataFrame({"item": ["pen", "bag", "cup", "hat"], "count": [30, 45, 12, 28]})
+    fig, ax = plt.subplots()
+
+    # <solve> pass
+    top = df.sort_values("count", ascending=False)
+    ax.bar(top["item"], top["count"])
+    ax.set_title("top items")
+    ax.set_ylabel("count")
+    # <end>
+
+    plt.show()
+  suffix: |
+    print(*[t.get_text() for t in ax.get_xticklabels()])
+    print(*[int(bar.get_height()) for bar in ax.patches])
+    print(ax.get_title(), "/", ax.get_ylabel())
+  expected: |
+    bag pen hat cup
+    45 30 28 12
+    top items / count
+  hints:
+    - "먼저 표를 정렬하고, 정렬한 표의 열을 넣습니다."
+    - "`ax.bar(이름들, 값들)`"
+  explain: "막대는 준 순서대로 그려집니다. 크기순으로 놓으면 비교하기 쉽습니다. 가나다순이나 시간순이 더 자연스러운 경우도 있습니다."

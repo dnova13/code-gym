@@ -1,0 +1,96 @@
+- id: 1
+  type: blank
+  title: 타입을 비워 둔 클래스와 함수
+  prompt: 어떤 타입이든 담는 `Box`와, 비교할 수 있는 타입만 받는 `biggest`를 완성하세요.
+  code: |
+    public class Main {
+        static class Box⟦<T>⟧ {
+            private final ⟦T⟧ value;
+            Box(T value) { this.value = value; }
+            T get() { return value; }
+        }
+
+        static ⟦<T extends Comparable<T>>⟧ T biggest(T a, T b) {
+            return a.compareTo(b) > 0 ? a : b;
+        }
+
+        public static void main(String[] args) {
+            Box<String> box = new Box⟦<>⟧("책");
+            System.out.println(box.get().length());
+            System.out.println(biggest(3, 9) + " " + biggest("b", "a"));
+        }
+    }
+  expected: |
+    1
+    9 b
+  hints:
+    - "메서드의 타입 인자는 반환 타입 앞에 적습니다."
+    - "인터페이스여도 조건에는 `extends`를 씁니다."
+  explain: "`new Box<>(...)`의 빈 꺾쇠는 왼쪽을 보고 알아서 채우라는 뜻입니다."
+- id: 2
+  type: fix
+  title: 자식 리스트를 받지 못한다
+  prompt: "컴파일이 안 됩니다. `Integer`와 `Double` 리스트를 모두 받게 `sum`을 고치세요."
+  buggy: |
+    import java.util.List;
+
+    public class Main {
+        static double sum(List<Number> nums) {
+            double total = 0;
+            for (Number n : nums) total += n.doubleValue();
+            return total;
+        }
+
+        public static void main(String[] args) {
+            List<Integer> a = List.of(1, 2);
+            List<Double> b = List.of(0.5);
+            System.out.println(sum(a) + sum(b));
+        }
+    }
+  code: |
+    import java.util.List;
+
+    public class Main {
+        static double sum(List<? extends Number> nums) {
+            double total = 0;
+            for (Number n : nums) total += n.doubleValue();
+            return total;
+        }
+
+        public static void main(String[] args) {
+            List<Integer> a = List.of(1, 2);
+            List<Double> b = List.of(0.5);
+            System.out.println(sum(a) + sum(b));
+        }
+    }
+  expected: "3.5"
+  requires:
+    - { pattern: 'List<Integer> a', message: "`main`은 그대로 두세요." }
+  hints:
+    - "`List<Integer>`는 `List<Number>`가 아닙니다. 그렇다면 소수를 넣을 수 있게 되기 때문입니다."
+    - "'Number이거나 그 자식인 무언가'는 물음표로 적습니다."
+  explain: "읽기만 하면 `? extends`, 넣기만 하면 `? super`입니다. `? extends`로 받은 리스트에는 값을 추가할 수 없습니다."
+- id: 3
+  type: write
+  title: 값이 두 개인 묶음
+  prompt: "`first`와 `second`를 담는 제네릭 `Pair`와, 순서를 바꾼 새 `Pair`를 돌려주는 `swap()`을 만드세요. `record`를 쓰면 짧습니다."
+  code: |
+    public class Main {
+        // <solve> record Pair<A, B>(A first, B second) { Pair<B, A> swap() { return null; } }
+        record Pair<A, B>(A first, B second) {
+            Pair<B, A> swap() {
+                return new Pair<>(second, first);
+            }
+        }
+        // <end>
+
+        public static void main(String[] args) {
+            Pair<String, Integer> p = new Pair<>("kim", 20);
+            Pair<Integer, String> q = p.swap();
+            System.out.println(q.first() + 1 + " " + q.second().toUpperCase());
+        }
+    }
+  expected: 21 KIM
+  hints:
+    - "반환 타입에서 `A`와 `B`의 순서가 바뀝니다."
+  explain: "`Object` 두 개로 만들었다면 꺼낼 때마다 캐스팅해야 하고, 틀리면 실행할 때 예외가 납니다."

@@ -1,0 +1,81 @@
+- id: 1
+  type: blank
+  title: 알맞은 타입 고르기
+  prompt: 각 값에 맞는 타입을 적으세요. 첫 번째는 크기가 정확히 64비트인 정수입니다.
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	var population ⟦int64⟧ = 8_000_000_000
+    	var ratio ⟦float64⟧ = 0.25
+    	var initial ⟦rune⟧ = 'G'
+    	var active ⟦bool⟧ = true
+    	fmt.Printf("%T %T %T %T\n", population, ratio, initial, active)
+    }
+  expected: int64 float64 int32 bool
+  hints:
+    - "숫자 타입은 이름 뒤에 비트 수가 붙습니다."
+    - "글자 하나를 나타내는 타입은 `int32`의 다른 이름입니다."
+  explain: "`rune`은 `int32`와 완전히 같은 타입이라 `%T`가 `int32`로 나옵니다."
+- id: 2
+  type: fix
+  title: 글자 수가 이상하다
+  prompt: "`안녕`은 두 글자인데 `6`이 나옵니다. 글자 수가 나오게 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	s := "안녕"
+    	fmt.Println(len(s))
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	s := "안녕"
+    	fmt.Println(len([]rune(s)))
+    }
+  expected: "2"
+  requires:
+    - { pattern: 'rune|utf8\.', message: "글자(rune) 단위로 세세요." }
+  hints:
+    - "`len`은 문자열의 바이트 수를 셉니다. 한글은 한 글자가 3바이트입니다."
+    - "`[]rune(s)`로 바꾸면 글자 단위가 됩니다."
+  explain: "`utf8.RuneCountInString(s)`도 됩니다. 새 슬라이스를 만들지 않아서 더 가볍습니다."
+- id: 3
+  type: fix
+  title: 타입이 달라 더할 수 없다
+  prompt: "컴파일이 안 됩니다. `105`가 나오게 고치세요. 두 변수의 타입은 그대로 둡니다."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	var count int = 5
+    	var total int64 = 100
+    	fmt.Println(total + count)
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	var count int = 5
+    	var total int64 = 100
+    	fmt.Println(total + int64(count))
+    }
+  expected: "105"
+  requires:
+    - { pattern: 'count\s+int\b', message: "`count`의 타입은 `int`로 두세요." }
+    - { pattern: 'total\s+int64\b', message: "`total`의 타입은 `int64`로 두세요." }
+  hints:
+    - "Go는 `int`와 `int64`를 자동으로 섞어 주지 않습니다."
+  explain: "타입 이름을 함수처럼 써서 바꿉니다. 값이 깎이지 않도록 보통 작은 쪽을 큰 쪽으로 바꿉니다."

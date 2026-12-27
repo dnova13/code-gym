@@ -1,0 +1,63 @@
+- id: 1
+  type: blank
+  title: 기본값 넣기
+  prompt: 값이 없을 때만(`undefined`, `null`) 기본값 `10`을 쓰세요. `0`은 그대로 둡니다.
+  code: |
+    function limit(value?: number): number {
+      return value ⟦??⟧ 10;
+    }
+
+    console.log(limit(), limit(5), limit(0));
+    console.log(7 % 2 ⟦===⟧ 1);
+  expected: |
+    10 5 0
+    true
+  requires:
+    - { pattern: '===', message: "타입까지 같은지 보는 비교를 쓰세요." }
+  hints:
+    - "물음표 두 개입니다."
+    - "같음 비교는 기호 세 개를 씁니다."
+  explain: "`value || 10`을 쓰면 `0`도 없는 값으로 보고 `10`이 됩니다."
+- id: 2
+  type: fix
+  title: 할인 0이 무시된다
+  prompt: "할인율 `0`을 넣으면 `1000`이 나와야 하는데 기본 할인이 적용됩니다. 고치세요."
+  buggy: |
+    function price(base: number, discount?: number): number {
+      const rate = discount || 0.1;
+      return base * (1 - rate);
+    }
+
+    console.log(price(1000), price(1000, 0.5), price(1000, 0));
+  code: |
+    function price(base: number, discount?: number): number {
+      const rate = discount ?? 0.1;
+      return base * (1 - rate);
+    }
+
+    console.log(price(1000), price(1000, 0.5), price(1000, 0));
+  expected: 900 500 1000
+  hints:
+    - "`||`는 `0`도 거짓으로 봅니다."
+  explain: "`discount: number = 0.1`처럼 인자의 기본값으로 써도 `undefined`일 때만 적용됩니다."
+- id: 3
+  type: write
+  title: 시간으로 바꾸기
+  prompt: "분을 `2시간 10분` 모양으로 바꾸는 `format`을 완성하세요."
+  code: |
+    function format(minutes: number): string {
+      // <solve> return "";
+      const hours = Math.trunc(minutes / 60);
+      return `${hours}시간 ${minutes % 60}분`;
+      // <end>
+    }
+
+    console.log(format(130));
+    console.log(format(59));
+  expected: |
+    2시간 10분
+    0시간 59분
+  hints:
+    - "`130 / 60`은 `2.1666...`입니다. 소수점을 버려야 합니다."
+    - "`Math.trunc` 또는 `Math.floor`를 씁니다."
+  explain: "음수까지 다룬다면 둘이 다릅니다. `Math.floor(-1.5)`는 `-2`, `Math.trunc(-1.5)`는 `-1`입니다."

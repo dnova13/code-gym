@@ -1,0 +1,91 @@
+- id: 1
+  type: blank
+  title: 생성자 인자를 속성으로
+  prompt: "`name`은 공개, `score`는 비공개 속성으로 만드세요."
+  code: |
+    class Player {
+      ⟦constructor⟧(⟦public⟧ name: string, ⟦private⟧ score: number = 0) {}
+
+      win(): void {
+        ⟦this⟧.score += 10;
+      }
+
+      show(): string {
+        return `${this.name} ${this.score}`;
+      }
+    }
+
+    const p = new Player("kim");
+    p.win();
+    console.log(p.name, "/", p.show());
+  expected: kim / kim 10
+  requires:
+    - { pattern: 'private\s+score', message: "`score`는 비공개로 만드세요." }
+  hints:
+    - "생성자의 이름은 클래스 이름이 아니라 정해진 단어입니다."
+    - "공개 범위를 붙이면 속성 선언과 대입이 한 번에 됩니다."
+  explain: "`public`, `private`, `readonly` 중 하나를 붙이면 `this.name = name`을 쓰지 않아도 됩니다."
+- id: 2
+  type: fix
+  title: 속성이 초기화되지 않았다
+  prompt: "컴파일이 안 됩니다. `0`이 나오게 고치세요."
+  buggy: |
+    class Cart {
+      items: string[];
+
+      count(): number {
+        return this.items.length;
+      }
+    }
+
+    console.log(new Cart().count());
+  code: |
+    class Cart {
+      items: string[] = [];
+
+      count(): number {
+        return this.items.length;
+      }
+    }
+
+    console.log(new Cart().count());
+  expected: "0"
+  forbids:
+    - { pattern: 'items!', message: "`!`로 검사를 끄지 말고 처음 값을 주세요." }
+  hints:
+    - "타입만 적으면 실제 값은 `undefined`입니다."
+  explain: "그대로 실행됐다면 `undefined`의 `length`를 읽다가 멈췄을 것입니다. 엄격 모드가 미리 잡아 준 것입니다."
+- id: 3
+  type: write
+  title: 카운터 만들기
+  prompt: |
+    `Counter` 클래스를 만드세요.
+    - `up()`을 부르면 1 커집니다.
+    - `value`로 지금 값을 읽을 수 있지만, 밖에서 바꿀 수는 없습니다.
+  code: |
+    // <solve> class Counter { value = 0; up(): void {} }
+    class Counter {
+      private count = 0;
+
+      get value(): number {
+        return this.count;
+      }
+
+      up(): void {
+        this.count++;
+      }
+    }
+    // <end>
+
+    const c = new Counter();
+    c.up();
+    c.up();
+    console.log(c.value);
+  expected: "2"
+  requires:
+    - { pattern: '\bprivate\b|#\w+', message: "실제 값은 비공개로 두세요." }
+    - { pattern: '\bget\s+value', message: "`get value()`로 읽게 만드세요." }
+  hints:
+    - "값은 `private count`에 두고, `get value()`로 읽게 합니다."
+    - "`get`이 붙은 메서드는 괄호 없이 속성처럼 부릅니다."
+  explain: "`set value(...)`를 만들지 않았으므로 `c.value = 5`는 컴파일되지 않습니다."

@@ -1,0 +1,65 @@
+- id: 1
+  type: blank
+  title: 객체에 정보 덧붙이기
+  prompt: 객체를 고치지 않고 부른 횟수를 기억하세요. 객체가 사라지면 기록도 사라져야 합니다.
+  code: |
+    const visits = new ⟦WeakMap⟧();
+
+    function visit(user) {
+      const count = (visits.⟦get⟧(user) ?? 0) + 1;
+      visits.⟦set⟧(user, count);
+      return count;
+    }
+
+    const kim = { name: "kim" };
+    visit(kim);
+    console.log(visit(kim), visit({ name: "kim" }), Object.keys(kim).length);
+  expected: 2 1 1
+  hints:
+    - "키를 '약하게' 잡는 맵입니다."
+  explain: "`kim.visits = 1`처럼 직접 붙이면 JSON으로 바꾸거나 비교할 때 섞여 나옵니다."
+- id: 2
+  type: quiz
+  title: 무엇을 써야 할까
+  prompt: "웹 페이지에서 화면 요소마다 정보를 하나씩 기억합니다. 요소가 화면에서 지워지고 아무도 쓰지 않으면 정보도 사라져야 합니다. 무엇이 알맞을까요?"
+  choices:
+    - "`Map` (키: 요소)"
+    - "`WeakMap` (키: 요소)"
+    - "`WeakMap` (키: 요소의 id 글자)"
+    - "일반 객체 (키: 요소의 id 글자)"
+  answer: 1
+  explain: "`Map`은 요소를 계속 붙잡아 메모리가 샙니다. `WeakMap`의 키로 글자는 쓸 수 없습니다. 일반 객체는 직접 지우지 않으면 남습니다."
+- id: 3
+  type: write
+  title: 자기를 가리키는 객체 복사하기
+  prompt: "객체를 깊게 복사하는 `clone`을 완성하세요. 서로 가리키는 객체가 있어도 끝나야 합니다. 값은 기본 타입, 객체, 배열뿐입니다. `structuredClone`은 쓰지 않습니다."
+  code: |
+    function clone(value, copies = new WeakMap()) {
+      // <solve> void copies; return { ...value };
+      if (typeof value !== "object" || value === null) return value;
+      if (copies.has(value)) return copies.get(value);
+      const copy = Array.isArray(value) ? [] : {};
+      copies.set(value, copy);
+      for (const [key, child] of Object.entries(value)) {
+        copy[key] = clone(child, copies);
+      }
+      return copy;
+      // <end>
+    }
+
+    const parent = { name: "부모", children: [] };
+    parent.children.push({ name: "자식", parent });
+
+    const copy = clone(parent);
+    copy.children[0].name = "바뀜";
+    console.log(parent.children[0].name, copy.children[0].parent === copy);
+    console.log(Array.isArray(copy.children), clone(3), clone(null));
+  expected: |
+    자식 true
+    true 3 null
+  forbids:
+    - { pattern: 'structuredClone|JSON\.', message: "직접 복사해 보세요." }
+  hints:
+    - "원본을 키로, 복사본을 값으로 기억합니다. 이미 복사한 것이면 그 복사본을 돌려줍니다."
+    - "안쪽을 복사하기 **전에** 기억해야 자기를 가리킬 때 끝납니다."
+  explain: "실제로는 `structuredClone(value)`를 쓰면 됩니다. 안에서 하는 일은 이것과 같습니다."

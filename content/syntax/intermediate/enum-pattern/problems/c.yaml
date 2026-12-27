@@ -1,0 +1,108 @@
+- id: 1
+  type: blank
+  title: 구분용 값과 union
+  prompt: 정수나 소수 중 하나를 담는 값을 만드세요.
+  code: |
+    #include <stdio.h>
+
+    typedef ⟦enum⟧ { INT, REAL } Kind;
+
+    typedef struct {
+        Kind kind;
+        ⟦union⟧ {
+            int i;
+            double d;
+        };
+    } Value;
+
+    void print(Value v) {
+        ⟦switch⟧ (v.⟦kind⟧) {
+            case INT: printf("정수 %d\n", v.i); break;
+            case REAL: printf("소수 %.1f\n", v.d); break;
+        }
+    }
+
+    int main(void) {
+        print((Value){.kind = INT, .i = 3});
+        print((Value){.kind = REAL, .d = 1.5});
+        return 0;
+    }
+  expected: |
+    정수 3
+    소수 1.5
+  hints:
+    - "여러 칸이 같은 자리를 함께 쓰는 문법입니다. '연합'이라는 뜻입니다."
+  explain: "`union`은 가장 큰 칸 하나의 크기만 차지합니다. 어떤 칸이 진짜인지는 `kind`를 봐야 압니다."
+- id: 2
+  type: fix
+  title: 다른 칸을 읽었다
+  prompt: "소수를 담았는데 정수 칸을 읽어 엉뚱한 값이 나옵니다. `2.5 7.0`이 나오게 `to_double`을 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    typedef enum { INT, REAL } Kind;
+    typedef struct {
+        Kind kind;
+        union { int i; double d; };
+    } Value;
+
+    double to_double(Value v) {
+        return v.i;
+    }
+
+    int main(void) {
+        printf("%.1f ", to_double((Value){.kind = REAL, .d = 2.5}));
+        printf("%.1f\n", to_double((Value){.kind = INT, .i = 7}));
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    typedef enum { INT, REAL } Kind;
+    typedef struct {
+        Kind kind;
+        union { int i; double d; };
+    } Value;
+
+    double to_double(Value v) {
+        return v.kind == INT ? v.i : v.d;
+    }
+
+    int main(void) {
+        printf("%.1f ", to_double((Value){.kind = REAL, .d = 2.5}));
+        printf("%.1f\n", to_double((Value){.kind = INT, .i = 7}));
+        return 0;
+    }
+  expected: 2.5 7.0
+  hints:
+    - "읽기 전에 항상 `kind`를 확인합니다."
+  explain: "같은 비트를 다른 타입으로 읽은 것입니다. 컴파일러는 알려주지 않습니다."
+- id: 3
+  type: write
+  title: 여러 개를 켜고 끄기
+  prompt: "비트로 켜고 끄는 권한입니다. `flag`를 켜는 `on`, 끄는 `off`, 켜져 있는지 보는 `has`를 완성하세요."
+  code: |
+    #include <stdbool.h>
+    #include <stdio.h>
+
+    enum { READ = 1 << 0, WRITE = 1 << 1, EXEC = 1 << 2 };
+
+    // <solve> unsigned on(unsigned p, unsigned f) { (void)f; return p; } unsigned off(unsigned p, unsigned f) { (void)f; return p; } bool has(unsigned p, unsigned f) { return p == f; }
+    unsigned on(unsigned perms, unsigned flag) { return perms | flag; }
+    unsigned off(unsigned perms, unsigned flag) { return perms & ~flag; }
+    bool has(unsigned perms, unsigned flag) { return (perms & flag) != 0; }
+    // <end>
+
+    int main(void) {
+        unsigned p = 0;
+        p = on(p, READ);
+        p = on(p, EXEC);
+        printf("%d%d%d ", has(p, READ), has(p, WRITE), has(p, EXEC));
+        p = off(p, READ);
+        printf("%d%d%d\n", has(p, READ), has(p, WRITE), has(p, EXEC));
+        return 0;
+    }
+  expected: 101 001
+  hints:
+    - "켜기는 `|`, 확인은 `&`, 끄기는 뒤집은 값과 `&`입니다."
+  explain: "enum 값을 1, 2, 4, 8로 두면 정수 하나에 여러 상태를 함께 담을 수 있습니다."

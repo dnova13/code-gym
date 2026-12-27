@@ -1,0 +1,64 @@
+- id: 1
+  type: blank
+  title: 바꿀 수 있는 리스트와 맵
+  prompt: 값을 추가할 수 있는 리스트와 맵을 만드세요.
+  code: |
+    fun main() {
+        val nums = ⟦mutableListOf⟧(1, 2)
+        nums.⟦add⟧(3)
+        println(nums)
+
+        val ages = ⟦mutableMapOf⟧("kim" ⟦to⟧ 20)
+        ages["lee"] = 30
+        println(ages)
+    }
+  expected: |
+    [1, 2, 3]
+    {kim=20, lee=30}
+  hints:
+    - "'바뀔 수 있는'이라는 뜻의 mutable로 시작합니다."
+    - "키와 값의 짝을 만드는 단어입니다."
+  explain: "`listOf`와 `mapOf`로 만들면 읽기만 할 수 있습니다. 바꿀 일이 없으면 이쪽이 안전합니다."
+- id: 2
+  type: write
+  title: 단어 세기
+  prompt: "단어가 몇 번 나오는지 세는 `count`를 완성하세요."
+  code: |
+    fun count(words: List<String>): Map<String, Int> {
+        val result = mutableMapOf<String, Int>()
+        // <solve>
+        for (word in words) {
+            result[word] = (result[word] ?: 0) + 1
+        }
+        // <end>
+        return result
+    }
+
+    fun main() {
+        println(count(listOf("a", "b", "a", "a")))
+    }
+  expected: "{a=3, b=1}"
+  hints:
+    - "없는 키를 꺼내면 `null`입니다."
+    - "`?: 0`으로 없을 때의 값을 정합니다."
+  explain: "`words.groupingBy { it }.eachCount()` 한 줄로도 됩니다."
+- id: 3
+  type: fix
+  title: 추가할 수 없는 리스트
+  prompt: "`[a, b]`가 나와야 하는데 컴파일이 안 됩니다. 고치세요."
+  buggy: |
+    fun main() {
+        val names = listOf("a")
+        names.add("b")
+        println(names)
+    }
+  code: |
+    fun main() {
+        val names = mutableListOf("a")
+        names.add("b")
+        println(names)
+    }
+  expected: "[a, b]"
+  hints:
+    - "`listOf`로 만든 리스트에는 `add`가 없습니다."
+  explain: "`val names`인데도 추가할 수 있는 것은, `val`이 다른 리스트를 대입하는 것만 막기 때문입니다. `listOf(\"a\") + \"b\"`처럼 새 리스트를 만들어도 됩니다."

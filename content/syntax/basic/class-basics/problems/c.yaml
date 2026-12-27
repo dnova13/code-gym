@@ -1,0 +1,99 @@
+- id: 1
+  type: blank
+  title: 구조체와 화살표
+  prompt: 구조체를 만들고, 주소로 받아 값을 바꾸세요.
+  code: |
+    #include <stdio.h>
+
+    ⟦typedef⟧ struct {
+        const char *name;
+        int score;
+    } Player;
+
+    void player_win(Player *p) {
+        p⟦->⟧score += 10;
+    }
+
+    int main(void) {
+        Player p = {"kim", 0};
+        player_win(⟦&p⟧);
+        printf("%s %d\n", p⟦.⟧name, p.score);
+        return 0;
+    }
+  expected: kim 10
+  hints:
+    - "구조체 자체에는 점, 구조체의 주소에는 화살표를 씁니다."
+    - "주소를 넘길 때 붙이는 기호가 있습니다."
+  explain: "`p->score`는 `(*p).score`를 줄인 것입니다."
+- id: 2
+  type: fix
+  title: 점수가 그대로다
+  prompt: "`10`이 나와야 하는데 `0`이 나옵니다. 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    typedef struct { int score; } Player;
+
+    void win(Player p) {
+        p.score += 10;
+    }
+
+    int main(void) {
+        Player p = {0};
+        win(p);
+        printf("%d\n", p.score);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    typedef struct { int score; } Player;
+
+    void win(Player *p) {
+        p->score += 10;
+    }
+
+    int main(void) {
+        Player p = {0};
+        win(&p);
+        printf("%d\n", p.score);
+        return 0;
+    }
+  expected: "10"
+  requires:
+    - { pattern: 'win\(&p\)|p\s*=\s*win\(p\)', message: "주소를 넘기거나, 바뀐 구조체를 돌려받으세요." }
+  hints:
+    - "구조체도 통째로 복사해서 넘어갑니다."
+  explain: "큰 구조체는 읽기만 할 때도 `const Player *p`로 받아 복사를 피합니다."
+- id: 3
+  type: write
+  title: 직사각형 만들기
+  prompt: "`Rect`를 만드는 `rect_new`와 넓이를 구하는 `rect_area`를 완성하세요."
+  code: |
+    #include <stdio.h>
+
+    typedef struct {
+        int width;
+        int height;
+    } Rect;
+
+    // <solve> Rect rect_new(int w, int h) { (void)w; (void)h; return (Rect){0, 0}; } int rect_area(const Rect *r) { (void)r; return -1; }
+    Rect rect_new(int width, int height) {
+        return (Rect){.width = width, .height = height};
+    }
+
+    int rect_area(const Rect *r) {
+        return r->width * r->height;
+    }
+    // <end>
+
+    int main(void) {
+        Rect r = rect_new(3, 4);
+        printf("%d %d %d\n", r.width, r.height, rect_area(&r));
+        return 0;
+    }
+  expected: 3 4 12
+  hints:
+    - "`Rect r = {width, height}; return r;`처럼 만들어 반환하면 됩니다."
+    - "`rect_area`는 주소를 받으므로 `->`로 꺼냅니다."
+  explain: "`{.width = 3}`처럼 이름을 적어 채우면 순서가 바뀌어도 안전합니다."

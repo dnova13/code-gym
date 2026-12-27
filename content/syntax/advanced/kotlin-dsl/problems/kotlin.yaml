@@ -1,0 +1,95 @@
+- id: 1
+  type: blank
+  title: 받는 객체가 있는 람다
+  prompt: "`menu { … }` 안에서 `item`을 바로 부를 수 있게 하세요."
+  code: |
+    class Menu {
+        val items = mutableListOf<String>()
+        fun item(name: String, price: Int) {
+            items += "$name $price"
+        }
+    }
+
+    fun menu(block: ⟦Menu.()⟧ -> Unit): Menu {
+        val m = Menu()
+        ⟦m.block()⟧
+        return ⟦m⟧
+    }
+
+    fun main() {
+        val m = menu {
+            item("커피", 3000)
+            item("차", 2500)
+        }
+        println(m.items)
+    }
+  expected: "[커피 3000, 차 2500]"
+  hints:
+    - "람다 타입 앞에 '누구를 this로 삼을지' 적습니다."
+    - "그 람다를 `m`의 메서드처럼 부릅니다."
+  explain: "본문을 `Menu().apply(block)` 한 줄로 줄일 수 있습니다."
+- id: 2
+  type: write
+  title: 겹치는 블록
+  prompt: "`section` 블록을 완성하세요. 안에서 `line`을 부르면 두 칸 들여쓴 줄이 추가됩니다."
+  code: |
+    class Section {
+        val lines = mutableListOf<String>()
+        fun line(text: String) { lines += text }
+    }
+
+    class Document {
+        private val out = mutableListOf<String>()
+
+        // <solve> fun section(title: String, block: Section.() -> Unit) { Section().block() }
+        fun section(title: String, block: Section.() -> Unit) {
+            out += title
+            out += Section().apply(block).lines.map { "  $it" }
+        }
+        // <end>
+
+        fun render() = out.joinToString("\n")
+    }
+
+    fun document(block: Document.() -> Unit) = Document().apply(block)
+
+    fun main() {
+        println(document {
+            section("준비") {
+                line("물")
+                line("컵")
+            }
+            section("끝") { line("정리") }
+        }.render())
+    }
+  expected: |
+    준비
+      물
+      컵
+    끝
+      정리
+  hints:
+    - "`Section`을 만들어 블록을 실행한 뒤, 모인 줄을 바깥에 옮깁니다."
+  explain: "안쪽 객체를 만들고 → 블록을 실행하고 → 결과를 부모에 넣는 세 단계가 모든 겹친 DSL의 기본입니다."
+- id: 3
+  type: write
+  title: 가운데에 적는 함수
+  prompt: "`\"나이\" 이상 19`처럼 쓸 수 있는 가운데 함수(`infix`)와, 조건 두 개를 묶는 `그리고`를 만드세요."
+  code: |
+    // <solve> infix fun String.이상(n: Int) = "$this > $n"; infix fun String.그리고(other: String) = this
+    infix fun String.이상(n: Int) = "$this >= $n"
+    infix fun String.그리고(other: String) = "($this AND $other)"
+    // <end>
+
+    fun main() {
+        println("나이" 이상 19)
+        println("나이" 이상 19 그리고 ("점수" 이상 80))
+    }
+  expected: |
+    나이 >= 19
+    (나이 >= 19 AND 점수 >= 80)
+  requires:
+    - { pattern: 'infix\s+fun', message: "`infix` 함수로 만드세요." }
+  hints:
+    - "`infix fun 타입.이름(인자 하나)` 모양입니다."
+  explain: "`1 to 2`, `0 until 10`도 특별한 문법이 아니라 `infix` 함수입니다."

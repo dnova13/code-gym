@@ -1,0 +1,90 @@
+- id: 1
+  type: blank
+  title: enum class
+  prompt: 이름이 밖으로 새지 않는 enum을 만들고, 정수로 바꿔 출력하세요.
+  code: |
+    #include <iostream>
+
+    enum ⟦class⟧ Size { Small = 1, Large = 3 };
+
+    const char* label(Size s) {
+        switch (s) {
+            case Size⟦::⟧Small: return "작음";
+            case Size::Large: return "큼";
+        }
+        return "?";
+    }
+
+    int main() {
+        std::cout << label(Size::Small) << " " << ⟦static_cast<int>⟧(Size::Large) << "\n";
+    }
+  expected: 작음 3
+  hints:
+    - "`enum` 뒤에 한 단어를 붙입니다."
+    - "정수로 저절로 바뀌지 않으므로 직접 바꿉니다."
+  explain: "`switch`에 `default`를 안 쓰면, 값을 빠뜨렸을 때 `-Wall`이 경고해 줍니다."
+- id: 2
+  type: write
+  title: variant로 나누기
+  prompt: "`int`면 `정수 3`, 문자열이면 `글 abc` 모양으로 돌려주는 `show`를 완성하세요."
+  code: |
+    #include <iostream>
+    #include <string>
+    #include <type_traits>
+    #include <variant>
+
+    using Value = std::variant<int, std::string>;
+
+    std::string show(const Value& v) {
+        // <solve> return std::to_string(v.index());
+        if (const int* n = std::get_if<int>(&v)) return "정수 " + std::to_string(*n);
+        return "글 " + std::get<std::string>(v);
+        // <end>
+    }
+
+    int main() {
+        std::cout << show(3) << " / " << show(std::string("abc")) << "\n";
+    }
+  expected: 정수 3 / 글 abc
+  hints:
+    - "`std::get_if<int>(&v)`는 맞으면 주소를, 아니면 `nullptr`을 줍니다."
+    - "`std::visit`에 람다를 넘겨도 됩니다."
+  explain: "`std::visit`은 빠뜨린 종류가 있으면 컴파일되지 않아 더 안전합니다."
+- id: 3
+  type: fix
+  title: 잘못된 종류를 꺼냈다
+  prompt: "`std::get`이 예외를 던져 멈춥니다. 소수가 들어 있으면 `소수`, 아니면 정수를 출력하게 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <variant>
+
+    void show(const std::variant<int, double>& v) {
+        std::cout << std::get<int>(v) << "\n";
+    }
+
+    int main() {
+        show(7);
+        show(1.5);
+    }
+  code: |
+    #include <iostream>
+    #include <variant>
+
+    void show(const std::variant<int, double>& v) {
+        if (std::holds_alternative<double>(v)) {
+            std::cout << "소수\n";
+        } else {
+            std::cout << std::get<int>(v) << "\n";
+        }
+    }
+
+    int main() {
+        show(7);
+        show(1.5);
+    }
+  expected: |
+    7
+    소수
+  hints:
+    - "`std::holds_alternative<타입>(v)`로 무엇이 들어 있는지 확인합니다."
+  explain: "C의 `union`과 달리 무엇이 들었는지 기억하므로, 틀리면 엉뚱한 값 대신 예외가 납니다."

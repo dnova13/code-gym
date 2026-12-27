@@ -1,0 +1,74 @@
+- id: 1
+  type: blank
+  title: 함수를 돌려주는 함수
+  prompt: 할인율을 기억하는 함수를 돌려주세요.
+  code: |
+    const discount =
+      (percent: number) ⟦=>⟧
+      (price: ⟦number⟧): number =>
+        (price * (100 - ⟦percent⟧)) / 100;
+
+    const sale: ⟦(price: number) => number⟧ = discount(10);
+    console.log(sale(1000), discount(50)(1000));
+  expected: 900 500
+  hints:
+    - "화살표가 두 번 나옵니다. 앞의 것은 함수를 돌려주는 함수입니다."
+    - "함수 타입은 `(이름: 타입) => 반환 타입`입니다."
+  explain: "인자를 하나씩 나눠 받는 방식을 커링이라고 합니다."
+- id: 2
+  type: write
+  title: 한 번만 실행하기
+  prompt: "처음 부를 때만 `f`를 실행하고, 그다음부터는 기억한 값을 돌려주는 `once`를 완성하세요. `undefined`를 돌려주는 함수도 한 번만 실행해야 합니다."
+  code: |
+    function once<T>(f: () => T): () => T {
+      // <solve> return f;
+      let done = false;
+      let value: T;
+      return () => {
+        if (!done) {
+          value = f();
+          done = true;
+        }
+        return value;
+      };
+      // <end>
+    }
+
+    let runs = 0;
+    const load = once(() => { runs++; return "설정"; });
+    const nothing = once(() => { runs += 10; });
+    console.log(load(), load());
+    nothing();
+    nothing();
+    console.log(runs);
+  expected: |
+    설정 설정
+    11
+  hints:
+    - "값이 `undefined`인지로 확인하면 `nothing`이 두 번 실행됩니다."
+    - "실행했는지를 따로 기억합니다."
+  explain: "`done`과 `value`는 밖에서 볼 수 없습니다. 클로저가 비공개 변수처럼 쓰입니다."
+- id: 3
+  type: fix
+  title: 모두 마지막 값을 본다
+  prompt: "`[ 0, 1, 2 ]`가 나와야 하는데 `[ 3, 3, 3 ]`이 나옵니다. 고치세요."
+  buggy: |
+    const funcs: (() => number)[] = [];
+    let i = 0;
+    for (; i < 3; i++) {
+      funcs.push(() => i);
+    }
+    console.log(funcs.map((f) => f()));
+  code: |
+    const funcs: (() => number)[] = [];
+    for (let i = 0; i < 3; i++) {
+      funcs.push(() => i);
+    }
+    console.log(funcs.map((f) => f()));
+  expected: "[ 0, 1, 2 ]"
+  requires:
+    - { pattern: '\(\) => ', message: "함수 세 개를 만들어 푸세요." }
+  hints:
+    - "세 함수가 하나의 `i`를 함께 봅니다."
+    - "`for` 괄호 안에서 `let`으로 만들면 돌 때마다 새 변수가 생깁니다."
+  explain: "`var`를 쓰던 시절에 가장 유명했던 버그와 같은 모양입니다."

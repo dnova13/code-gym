@@ -1,0 +1,101 @@
+- id: 1
+  type: blank
+  title: constructor와 this
+  prompt: 생성자에서 속성을 채우고 메서드를 완성하세요.
+  code: |
+    class Player {
+      ⟦constructor⟧(name) {
+        ⟦this⟧.name = name;
+        this.score = 0;
+      }
+
+      win() {
+        ⟦this.score⟧ += 10;
+      }
+    }
+
+    const p = ⟦new⟧ Player("kim");
+    p.win();
+    console.log(p.name, p.score);
+  expected: kim 10
+  hints:
+    - "생성자의 이름은 클래스 이름이 아니라 정해진 단어입니다."
+    - "Java와 달리 속성 앞에 `this.`를 생략할 수 없습니다."
+  explain: "`this.` 없이 `score`라고 쓰면 그런 변수가 없다는 에러가 납니다."
+- id: 2
+  type: fix
+  title: this를 잃어버린다
+  prompt: "`안녕, kim`이 나와야 하는데 에러가 납니다. `run`에 넘기는 부분을 고치세요."
+  buggy: |
+    class User {
+      constructor(name) {
+        this.name = name;
+      }
+      hi() {
+        return `안녕, ${this.name}`;
+      }
+    }
+
+    const run = (callback) => console.log(callback());
+
+    const user = new User("kim");
+    run(user.hi);
+  code: |
+    class User {
+      constructor(name) {
+        this.name = name;
+      }
+      hi() {
+        return `안녕, ${this.name}`;
+      }
+    }
+
+    const run = (callback) => console.log(callback());
+
+    const user = new User("kim");
+    run(() => user.hi());
+  expected: 안녕, kim
+  requires:
+    - { pattern: 'this\.name\}', message: "`hi`는 그대로 두세요." }
+  hints:
+    - "메서드만 떼어 넘기면 누구의 메서드인지 잊어버립니다."
+    - "화살표 함수로 감싸거나 `user.hi.bind(user)`를 넘깁니다."
+  explain: "`this`는 함수를 **부르는 순간** 점 앞에 있는 객체로 정해집니다. 버튼의 클릭 처리에서 자주 만나는 버그입니다."
+- id: 3
+  type: write
+  title: 비공개 값이 있는 카운터
+  prompt: |
+    `Counter` 클래스를 만드세요.
+    - `up()`을 부르면 1 커집니다.
+    - `value`로 지금 값을 읽을 수 있지만, 밖에서 바꿀 수는 없습니다.
+  code: |
+    // <solve> class Counter { value = 0; up() {} }
+    class Counter {
+      #count = 0;
+
+      get value() {
+        return this.#count;
+      }
+
+      up() {
+        this.#count++;
+      }
+    }
+    // <end>
+
+    const c = new Counter();
+    c.up();
+    c.up();
+    try {
+      c.value = 100;
+    } catch {
+      // 읽기만 되는 속성이라 에러가 난다
+    }
+    console.log(c.value);
+  expected: "2"
+  requires:
+    - { pattern: '#\w+', message: "실제 값은 `#`으로 시작하는 비공개 필드에 두세요." }
+  hints:
+    - "`#count`처럼 `#`으로 시작하면 클래스 밖에서 볼 수 없습니다."
+    - "`get value()`를 만들면 괄호 없이 읽을 수 있습니다."
+  explain: "예전에는 `_count`처럼 밑줄로 약속만 했습니다. `#`은 실제로 막아 줍니다."

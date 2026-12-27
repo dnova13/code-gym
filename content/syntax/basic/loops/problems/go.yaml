@@ -1,0 +1,107 @@
+- id: 1
+  type: blank
+  title: range로 돌기
+  prompt: 번호와 값을 함께 꺼내고, 값만 필요할 때는 번호를 버리세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	names := []string{"kim", "lee"}
+    	for i, name := ⟦range⟧ names {
+    		fmt.Print(i, name, " ")
+    	}
+    	fmt.Println()
+
+    	sum := 0
+    	for ⟦_⟧, n := range []int{1, 2, 3} {
+    		sum += n
+    	}
+    	fmt.Println(sum)
+    }
+  expected: |
+    0kim 1lee
+    6
+  hints:
+    - "'범위'라는 뜻의 키워드입니다."
+    - "쓰지 않는 값은 밑줄로 버립니다."
+  explain: "변수를 만들고 쓰지 않으면 컴파일 에러라서 `_`가 필요합니다."
+- id: 2
+  type: fix
+  title: 두 배가 되지 않는다
+  prompt: "`[2 4 6]`이 나와야 하는데 `[1 2 3]`이 나옵니다. 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	nums := []int{1, 2, 3}
+    	for _, n := range nums {
+    		n *= 2
+    	}
+    	fmt.Println(nums)
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	nums := []int{1, 2, 3}
+    	for i := range nums {
+    		nums[i] *= 2
+    	}
+    	fmt.Println(nums)
+    }
+  expected: "[2 4 6]"
+  requires:
+    - { pattern: '\bfor\b', message: "반복문으로 고치세요." }
+  hints:
+    - "`n`은 값의 복사본입니다."
+    - "번호로 접근해서 `nums[i]`를 바꿉니다."
+  explain: "`for i := range nums`처럼 번호만 받을 수도 있습니다."
+- id: 3
+  type: translate
+  title: while을 Go로
+  prompt: "왼쪽과 똑같이, 1이 될 때까지 걸린 횟수를 세는 `steps`를 완성하세요. Go에는 `while`이 없습니다."
+  from:
+    lang: python
+    code: |
+      def steps(n):
+          count = 0
+          while n > 1:
+              if n % 2 == 0:
+                  n //= 2
+              else:
+                  n = n * 3 + 1
+              count += 1
+          return count
+  code: |
+    package main
+
+    import "fmt"
+
+    func steps(n int) int {
+    	count := 0
+    	// <solve> _ = n
+    	for n > 1 {
+    		if n%2 == 0 {
+    			n /= 2
+    		} else {
+    			n = n*3 + 1
+    		}
+    		count++
+    	}
+    	// <end>
+    	return count
+    }
+
+    func main() {
+    	fmt.Println(steps(1), steps(8), steps(6))
+    }
+  expected: 0 3 8
+  hints:
+    - "`for 조건 { }`이 `while`과 같습니다."
+  explain: "Go의 반복문은 `for` 하나뿐입니다. 조건까지 빼면 `for { }`로 끝없이 돕니다."

@@ -1,0 +1,72 @@
+- id: 1
+  type: blank
+  title: 실행 중에도 아는 타입
+  prompt: 원하는 타입의 값만 세는 함수를 완성하세요.
+  code: |
+    ⟦inline⟧ fun <⟦reified⟧ T> List<Any>.countOf(): Int = count { it ⟦is⟧ T }
+
+    fun main() {
+        val items = listOf(1, "a", 2, 3.0, "b", "c")
+        println("${items.countOf<String>()} ${items.countOf<Int>()}")
+    }
+  expected: 3 2
+  hints:
+    - "보통은 실행할 때 `T`가 지워집니다. '구체화된'이라는 뜻의 단어로 남깁니다."
+    - "그 단어는 붙여 넣는 함수에서만 쓸 수 있습니다."
+  explain: "부르는 자리에 `it is String`이 그대로 붙으므로 지워질 일이 없습니다."
+- id: 2
+  type: fix
+  title: 저장할 수 없는 람다
+  prompt: "컴파일이 안 됩니다. `로그`가 `검사 끝`보다 나중에 나오게, `inline`은 그대로 두고 고치세요."
+  buggy: |
+    val jobs = mutableListOf<() -> Unit>()
+
+    inline fun check(test: () -> Boolean, onDone: () -> Unit) {
+        if (test()) jobs += onDone
+        println("검사 끝")
+    }
+
+    fun main() {
+        check({ true }, { println("로그") })
+        jobs.forEach { it() }
+    }
+  code: |
+    val jobs = mutableListOf<() -> Unit>()
+
+    inline fun check(test: () -> Boolean, noinline onDone: () -> Unit) {
+        if (test()) jobs += onDone
+        println("검사 끝")
+    }
+
+    fun main() {
+        check({ true }, { println("로그") })
+        jobs.forEach { it() }
+    }
+  expected: |
+    검사 끝
+    로그
+  requires:
+    - { pattern: 'inline fun check', message: "`inline`은 그대로 두세요." }
+  hints:
+    - "붙여 넣은 람다는 객체가 아니라서 리스트에 담을 수 없습니다."
+    - "그 인자만 붙여 넣지 말라고 표시합니다."
+  explain: "`test`는 여전히 붙여 넣고, `onDone`만 객체로 만듭니다."
+- id: 3
+  type: quiz
+  title: 어디까지 끝날까
+  prompt: |
+    출력은 무엇일까요?
+
+    ```kotlin
+    inline fun run2(block: () -> Unit) { block(); print("B") }
+
+    fun work() {
+        run2 { print("A"); return }
+        print("C")
+    }
+
+    fun main() { work(); print("D") }
+    ```
+  choices: ["`ABCD`", "`ABD`", "`AD`", "`ACD`"]
+  answer: 2
+  explain: "`return`이 `work`의 코드에 그대로 붙으므로 `work`가 바로 끝납니다. `B`와 `C`는 실행되지 않습니다."

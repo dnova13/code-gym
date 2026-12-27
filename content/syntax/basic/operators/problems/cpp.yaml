@@ -1,0 +1,67 @@
+- id: 1
+  type: blank
+  title: 계산과 비교
+  prompt: 몫을 구하고, 두 벡터의 내용이 같은지 비교하세요.
+  code: |
+    #include <iostream>
+    #include <vector>
+
+    int main() {
+        std::cout << 17 ⟦/⟧ 5 << " " << 17 ⟦%⟧ 5 << "\n";
+        std::vector<int> a{1, 2}, b{1, 2};
+        std::cout << (a ⟦==⟧ b ? "같다" : "다르다") << "\n";
+    }
+  expected: |
+    3 2
+    같다
+  hints:
+    - "정수끼리 나누면 몫만 남습니다."
+    - "C++에서는 벡터와 문자열의 내용을 바로 비교할 수 있습니다."
+  explain: "출력할 때 비교식은 괄호로 감싸야 합니다. `<<`가 `==`보다 먼저 계산되기 때문입니다."
+- id: 2
+  type: fix
+  title: 출력이 컴파일되지 않는다
+  prompt: "컴파일이 안 됩니다. `1`이 나오게 고치세요."
+  buggy: |
+    #include <iostream>
+
+    int main() {
+        int age = 20;
+        std::cout << age >= 13 && age <= 29 << "\n";
+    }
+  code: |
+    #include <iostream>
+
+    int main() {
+        int age = 20;
+        std::cout << (age >= 13 && age <= 29) << "\n";
+    }
+  expected: "1"
+  requires:
+    - { pattern: 'age\s*>=\s*13', message: "비교식은 남겨 두세요." }
+  hints:
+    - "`<<`는 비교 연산자보다 먼저 계산됩니다."
+    - "식 전체를 괄호로 감싸세요."
+  explain: "우선순위가 헷갈리면 외우지 말고 괄호를 칩니다."
+- id: 3
+  type: write
+  title: 범위 안으로 맞추기
+  prompt: "`value`가 `low`보다 작으면 `low`, `high`보다 크면 `high`, 아니면 그대로 반환하세요."
+  code: |
+    #include <algorithm>
+    #include <iostream>
+
+    int fit(int value, int low, int high) {
+        // <solve> return value;
+        return std::clamp(value, low, high);
+        // <end>
+    }
+
+    int main() {
+        std::cout << fit(5, 0, 10) << " " << fit(-3, 0, 10) << " " << fit(99, 0, 10) << "\n";
+    }
+  expected: 5 0 10
+  hints:
+    - "삼항 연산자를 두 번 이어 써도 됩니다."
+    - "C++17부터 `std::clamp`가 있습니다."
+  explain: "`std::max(low, std::min(value, high))`도 같은 뜻입니다."

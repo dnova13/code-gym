@@ -1,0 +1,78 @@
+- id: 1
+  type: blank
+  title: 두 수 읽어서 더하기
+  prompt: 공백으로 나뉜 두 정수를 읽어 합을 출력하세요.
+  code: |
+    #include <iostream>
+
+    int main() {
+        int a, b;
+        std::⟦cin⟧ ⟦>>⟧ a >> b;
+        std::⟦cout⟧ ⟦<<⟧ a + b << "\n";
+    }
+  tests:
+    - { stdin: "3 5\n", expected: "8" }
+    - { stdin: "-2 10\n", expected: "8" }
+  hints:
+    - "c 뒤에 in과 out을 붙입니다."
+    - "화살표는 값이 흘러가는 방향입니다. 입력은 변수 쪽으로 갑니다."
+  explain: "입력이 많으면 `std::ios::sync_with_stdio(false);`와 `std::cin.tie(nullptr);`을 맨 앞에 두면 훨씬 빨라집니다."
+- id: 2
+  type: fix
+  title: 이름이 비어 있다
+  prompt: "나이 다음 줄에 이름이 있습니다. `lee min (20)`이 나와야 하는데 이름이 비어 있습니다. 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        int age;
+        std::string name;
+        std::cin >> age;
+        std::getline(std::cin, name);
+        std::cout << name << " (" << age << ")\n";
+    }
+  code: |
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        int age;
+        std::string name;
+        std::cin >> age;
+        std::getline(std::cin >> std::ws, name);
+        std::cout << name << " (" << age << ")\n";
+    }
+  tests:
+    - { stdin: "20\nlee min\n", expected: "lee min (20)" }
+    - { stdin: "31\nkim\n", expected: "kim (31)" }
+  hints:
+    - "`>>`는 숫자만 읽고 뒤의 줄바꿈은 남겨 둡니다."
+    - "`std::cin.ignore()`로 하나를 버리거나, `std::cin >> std::ws`로 공백을 건너뜁니다."
+  explain: "Java의 `nextInt()`와 `nextLine()`을 섞을 때와 똑같은 문제입니다."
+- id: 3
+  type: write
+  title: 표처럼 맞춰 출력하기
+  prompt: "점수를 4칸 오른쪽 맞춤, 평균을 소수 첫째 자리까지 출력하세요. 두 값은 `|`로 잇습니다."
+  code: |
+    #include <iomanip>
+    #include <iostream>
+
+    void row(int score, double average) {
+        // <solve> std::cout << score << average << "\n";
+        std::cout << std::setw(4) << score << "|" << std::fixed << std::setprecision(1) << average << "\n";
+        // <end>
+    }
+
+    int main() {
+        std::cout << "점수\n";
+        row(95, 88.3);
+        row(7, 9);
+    }
+  expected: |
+    점수
+      95|88.3
+       7|9.0
+  hints:
+    - "`<iomanip>`의 `setw`, `fixed`, `setprecision`을 씁니다."
+  explain: "`setw`는 바로 다음 값 하나에만 적용되고, `fixed`와 `setprecision`은 계속 유지됩니다."

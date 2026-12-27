@@ -1,0 +1,81 @@
+- id: 1
+  type: blank
+  title: 설정을 기억하는 함수
+  prompt: 할인율을 기억하는 함수를 돌려주세요.
+  code: |
+    import java.util.function.*;
+
+    public class Main {
+        static ⟦IntUnaryOperator⟧ discount(int percent) {
+            return ⟦price⟧ -> price * (100 - percent) / 100;
+        }
+
+        public static void main(String[] args) {
+            var sale = discount(10);
+            System.out.println(sale.⟦applyAsInt⟧(1000) + " " + sale.applyAsInt(500));
+        }
+    }
+  expected: 900 450
+  hints:
+    - "`int`를 받아 `int`를 돌려주는 함수형 인터페이스입니다. Int와 UnaryOperator를 붙입니다."
+    - "그 인터페이스의 메서드는 apply로 시작해 AsInt로 끝납니다."
+  explain: "`Function<Integer, Integer>`를 써도 됩니다. 그때는 `apply`로 부르고, 숫자가 객체로 바뀌는 비용이 조금 듭니다."
+- id: 2
+  type: fix
+  title: 바깥 변수를 바꿀 수 없다
+  prompt: "컴파일이 안 됩니다. 합 `6`이 나오게 고치세요. `forEach`는 그대로 씁니다."
+  buggy: |
+    import java.util.*;
+    import java.util.concurrent.atomic.AtomicInteger;
+
+    public class Main {
+        public static void main(String[] args) {
+            int sum = 0;
+            List.of(1, 2, 3).forEach(n -> sum += n);
+            System.out.println(sum);
+        }
+    }
+  code: |
+    import java.util.*;
+    import java.util.concurrent.atomic.AtomicInteger;
+
+    public class Main {
+        public static void main(String[] args) {
+            AtomicInteger sum = new AtomicInteger();
+            List.of(1, 2, 3).forEach(n -> sum.addAndGet(n));
+            System.out.println(sum);
+        }
+    }
+  expected: "6"
+  requires:
+    - { pattern: 'forEach', message: "`forEach`를 쓰세요." }
+  hints:
+    - "람다는 한 번만 대입한 변수만 쓸 수 있습니다."
+    - "변수를 바꾸는 대신, 값을 담은 객체의 안을 바꿉니다."
+  explain: "Java는 변수를 복사해서 기억합니다. 복사본만 바뀌는 혼란을 막으려고 아예 금지했습니다. 합계라면 `mapToInt(n -> n).sum()`이 가장 좋습니다."
+- id: 3
+  type: write
+  title: 카운터 만들기
+  prompt: "부를 때마다 1씩 커지는 함수를 돌려주는 `counter`를 완성하세요. 처음 부르면 `1`입니다."
+  code: |
+    import java.util.function.IntSupplier;
+
+    public class Main {
+        static IntSupplier counter() {
+            // <solve> return () -> 1;
+            int[] count = {0};
+            return () -> ++count[0];
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            IntSupplier a = counter(), b = counter();
+            a.getAsInt();
+            a.getAsInt();
+            System.out.println(a.getAsInt() + " " + b.getAsInt());
+        }
+    }
+  expected: 3 1
+  hints:
+    - "칸이 하나인 배열이나 `AtomicInteger`에 값을 담습니다."
+  explain: "배열 변수 `count`는 한 번만 대입됐고, 바뀌는 것은 배열의 안쪽이라 허용됩니다."

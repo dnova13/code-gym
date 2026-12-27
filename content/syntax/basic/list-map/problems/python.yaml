@@ -1,0 +1,63 @@
+- id: 1
+  type: blank
+  title: 리스트와 딕셔너리
+  prompt: 값을 추가하고, 마지막 값과 없는 키의 기본값을 꺼내세요.
+  code: |
+    nums = [1, 2]
+    nums.⟦append⟧(3)
+    print(nums[⟦-1⟧], ⟦len⟧(nums))
+
+    ages = {"kim": 20}
+    print(ages.⟦get⟧("lee", 0))
+    for name, age in ages.⟦items⟧():
+        print(name, age)
+  expected: |
+    3 3
+    0
+    kim 20
+  hints:
+    - "리스트에 추가하는 단어는 '덧붙이다'라는 뜻입니다."
+    - "`ages[\"lee\"]`는 없는 키라 에러가 납니다."
+  explain: "`d[\"키\"]`는 꼭 있어야 할 때, `d.get(\"키\", 기본값)`은 없을 수도 있을 때 씁니다."
+- id: 2
+  type: fix
+  title: 원본까지 바뀐다
+  prompt: "`[1, 2]`와 `[1, 2, 3]`이 나와야 하는데 둘 다 바뀝니다. 고치세요."
+  buggy: |
+    original = [1, 2]
+    changed = original
+    changed.append(3)
+    print(original)
+    print(changed)
+  code: |
+    original = [1, 2]
+    changed = original.copy()
+    changed.append(3)
+    print(original)
+    print(changed)
+  expected: |
+    [1, 2]
+    [1, 2, 3]
+  hints:
+    - "`=`는 복사하지 않습니다. 같은 리스트에 이름을 하나 더 붙입니다."
+    - "`copy()`나 `original[:]`로 새 리스트를 만듭니다."
+  explain: "안에 또 리스트가 있으면 `copy()`로는 안쪽까지 복사되지 않습니다. 그때는 `copy.deepcopy`를 씁니다."
+- id: 3
+  type: write
+  title: 첫 글자로 묶기
+  prompt: "단어를 첫 글자로 묶는 `group`을 완성하세요."
+  code: |
+    def group(words: list[str]) -> dict[str, list[str]]:
+        result = {}
+        # <solve>
+        for word in words:
+            result.setdefault(word[0], []).append(word)
+        # <end>
+        return result
+
+    print(group(["ant", "bee", "ape"]))
+  expected: "{'a': ['ant', 'ape'], 'b': ['bee']}"
+  hints:
+    - "처음 보는 글자면 빈 리스트를 먼저 넣어야 합니다."
+    - "`setdefault(키, [])`는 없으면 넣고, 있으면 있던 것을 돌려줍니다."
+  explain: "`collections.defaultdict(list)`를 쓰면 `result[word[0]].append(word)`만으로 됩니다."

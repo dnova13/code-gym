@@ -1,0 +1,59 @@
+- id: 1
+  type: blank
+  title: 타입 적기
+  prompt: 각 값에 맞는 타입을 적으세요.
+  code: |
+    const count: ⟦number⟧ = 3;
+    const label: ⟦string⟧ = "개";
+    const active: ⟦boolean⟧ = true;
+    const tags: ⟦string[]⟧ = ["a", "b"];
+    console.log(count + label, active, tags.length);
+  expected: 3개 true 2
+  hints:
+    - "모두 소문자로 시작합니다."
+    - "배열은 `타입[]`으로 씁니다."
+  explain: "대문자 `String`, `Number`는 값을 감싼 객체의 타입이라 쓰지 않습니다."
+- id: 2
+  type: write
+  title: unknown 좁히기
+  prompt: |
+    `describe`를 완성하세요. `x`의 타입은 `unknown`으로 둡니다.
+    - 숫자면 두 배로 만든 값을 문자열로
+    - 문자열이면 대문자로
+    - 그 밖에는 `모름`
+  code: |
+    function describe(x: unknown): string {
+      // <solve> return "";
+      if (typeof x === "number") return String(x * 2);
+      if (typeof x === "string") return x.toUpperCase();
+      return "모름";
+      // <end>
+    }
+
+    console.log(describe(21), describe("ts"), describe(null));
+  expected: 42 TS 모름
+  forbids:
+    - { pattern: '\bany\b|\bas\s', message: "`any`나 `as` 없이 `typeof`로 확인하세요." }
+  hints:
+    - "`typeof x === \"number\"`로 확인하면 그 안에서는 `x`가 `number`가 됩니다."
+  explain: "`unknown`은 확인하기 전에는 아무것도 못 하게 막습니다. 검사를 꺼 버리는 `any`보다 안전합니다."
+- id: 3
+  type: fix
+  title: null을 객체로 착각했다
+  prompt: "`isObject(null)`이 `false`가 나오게 고치세요."
+  buggy: |
+    function isObject(x: unknown): boolean {
+      return typeof x === "object";
+    }
+
+    console.log(isObject({ a: 1 }), isObject(null), isObject("a"));
+  code: |
+    function isObject(x: unknown): boolean {
+      return typeof x === "object" && x !== null;
+    }
+
+    console.log(isObject({ a: 1 }), isObject(null), isObject("a"));
+  expected: true false false
+  hints:
+    - "`typeof null`은 `\"object\"`입니다."
+  explain: "언어 초기의 실수가 호환성 때문에 남아 있습니다. 객체인지 볼 때는 항상 `null`을 함께 확인합니다."

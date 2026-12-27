@@ -1,0 +1,110 @@
+- id: 1
+  type: blank
+  title: 타입 인자와 조건
+  prompt: 비교할 수 있는 타입을 모두 받는 `Biggest`를 완성하세요.
+  code: |
+    package main
+
+    import (
+    	"cmp"
+    	"fmt"
+    )
+
+    func Biggest⟦[T cmp.Ordered]⟧(a, b ⟦T⟧) T {
+    	if a > b {
+    		return a
+    	}
+    	return b
+    }
+
+    type Box[T ⟦any⟧] struct{ Value T }
+
+    func main() {
+    	fmt.Println(Biggest(3, 9), Biggest("b", "a"))
+    	fmt.Println(Box⟦[int]⟧{Value: 5}.Value)
+    }
+  expected: |
+    9 b
+    5
+  hints:
+    - "Go의 타입 인자는 꺾쇠가 아니라 대괄호입니다."
+    - "아무 타입이나 된다는 조건은 짧은 단어 하나입니다."
+  explain: "`cmp.Ordered`는 `<`, `>`로 비교할 수 있는 타입을 모아 둔 조건입니다."
+- id: 2
+  type: write
+  title: 조건에 맞는 것만 고르기
+  prompt: "어떤 타입의 슬라이스든 `keep`이 참인 것만 남기는 `Filter`를 만드세요."
+  code: |
+    package main
+
+    import "fmt"
+
+    // <solve> func Filter[T any](items []T, keep func(T) bool) []T { return items }
+    func Filter[T any](items []T, keep func(T) bool) []T {
+    	var result []T
+    	for _, item := range items {
+    		if keep(item) {
+    			result = append(result, item)
+    		}
+    	}
+    	return result
+    }
+    // <end>
+
+    func main() {
+    	fmt.Println(Filter([]int{1, 2, 3, 4}, func(n int) bool { return n%2 == 0 }))
+    	fmt.Println(Filter([]string{"go", "java"}, func(s string) bool { return len(s) < 3 }))
+    }
+  expected: |
+    [2 4]
+    [go]
+  hints:
+    - "조건 함수의 타입은 `func(T) bool`입니다."
+  explain: "부를 때 타입을 적지 않아도 인자를 보고 `T`를 정합니다."
+- id: 3
+  type: fix
+  title: 더할 수 없는 타입
+  prompt: "컴파일이 안 됩니다. 정수와 소수를 모두 더할 수 있게 `Sum`의 조건을 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func Sum[T any](nums []T) T {
+    	var total T
+    	for _, n := range nums {
+    		total += n
+    	}
+    	return total
+    }
+
+    func main() {
+    	fmt.Println(Sum([]int{1, 2}), Sum([]float64{0.5, 1}))
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    type Number interface {
+    	~int | ~float64
+    }
+
+    func Sum[T Number](nums []T) T {
+    	var total T
+    	for _, n := range nums {
+    		total += n
+    	}
+    	return total
+    }
+
+    func main() {
+    	fmt.Println(Sum([]int{1, 2}), Sum([]float64{0.5, 1}))
+    }
+  expected: 3 1.5
+  requires:
+    - { pattern: 'func Sum\[', message: "제네릭 함수로 두세요." }
+  hints:
+    - "`any`인 타입에는 `+`를 쓸 수 있다는 보장이 없습니다."
+    - "인터페이스 안에 `int | float64`처럼 허용할 타입을 적습니다."
+  explain: "물결표 `~int`는 `type Age int`처럼 `int`를 바탕으로 만든 타입까지 포함합니다."

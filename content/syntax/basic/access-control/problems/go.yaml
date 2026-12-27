@@ -1,0 +1,101 @@
+- id: 1
+  type: blank
+  title: 첫 글자로 정하기
+  prompt: "이름은 다른 패키지에서도 보이게, 점수는 감추고 읽는 메서드만 열어 두세요."
+  code: |
+    package main
+
+    import "fmt"
+
+    type Player struct {
+    	⟦Name⟧  string
+    	⟦score⟧ int
+    }
+
+    func (p *Player) Win() { p.score += 10 }
+
+    func (p Player) ⟦Score⟧() int { return p.score }
+
+    func main() {
+    	p := Player{Name: "kim"}
+    	p.Win()
+    	fmt.Println(p.Name, p.Score())
+    }
+  expected: kim 10
+  hints:
+    - "대문자로 시작하면 공개, 소문자로 시작하면 패키지 안에서만 보입니다."
+    - "읽는 메서드에는 Get을 붙이지 않는 것이 Go의 관례입니다."
+  explain: "필드와 메서드의 이름이 같을 수 없어서, 소문자 필드와 대문자 메서드를 짝지어 씁니다."
+- id: 2
+  type: fix
+  title: JSON이 비어 있다
+  prompt: "`{\"name\":\"kim\",\"age\":20}`이 나와야 하는데 `{}`가 나옵니다. 고치세요."
+  buggy: |
+    package main
+
+    import (
+    	"encoding/json"
+    	"fmt"
+    )
+
+    type User struct {
+    	name string
+    	age  int
+    }
+
+    func main() {
+    	b, _ := json.Marshal(User{name: "kim", age: 20})
+    	fmt.Println(string(b))
+    }
+  code: |
+    package main
+
+    import (
+    	"encoding/json"
+    	"fmt"
+    )
+
+    type User struct {
+    	Name string `json:"name"`
+    	Age  int    `json:"age"`
+    }
+
+    func main() {
+    	b, _ := json.Marshal(User{Name: "kim", Age: 20})
+    	fmt.Println(string(b))
+    }
+  expected: '{"name":"kim","age":20}'
+  requires:
+    - { pattern: 'json\.Marshal', message: "`json.Marshal`로 만드세요." }
+  hints:
+    - "`encoding/json`은 다른 패키지라서 소문자 필드를 볼 수 없습니다."
+    - "JSON에 쓸 이름은 타입 뒤에 백틱으로 `json:\"name\"`이라고 적습니다."
+  explain: "Go를 배울 때 거의 모두 한 번은 겪는 문제입니다."
+- id: 3
+  type: write
+  title: 올바른 값만 만들기
+  prompt: "`NewPercent(n)`을 만드세요. 0~100 밖이면 가까운 끝값으로 맞춥니다. 값은 감추고 `Value()`로 읽습니다."
+  code: |
+    package main
+
+    import "fmt"
+
+    // <solve> type Percent struct{ Val int }; func NewPercent(n int) Percent { return Percent{n} }; func (p Percent) Value() int { return p.Val }
+    type Percent struct{ value int }
+
+    func NewPercent(n int) Percent {
+    	return Percent{value: max(0, min(100, n))}
+    }
+
+    func (p Percent) Value() int { return p.value }
+    // <end>
+
+    func main() {
+    	fmt.Println(NewPercent(50).Value(), NewPercent(130).Value(), NewPercent(-5).Value())
+    }
+  expected: 50 100 0
+  requires:
+    - { pattern: 'struct\s*\{\s*[a-z]', message: "필드를 소문자로 시작해 감추세요." }
+  hints:
+    - "Go 1.21부터 `min`과 `max`를 바로 쓸 수 있습니다."
+  explain: "그래도 다른 패키지에서 `Percent{}`는 만들 수 있습니다. 그래서 Go에서는 빈 값도 쓸 만하게 설계합니다."

@@ -1,0 +1,103 @@
+- id: 1
+  type: blank
+  title: 더하기 만들기
+  prompt: 돈을 더하고 비교할 수 있게 하세요.
+  code: |
+    #include <iostream>
+
+    struct Money {
+        int won;
+
+        Money& ⟦operator+=⟧(const Money& o) {
+            won += o.won;
+            return ⟦*this⟧;
+        }
+        auto operator⟦<=>⟧(const Money&) const = ⟦default⟧;
+    };
+
+    Money operator+(Money a, const Money& b) { return a += b; }
+
+    int main() {
+        Money a{1000}, b{500};
+        std::cout << (a + b).won << " " << (a > b) << " " << a.won << "\n";
+    }
+  expected: 1500 1 1000
+  hints:
+    - "비교 여섯 개를 한 번에 만드는, 우주선처럼 생긴 기호입니다."
+    - "자기 자신을 돌려줘야 `a += b += c`처럼 이어 쓸 수 있습니다."
+  explain: "`+`는 `a`를 값으로 받았으므로 원래 `a`는 그대로입니다."
+- id: 2
+  type: fix
+  title: 더했더니 원래 값이 바뀐다
+  prompt: "`4 6 1 2`가 나와야 하는데 `4 6 4 6`이 나옵니다. 고치세요."
+  buggy: |
+    #include <iostream>
+
+    struct Vec {
+        int x, y;
+        Vec& operator+(const Vec& o) {
+            x += o.x;
+            y += o.y;
+            return *this;
+        }
+    };
+
+    int main() {
+        Vec a{1, 2}, b{3, 4};
+        Vec c = a + b;
+        std::cout << c.x << " " << c.y << " " << a.x << " " << a.y << "\n";
+    }
+  code: |
+    #include <iostream>
+
+    struct Vec {
+        int x, y;
+        Vec operator+(const Vec& o) const {
+            return {x + o.x, y + o.y};
+        }
+    };
+
+    int main() {
+        Vec a{1, 2}, b{3, 4};
+        Vec c = a + b;
+        std::cout << c.x << " " << c.y << " " << a.x << " " << a.y << "\n";
+    }
+  expected: 4 6 1 2
+  requires:
+    - { pattern: 'a \+ b', message: "`main`은 그대로 두세요." }
+  hints:
+    - "`+`는 새 값을 만들어야 합니다. 자신을 바꾸는 것은 `+=`의 일입니다."
+  explain: "뒤에 `const`를 붙이면 실수로 필드를 바꿀 때 컴파일러가 막아 줍니다."
+- id: 3
+  type: write
+  title: 음수 자리 허용하기
+  prompt: "`list[-1]`이 마지막 값을 가리키는 `[]`를 완성하세요. 값을 바꿀 수도 있어야 합니다."
+  code: |
+    #include <iostream>
+    #include <vector>
+
+    class List {
+    public:
+        List(std::initializer_list<int> items) : items_(items) {}
+
+        // <solve> int& operator[](int) { return items_[0]; }
+        int& operator[](int i) {
+            int n = static_cast<int>(items_.size());
+            return items_[static_cast<std::size_t>(i < 0 ? n + i : i)];
+        }
+        // <end>
+
+    private:
+        std::vector<int> items_;
+    };
+
+    int main() {
+        List list{1, 2, 3};
+        list[-1] = 30;
+        std::cout << list[0] << " " << list[2] << " " << list[-2] << "\n";
+    }
+  expected: 1 30 2
+  hints:
+    - "참조(`int&`)를 돌려줘야 `list[-1] = 30`이 됩니다."
+    - "음수면 길이를 더합니다."
+  explain: "`const List`에서도 읽을 수 있게 하려면 `const int& operator[](int) const`도 함께 만듭니다."

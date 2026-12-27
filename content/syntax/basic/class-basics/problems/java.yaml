@@ -1,0 +1,103 @@
+- id: 1
+  type: blank
+  title: 필드와 생성자
+  prompt: 생성자에서 필드를 채우고 객체를 만드세요.
+  code: |
+    public class Main {
+        static class Player {
+            private ⟦final⟧ String name;
+            private int score = 0;
+
+            ⟦Player⟧(String name) {
+                ⟦this⟧.name = name;
+            }
+
+            void win() { score += 10; }
+
+            String show() { return name + " " + score; }
+        }
+
+        public static void main(String[] args) {
+            Player p = ⟦new⟧ Player("kim");
+            p.win();
+            System.out.println(p.show());
+        }
+    }
+  expected: kim 10
+  requires:
+    - { pattern: 'final\s+String\s+name', message: "`name`은 다시 대입할 수 없게 만드세요." }
+  hints:
+    - "생성자는 클래스와 이름이 같고 반환 타입이 없습니다."
+    - "인자와 필드의 이름이 같으면 필드 앞에 '이 객체'를 뜻하는 단어를 붙입니다."
+  explain: "생성자에 `void`를 붙이면 생성자가 아니라 이름만 같은 메서드가 됩니다."
+- id: 2
+  type: fix
+  title: 이름이 null이다
+  prompt: "`kim`이 나와야 하는데 `null`이 나옵니다. 고치세요."
+  buggy: |
+    public class Main {
+        static class User {
+            String name;
+
+            User(String name) {
+                name = name;
+            }
+        }
+
+        public static void main(String[] args) {
+            System.out.println(new User("kim").name);
+        }
+    }
+  code: |
+    public class Main {
+        static class User {
+            String name;
+
+            User(String name) {
+                this.name = name;
+            }
+        }
+
+        public static void main(String[] args) {
+            System.out.println(new User("kim").name);
+        }
+    }
+  expected: kim
+  hints:
+    - "생성자 안의 `name`은 둘 다 인자를 가리킵니다."
+  explain: "인자가 같은 이름의 필드를 가린 것입니다. 필드를 `final`로 두면 이런 실수를 컴파일러가 잡아 줍니다."
+- id: 3
+  type: write
+  title: 출력 모양 정하기
+  prompt: "`System.out.println(p)`이 `(3, 4)`를 출력하도록 `Point`를 완성하세요."
+  code: |
+    public class Main {
+        static class Point {
+            private final int x;
+            private final int y;
+
+            Point(int x, int y) {
+                this.x = x;
+                this.y = y;
+            }
+
+            // <solve>
+            @Override
+            public String toString() {
+                return "(" + x + ", " + y + ")";
+            }
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            Point p = new Point(3, 4);
+            System.out.println(p);
+        }
+    }
+  expected: (3, 4)
+  requires:
+    - { pattern: 'toString', message: "`toString` 메서드를 만드세요." }
+  hints:
+    - "객체를 출력하면 `toString()`의 결과가 나옵니다."
+    - "`public String toString()`을 다시 정의합니다."
+  explain: "`@Override`를 붙이면 이름을 잘못 적었을 때 컴파일러가 알려줍니다."

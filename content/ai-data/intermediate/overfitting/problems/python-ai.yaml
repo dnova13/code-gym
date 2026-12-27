@@ -1,0 +1,66 @@
+- id: 1
+  type: blank
+  title: 다섯 번 나눠 보기
+  prompt: 5조각 교차 검증의 평균 점수를 구하세요.
+  code: |
+    from sklearn.datasets import load_iris
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import cross_val_score
+
+    X, y = load_iris(return_X_y=True)
+    model = LogisticRegression(max_iter=1000)
+    scores = ⟦cross_val_score⟧(model, X, y, ⟦cv⟧=5)
+    print(len(scores), bool(scores.⟦mean⟧() > 0.95))
+  expected: "5 True"
+  hints:
+    - "함수 이름은 '교차(cross) 검증(validation) 점수(score)'의 줄임입니다."
+  explain: "모델을 5번 새로 배우므로 5배 오래 걸립니다. 큰 신경망에서는 한 번만 나눈 검증 데이터를 쓰는 일이 많습니다."
+- id: 2
+  type: write
+  title: 알맞은 깊이 고르기
+  prompt: |
+    `pick_depth(X, y, depths)`를 만드세요. 깊이마다 5조각 교차 검증을 하고, **평균 점수가 가장 높은 깊이**를 돌려줍니다. 점수가 같으면 앞의 것입니다.
+
+    모델은 `DecisionTreeRegressor(max_depth=깊이, random_state=0)`입니다.
+  code: |
+    import numpy as np
+    from sklearn.model_selection import cross_val_score
+    from sklearn.tree import DecisionTreeRegressor
+
+    def pick_depth(X, y, depths):
+        # <solve> return depths[-1]
+        def score(depth):
+            model = DecisionTreeRegressor(max_depth=depth, random_state=0)
+            return cross_val_score(model, X, y, cv=5).mean()
+
+        return max(depths, key=score)
+        # <end>
+  suffix: |
+    from sklearn.model_selection import GridSearchCV
+
+    rng = np.random.default_rng(0)
+    X = rng.uniform(0, 6, (120, 1))
+    for noise in [0.0, 0.3, 1.0]:
+        y = np.sin(X.ravel()) + rng.normal(0, noise, 120)
+        search = GridSearchCV(DecisionTreeRegressor(random_state=0), {"max_depth": [1, 2, 3, 5, 8, 12]}, cv=5).fit(X, y)
+        mine = pick_depth(X, y, [1, 2, 3, 5, 8, 12])
+        print("맞음" if mine == search.best_params_["max_depth"] else f"틀림: {mine}")
+  expected: |
+    맞음
+    맞음
+    맞음
+  hints:
+    - "깊이 하나의 점수를 구하는 함수를 먼저 만듭니다."
+    - "`max(depths, key=함수)`는 함수의 값이 가장 큰 것을 고릅니다."
+  explain: "`GridSearchCV`가 하는 일이 이것입니다. 가장 깊은 트리가 늘 좋은 것은 아닙니다."
+- id: 3
+  type: quiz
+  title: 무엇부터 해 볼까
+  prompt: 학습 정확도 99%, 검증 정확도 70%입니다. 도움이 되지 **않을** 것은?
+  choices:
+    - "층과 뉴런을 더 늘린다"
+    - "학습 데이터를 더 모은다"
+    - "드롭아웃을 넣는다"
+    - "검증 점수가 나빠지기 전에 멈춘다"
+  answer: 0
+  explain: "이미 외울 만큼 큰 모델입니다. 더 키우면 더 잘 외울 뿐입니다."

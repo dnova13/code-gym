@@ -1,0 +1,76 @@
+- id: 1
+  type: blank
+  title: 알맞은 타입과 출력 기호
+  prompt: 80억을 담을 수 있는 타입을 고르고, 출력 기호를 채우세요.
+  code: |
+    #include <stdio.h>
+
+    int main(void) {
+        ⟦long long⟧ population = 8000000000LL;
+        ⟦double⟧ ratio = 0.25;
+        char initial = 'C';
+        printf("%lld %.2f ⟦%c⟧\n", population, ratio, initial);
+        return 0;
+    }
+  expected: 8000000000 0.25 C
+  hints:
+    - "출력 기호가 `%lld`인 타입입니다."
+    - "글자 하나는 character의 첫 글자입니다."
+  explain: "`printf`의 기호와 실제 타입이 다르면 엉뚱한 값이 나옵니다. 컴파일러 경고(`-Wall`)를 꼭 켜세요."
+- id: 2
+  type: fix
+  title: 하루를 밀리초로 바꾸기
+  prompt: "30일은 `2592000000`밀리초인데 계산이 넘칩니다. 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    int main(void) {
+        int days = 30;
+        long long millis = days * 24 * 60 * 60 * 1000;
+        printf("%lld\n", millis);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    int main(void) {
+        int days = 30;
+        long long millis = days * 24LL * 60 * 60 * 1000;
+        printf("%lld\n", millis);
+        return 0;
+    }
+  expected: "2592000000"
+  requires:
+    - { pattern: 'days[^\n]*\*', message: "`days`로 계산하세요." }
+  hints:
+    - "`int`끼리 곱하면 결과도 `int`입니다. 중간에 이미 넘칩니다."
+    - "숫자 뒤에 `LL`을 붙이면 `long long`입니다."
+  explain: "부호 있는 정수가 넘치면 결과를 보장하지 않습니다. 여기서는 검사 도구가 켜져 있어서 바로 멈춥니다."
+- id: 3
+  type: write
+  title: 거의 같은 실수
+  prompt: "두 실수의 차이가 `1e-9`보다 작으면 `true`를 반환하는 `nearly_equal`을 완성하세요."
+  code: |
+    #include <math.h>
+    #include <stdbool.h>
+    #include <stdio.h>
+
+    bool nearly_equal(double a, double b) {
+        // <solve> return a == b;
+        return fabs(a - b) < 1e-9;
+        // <end>
+    }
+
+    int main(void) {
+        printf("%d\n", nearly_equal(0.1 + 0.2, 0.3));
+        printf("%d\n", nearly_equal(0.1, 0.2));
+        printf("%d\n", nearly_equal(0.2, 0.1));
+        return 0;
+    }
+  expected: |
+    1
+    0
+    0
+  hints:
+    - "`<math.h>`의 `fabs`는 실수의 절댓값입니다."
+  explain: "`abs`는 정수용이라 실수를 넣으면 소수점이 버려집니다. 실수에는 `fabs`를 씁니다."

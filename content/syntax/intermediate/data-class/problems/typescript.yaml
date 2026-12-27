@@ -1,0 +1,61 @@
+- id: 1
+  type: blank
+  title: 바꿀 수 없는 객체와 복사
+  prompt: 바꿀 수 없는 타입을 만들고, 일부만 바꿔 복사하고, 이름으로 꺼내세요.
+  code: |
+    type Point = { ⟦readonly⟧ x: number; readonly y: number };
+
+    const a: Point = { x: 1, y: 2 };
+    const b: Point = { ⟦...a⟧, x: 5 };
+    const ⟦{ x, y }⟧ = b;
+    console.log(a, b, x + y);
+  expected: "{ x: 1, y: 2 } { x: 5, y: 2 } 7"
+  hints:
+    - "'읽기만'이라는 뜻의 단어입니다."
+    - "분해할 때는 중괄호 안에 속성 이름을 적습니다."
+  explain: "`Readonly<{ x: number; y: number }>`로 한 번에 적을 수도 있습니다."
+- id: 2
+  type: fix
+  title: 같은 좌표를 찾지 못한다
+  prompt: "`true`가 나와야 하는데 `false`가 나옵니다. 고치세요."
+  buggy: |
+    type Cell = { row: number; col: number };
+
+    const visited: Cell[] = [{ row: 0, col: 1 }];
+    const has = (cell: Cell): boolean => visited.includes(cell);
+
+    console.log(has({ row: 0, col: 1 }), has({ row: 9, col: 9 }));
+  code: |
+    type Cell = { row: number; col: number };
+
+    const visited: Cell[] = [{ row: 0, col: 1 }];
+    const has = (cell: Cell): boolean =>
+      visited.some((c) => c.row === cell.row && c.col === cell.col);
+
+    console.log(has({ row: 0, col: 1 }), has({ row: 9, col: 9 }));
+  expected: true false
+  hints:
+    - "`includes`는 `===`로 비교합니다. 객체는 내용이 같아도 다른 것으로 봅니다."
+  explain: "많이 찾아야 하면 `` `${row},${col}` `` 같은 문자열을 만들어 `Set`에 넣는 것이 빠릅니다."
+- id: 3
+  type: write
+  title: 바꾸지 않고 바꾸기
+  prompt: "`name`이 같은 상품의 `count`만 1 늘린 **새 배열**을 돌려주세요. 원래 배열과 객체는 그대로여야 합니다."
+  code: |
+    type Item = { readonly name: string; readonly count: number };
+
+    function addOne(items: readonly Item[], name: string): Item[] {
+      // <solve> return [...items];
+      return items.map((item) => (item.name === name ? { ...item, count: item.count + 1 } : item));
+      // <end>
+    }
+
+    const cart: Item[] = [{ name: "사과", count: 1 }, { name: "배", count: 2 }];
+    console.log(addOne(cart, "배"));
+    console.log(cart[1]?.count);
+  expected: |
+    [ { name: '사과', count: 1 }, { name: '배', count: 3 } ]
+    2
+  hints:
+    - "`map`으로 하나씩 보면서 해당하는 것만 펼쳐서 새로 만듭니다."
+  explain: "React의 상태를 바꿀 때 쓰는 방식입니다. 새 객체여야 바뀐 것을 알아차립니다."

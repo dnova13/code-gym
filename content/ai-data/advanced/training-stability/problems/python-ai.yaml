@@ -1,0 +1,100 @@
+- id: 1
+  type: blank
+  title: 자르고 줄이기
+  prompt: 기울기의 길이를 1로 자르고, 두 에폭마다 학습률을 10분의 1로 줄이세요.
+  code: |
+    import torch
+    from torch import nn
+
+    model = nn.Linear(2, 1)
+    optimizer = torch.optim.SGD(model.parameters(), lr=1.0)
+    scheduler = torch.optim.lr_scheduler.StepLR(optimizer, ⟦step_size⟧=2, gamma=⟦0.1⟧)
+
+    for epoch in range(4):
+        loss = model(torch.ones(1, 2) * 1000).sum()
+        optimizer.zero_grad()
+        loss.backward()
+        nn.utils.⟦clip_grad_norm_⟧(model.parameters(), 1.0)
+        length = torch.cat([p.grad.ravel() for p in model.parameters()]).norm()
+        print(round(optimizer.param_groups[0]["lr"], 4), round(length.item(), 3))
+        optimizer.step()
+        ⟦scheduler⟧.step()
+  compare: float
+  expected: |
+    1 1
+    1 1
+    0.1 1
+    0.1 1
+  hints:
+    - "기울기(grad)의 길이(norm)를 자르는(clip) 함수입니다. 이름 끝의 `_`는 제자리에서 고친다는 뜻입니다."
+  explain: "자르지 않았다면 기울기의 길이가 1400이 넘어, 한 걸음에 아주 먼 곳으로 날아갔을 것입니다."
+- id: 2
+  type: write
+  title: 일찍 멈추기
+  prompt: |
+    `EarlyStopping`을 완성하세요. 에폭마다 `step(loss)`를 부릅니다. 가장 좋은 손실보다 **작아지지 않은 것이 `patience`번 이어지면** `True`(그만)를 돌려줍니다. 더 작아지면 횟수를 0으로 되돌립니다.
+  code: |
+    class EarlyStopping:
+        def __init__(self, patience):
+            self.patience = patience
+            self.best = float("inf")
+            self.bad = 0
+
+        def step(self, loss):
+            # <solve> return False
+            if loss < self.best:
+                self.best = loss
+                self.bad = 0
+            else:
+                self.bad += 1
+            return self.bad >= self.patience
+            # <end>
+  suffix: |
+    def stop_at(patience, losses):
+        stopper = EarlyStopping(patience)
+        for i, loss in enumerate(losses):
+            if stopper.step(loss):
+                return i, stopper.best
+        return "끝까지", stopper.best
+
+    losses = [5, 4, 3, 3.5, 3.2, 2.9, 3, 3, 3]
+    print(*stop_at(2, losses))
+    print(*stop_at(3, losses))
+    print(*stop_at(1, [3, 3]))
+    print(*stop_at(2, [3, 2, 1]))
+  expected: |
+    4 3
+    8 2.9
+    1 3
+    끝까지 1
+  hints:
+    - "`self.best`보다 작으면 새로 적고 횟수를 0으로 되돌립니다."
+    - "같은 값은 좋아진 것이 아닙니다."
+  explain: "실제로는 가장 좋을 때의 가중치도 저장해 두었다가 되돌립니다."
+- id: 3
+  type: fix
+  title: 손실이 무한대
+  prompt: "모델이 아주 자신 있게 틀렸더니 손실이 `inf`가 됩니다. 학습이 이어지도록 고치세요. 정답은 `200`입니다."
+  buggy: |
+    import torch
+
+    logits = torch.tensor([[0.0, 200.0]])   # 1번이라고 확신하는데
+    y = torch.tensor([0])                   # 정답은 0번
+
+    p = torch.softmax(logits, dim=1)
+    loss = -torch.log(p[0, y[0]])
+    print(loss.item())
+  code: |
+    import torch
+
+    logits = torch.tensor([[0.0, 200.0]])   # 1번이라고 확신하는데
+    y = torch.tensor([0])                   # 정답은 0번
+
+    loss = torch.nn.functional.cross_entropy(logits, y)
+    print(loss.item())
+  compare: float
+  expected: "200"
+  hints:
+    - "확률이 너무 작아 0으로 잘리고, `log(0)`은 음의 무한대입니다."
+    - "소프트맥스와 로그를 한꺼번에 계산하는 함수에 **점수를 그대로** 넣습니다."
+  explain: "`cross_entropy`는 나누기 전에 로그를 정리해 계산하므로 0이 나오지 않습니다."

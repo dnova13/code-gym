@@ -1,0 +1,71 @@
+- id: 1
+  type: blank
+  title: 텐서 기본
+  prompt: 텐서를 만들고 계산하세요.
+  code: |
+    import torch
+
+    a = torch.⟦tensor⟧([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+    w = torch.ones(3, 2)
+
+    print(*a.sum(⟦dim⟧=0).tolist())
+    print(*(a ⟦@⟧ w).shape)          # 행렬 곱
+    print((a @ w)[0, 0].⟦item⟧())    # 파이썬 숫자로 꺼내기
+    print(*a.⟦unsqueeze⟧(0).shape)   # 맨 앞에 크기 1인 방향 넣기
+  compare: float
+  expected: |
+    5 7 9
+    2 2
+    6
+    1 2 3
+  hints:
+    - "넘파이의 `axis`에 해당하는 이름입니다."
+    - "`(2, 3)`과 `(3, 2)`의 행렬 곱은 `(2, 2)`입니다."
+  explain: "`unsqueeze(0)`은 사진 한 장을 '한 장짜리 묶음'으로 만들 때 자주 씁니다."
+- id: 2
+  type: write
+  title: 사진을 모델에 맞게 바꾸기
+  prompt: |
+    사진 묶음은 `(장수, 높이, 너비, 색)` 모양이고 값은 0 ~ 255의 정수입니다. PyTorch의 합성곱은 `(장수, 색, 높이, 너비)` 모양의 `float32`를 받습니다. `prepare`를 완성하세요. 값은 0 ~ 1이 되게 합니다.
+  code: |
+    import torch
+
+    def prepare(images):
+        # <solve> return images
+        return images.permute(0, 3, 1, 2).float() / 255
+        # <end>
+  suffix: |
+    images = torch.zeros(4, 2, 5, 3, dtype=torch.uint8)
+    images[1, 0, 4, 2] = 255
+    images[3, 1, 0, 0] = 51
+    x = prepare(images)
+    print(*x.shape, x.dtype)
+    print(round(x[1, 2, 0, 4].item(), 2), round(x[3, 0, 1, 0].item(), 2), round(x.sum().item(), 2))
+  expected: |
+    4 3 2 5 torch.float32
+    1.0 0.2 1.2
+  hints:
+    - "`permute`에 원래 자리의 번호를 새 순서로 적습니다. 색은 3번 자리였습니다."
+    - "`reshape`로도 모양은 맞지만 내용이 뒤섞입니다."
+  explain: "torchvision의 `ToTensor`가 하는 일과 같습니다."
+- id: 3
+  type: fix
+  title: 종류가 달라서
+  prompt: "오류가 납니다. `w`는 바꾸지 말고 고치세요."
+  buggy: |
+    import torch
+
+    w = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
+    x = torch.tensor([1, 2])
+    print(*(w @ x).tolist())
+  code: |
+    import torch
+
+    w = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
+    x = torch.tensor([1, 2]).float()
+    print(*(w @ x).tolist())
+  compare: float
+  expected: "5 11"
+  hints:
+    - "`w.dtype`과 `x.dtype`을 출력해 보세요."
+  explain: "`torch.tensor([1, 2])`는 `int64`입니다. 처음부터 `[1.0, 2.0]`으로 쓰거나 `dtype=torch.float32`를 줘도 됩니다."

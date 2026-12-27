@@ -1,0 +1,70 @@
+- id: 1
+  type: blank
+  title: 얼리고 머리 바꾸기
+  prompt: 몸통은 얼리고, 머리만 3종류를 고르는 새 층으로 바꾸세요.
+  code: |
+    import torch
+    from torch import nn
+
+    class Net(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.body = nn.Sequential(nn.Linear(8, 16), nn.ReLU())
+            self.head = nn.Linear(16, 1000)
+
+        def forward(self, x):
+            return self.head(self.body(x))
+
+    model = Net()   # 이미 배운 모델이라고 합시다
+    for p in model.⟦parameters⟧():
+        p.⟦requires_grad⟧ = ⟦False⟧
+    model.head = nn.Linear(model.head.⟦in_features⟧, 3)
+
+    print(*model(torch.zeros(2, 8)).shape)
+    print(sum(p.numel() for p in model.parameters() if p.requires_grad))
+  expected: |
+    2 3
+    51
+  hints:
+    - "기울기를 구하지 않으면 고쳐지지 않습니다."
+    - "새 머리에 들어가는 수는 원래 머리와 같아야 합니다."
+  explain: "배우는 가중치는 16 × 3 + 3 = 51개뿐입니다. 새로 만든 층은 `requires_grad`가 켜져 있습니다."
+- id: 2
+  type: fix
+  title: 머리가 배우지 않는다
+  prompt: "머리를 새로 바꿨는데 배우는 가중치가 `0`개입니다. `51`이 나오도록 고치세요."
+  buggy: |
+    from torch import nn
+
+    model = nn.Sequential(nn.Linear(8, 16), nn.ReLU(), nn.Linear(16, 1000))
+
+    model[2] = nn.Linear(16, 3)
+    for p in model.parameters():
+        p.requires_grad = False
+
+    print(sum(p.numel() for p in model.parameters() if p.requires_grad))
+  code: |
+    from torch import nn
+
+    model = nn.Sequential(nn.Linear(8, 16), nn.ReLU(), nn.Linear(16, 1000))
+
+    for p in model.parameters():
+        p.requires_grad = False
+    model[2] = nn.Linear(16, 3)
+
+    print(sum(p.numel() for p in model.parameters() if p.requires_grad))
+  expected: "51"
+  hints:
+    - "얼리는 반복문이 새 머리까지 얼립니다."
+  explain: "또는 얼린 뒤 `for p in model[2].parameters(): p.requires_grad = True`로 풀어 줘도 됩니다."
+- id: 3
+  type: quiz
+  title: 어디까지 가르칠까
+  prompt: 일반 사진 100만 장으로 배운 모델을 가져왔습니다. 내 데이터는 **강아지 품종 사진 200장**입니다. 무엇부터 해 볼까요?
+  choices:
+    - "몸통을 얼리고 마지막 층만 새로 가르친다"
+    - "전체를 큰 학습률로 다시 가르친다"
+    - "가중치를 모두 지우고 처음부터 가르친다"
+    - "앞쪽 층만 새로 만들고 뒤쪽은 얼린다"
+  answer: 0
+  explain: "데이터가 적고 원래 데이터와 비슷합니다. 전체를 가르치면 200장을 외워 버리기 쉽습니다."

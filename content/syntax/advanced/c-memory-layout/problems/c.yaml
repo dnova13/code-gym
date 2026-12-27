@@ -1,0 +1,84 @@
+- id: 1
+  type: blank
+  title: 크기와 위치
+  prompt: 구조체의 크기와 필드의 위치를 알아내고, 순서를 바꿔 크기를 줄이세요.
+  code: |
+    #include <⟦stddef.h⟧>
+    #include <stdio.h>
+
+    struct A { char x; int n; char y; };
+    struct B { ⟦int n⟧; char x; char y; };
+
+    int main(void) {
+        printf("%zu %zu\n", ⟦sizeof⟧(struct A), sizeof(struct B));
+        printf("%zu\n", ⟦offsetof⟧(struct A, n));
+        return 0;
+    }
+  expected: |
+    12 8
+    4
+  hints:
+    - "앞에서 얼마나 떨어져 있는지(offset) 알려주는 매크로입니다."
+    - "가장 큰 필드를 맨 앞에 둡니다."
+  explain: "`A`는 1 + 빈칸 3 + 4 + 1 + 빈칸 3으로 12바이트, `B`는 4 + 1 + 1 + 빈칸 2로 8바이트입니다."
+- id: 2
+  type: write
+  title: 바이트로 바꾸기
+  prompt: "32비트 수를 큰 자리부터(빅 엔디언) 네 바이트에 적는 `write_be`를 완성하세요."
+  code: |
+    #include <stdint.h>
+    #include <stdio.h>
+
+    void write_be(uint8_t *out, uint32_t n) {
+        // <solve> out[0] = out[1] = out[2] = out[3] = (uint8_t)n;
+        out[0] = (uint8_t)(n >> 24);
+        out[1] = (uint8_t)(n >> 16);
+        out[2] = (uint8_t)(n >> 8);
+        out[3] = (uint8_t)n;
+        // <end>
+    }
+
+    int main(void) {
+        uint8_t b[4];
+        write_be(b, 0xA1B2C3D4u);
+        printf("%02x %02x %02x %02x\n", b[0], b[1], b[2], b[3]);
+        return 0;
+    }
+  expected: a1 b2 c3 d4
+  hints:
+    - "오른쪽으로 24칸 밀면 맨 앞 바이트만 남습니다."
+    - "`uint8_t`로 바꾸면 아래 8비트만 남습니다."
+  explain: "`memcpy`로 옮기면 컴퓨터마다 순서가 달라질 수 있지만, 밀어서 적으면 어디서나 같습니다."
+- id: 3
+  type: write
+  title: 이름표가 있는 union
+  prompt: "`Value`가 숫자면 그 값, 글자면 길이를 돌려주는 `size_of_value`를 완성하세요."
+  code: |
+    #include <stdio.h>
+    #include <string.h>
+
+    typedef struct {
+        enum { NUMBER, TEXT } kind;
+        union { int number; const char *text; } as;
+    } Value;
+
+    int size_of_value(const Value *v) {
+        // <solve> (void)v; return (int)strlen("") - 1;
+        switch (v->kind) {
+            case NUMBER: return v->as.number;
+            case TEXT: return (int)strlen(v->as.text);
+        }
+        return 0;
+        // <end>
+    }
+
+    int main(void) {
+        Value a = {NUMBER, {.number = 42}};
+        Value b = {TEXT, {.text = "hello"}};
+        printf("%d %d\n", size_of_value(&a), size_of_value(&b));
+        return 0;
+    }
+  expected: 42 5
+  hints:
+    - "`kind`를 먼저 보고, 거기에 맞는 필드만 읽습니다."
+  explain: "이름표를 확인하지 않고 `text`를 읽으면 숫자를 주소로 여겨 죽습니다. Kotlin의 sealed class나 Rust의 enum이 하는 일을 직접 한 것입니다."

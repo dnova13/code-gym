@@ -1,0 +1,69 @@
+- id: 1
+  type: blank
+  title: 데이터 클래스
+  prompt: 내용으로 비교되고, 일부만 바꿔 복사할 수 있게 하세요.
+  code: |
+    ⟦data⟧ class Point(val x: Int, val y: Int)
+
+    fun main() {
+        val a = Point(1, 2)
+        val b = a.⟦copy⟧(x = 5)
+        val ⟦(x, y)⟧ = b
+        println("${a == Point(1, 2)} $b ${x + y}")
+    }
+  expected: true Point(x=5, y=2) 7
+  hints:
+    - "`class` 앞에 한 단어를 붙이면 됩니다."
+  explain: "`data`가 없으면 `==`가 같은 객체인지 비교하고, 출력하면 `Point@1b6d3586`처럼 나옵니다."
+- id: 2
+  type: fix
+  title: 중복이 사라지지 않는다
+  prompt: "같은 좌표가 하나로 합쳐져 `2`가 나와야 하는데 `3`이 나옵니다. 고치세요."
+  buggy: |
+    class Cell(val row: Int, val col: Int)
+
+    fun main() {
+        val visited = mutableSetOf<Cell>()
+        visited += Cell(0, 0)
+        visited += Cell(0, 1)
+        visited += Cell(0, 0)
+        println(visited.size)
+    }
+  code: |
+    data class Cell(val row: Int, val col: Int)
+
+    fun main() {
+        val visited = mutableSetOf<Cell>()
+        visited += Cell(0, 0)
+        visited += Cell(0, 1)
+        visited += Cell(0, 0)
+        println(visited.size)
+    }
+  expected: "2"
+  hints:
+    - "집합은 `equals`와 `hashCode`로 같은지 봅니다."
+  explain: "보통 클래스는 객체마다 다른 것으로 봅니다. `data class`가 두 함수를 만들어 줍니다."
+- id: 3
+  type: write
+  title: 바꾸지 않고 바꾸기
+  prompt: "`name`이 같은 상품의 `count`만 1 늘린 **새 리스트**를 돌려주세요. 원래 리스트와 객체는 그대로여야 합니다."
+  code: |
+    data class Item(val name: String, val count: Int)
+
+    fun addOne(items: List<Item>, name: String): List<Item> {
+        // <solve> return items
+        return items.map { if (it.name == name) it.copy(count = it.count + 1) else it }
+        // <end>
+    }
+
+    fun main() {
+        val cart = listOf(Item("사과", 1), Item("배", 2))
+        println(addOne(cart, "배"))
+        println(cart[1].count)
+    }
+  expected: |
+    [Item(name=사과, count=1), Item(name=배, count=3)]
+    2
+  hints:
+    - "`map`으로 하나씩 보면서 해당하는 것만 `copy`합니다."
+  explain: "화면 상태를 다룰 때 자주 쓰는 방식입니다. 이전 상태가 그대로 남아 있어 비교하거나 되돌리기 쉽습니다."

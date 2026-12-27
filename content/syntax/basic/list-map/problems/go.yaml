@@ -1,0 +1,91 @@
+- id: 1
+  type: blank
+  title: 슬라이스와 맵
+  prompt: 값을 추가하고, 맵에 키가 있는지 확인하세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	nums := []int{1, 2}
+    	nums = ⟦append⟧(nums, 3)
+    	fmt.Println(nums, ⟦len⟧(nums))
+
+    	ages := ⟦map[string]int⟧{"kim": 20}
+    	_, ⟦ok⟧ := ages["lee"]
+    	fmt.Println(ages["kim"], ok)
+    }
+  expected: |
+    [1 2 3] 3
+    20 false
+  hints:
+    - "'덧붙이다'라는 뜻입니다."
+    - "맵의 타입은 `map[키 타입]값 타입`입니다."
+  explain: "맵에서 꺼낼 때 두 번째 값을 받으면 키가 있었는지 알 수 있습니다. 값이 `0`인 것과 없는 것을 구분할 수 있습니다."
+- id: 2
+  type: fix
+  title: 맵에 넣다가 멈춘다
+  prompt: "`map[a:2 b:1]`이 나와야 하는데 실행 중에 멈춥니다. 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	var count map[string]int
+    	for _, word := range []string{"a", "b", "a"} {
+    		count[word]++
+    	}
+    	fmt.Println(count)
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	count := map[string]int{}
+    	for _, word := range []string{"a", "b", "a"} {
+    		count[word]++
+    	}
+    	fmt.Println(count)
+    }
+  expected: "map[a:2 b:1]"
+  requires:
+    - { pattern: 'count\[word\]', message: "세는 코드는 남겨 두세요." }
+  hints:
+    - "`var`로 선언만 한 맵은 `nil`입니다. 읽을 수는 있지만 넣을 수 없습니다."
+    - "`make(map[string]int)` 또는 `map[string]int{}`로 만듭니다."
+  explain: "슬라이스는 `nil`이어도 `append`할 수 있지만 맵은 안 됩니다. `Println`은 맵을 키 순서로 정렬해서 보여줍니다."
+- id: 3
+  type: write
+  title: 중복 없애기
+  prompt: "처음 나온 순서를 지키며 중복을 없애는 `unique`를 완성하세요."
+  code: |
+    package main
+
+    import "fmt"
+
+    func unique(words []string) []string {
+    	// <solve> return words
+    	seen := map[string]bool{}
+    	var result []string
+    	for _, word := range words {
+    		if !seen[word] {
+    			seen[word] = true
+    			result = append(result, word)
+    		}
+    	}
+    	return result
+    	// <end>
+    }
+
+    func main() {
+    	fmt.Println(unique([]string{"b", "a", "b", "c", "a"}))
+    }
+  expected: "[b a c]"
+  hints:
+    - "이미 본 단어를 `map[string]bool`에 적어 둡니다."
+    - "없는 키를 꺼내면 `false`입니다."
+  explain: "Go에는 집합 타입이 없어서 `map[T]bool`이나 `map[T]struct{}`를 씁니다."

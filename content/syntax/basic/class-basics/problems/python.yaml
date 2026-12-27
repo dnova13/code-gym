@@ -1,0 +1,77 @@
+- id: 1
+  type: blank
+  title: "__init__과 self"
+  prompt: 생성자에서 속성을 채우고 메서드를 완성하세요.
+  code: |
+    class Player:
+        def ⟦__init__⟧(self, name):
+            ⟦self⟧.name = name
+            self.score = 0
+
+        def win(⟦self⟧):
+            self.score += 10
+
+    p = Player("kim")
+    p.win()
+    print(p.name, p.score)
+  expected: kim 10
+  hints:
+    - "앞뒤로 밑줄이 두 개씩 붙은 이름입니다. initialize를 줄였습니다."
+    - "메서드의 첫 인자는 항상 객체 자신입니다."
+  explain: "`p.win()`은 사실 `Player.win(p)`입니다. 그래서 `self`를 꼭 받아야 합니다."
+- id: 2
+  type: fix
+  title: 태그가 섞인다
+  prompt: "`['a']`와 `['b']`가 나와야 하는데 둘 다 `['a', 'b']`가 나옵니다. 고치세요."
+  buggy: |
+    class Post:
+        tags = []
+
+        def add(self, tag):
+            self.tags.append(tag)
+
+    p, q = Post(), Post()
+    p.add("a")
+    q.add("b")
+    print(p.tags, q.tags)
+  code: |
+    class Post:
+        def __init__(self):
+            self.tags = []
+
+        def add(self, tag):
+            self.tags.append(tag)
+
+    p, q = Post(), Post()
+    p.add("a")
+    q.add("b")
+    print(p.tags, q.tags)
+  expected: "['a'] ['b']"
+  requires:
+    - { pattern: 'p, q = Post\(\), Post\(\)', message: "객체를 만드는 줄은 그대로 두세요." }
+  hints:
+    - "클래스 바로 아래에 만든 값은 모든 객체가 함께 씁니다."
+    - "`__init__` 안에서 `self.tags = []`로 만듭니다."
+  explain: "Java의 `static` 필드와 같습니다. 객체마다 따로 있어야 할 값은 `__init__`에서 만듭니다."
+- id: 3
+  type: write
+  title: 출력 모양 정하기
+  prompt: "`print(Point(3, 4))`가 `(3, 4)`를 출력하도록 `Point`를 완성하세요."
+  code: |
+    class Point:
+        def __init__(self, x: int, y: int):
+            self.x = x
+            self.y = y
+
+        # <solve>
+        def __str__(self) -> str:
+            return f"({self.x}, {self.y})"
+        # <end>
+
+    print(Point(3, 4))
+  expected: (3, 4)
+  requires:
+    - { pattern: '__(str|repr)__', message: "출력 모양을 정하는 특별한 메서드를 만드세요." }
+  hints:
+    - "밑줄 두 개로 감싼 이름입니다. 문자열(str)로 바꿀 때 불립니다."
+  explain: "`__repr__`은 리스트 안에 있을 때나 디버거에서 보이는 글입니다. `__str__`이 없으면 `print`도 `__repr__`을 씁니다."

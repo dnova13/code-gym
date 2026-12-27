@@ -1,0 +1,88 @@
+- id: 1
+  type: blank
+  title: strings 패키지
+  prompt: 앞뒤 공백을 지우고, 쉼표로 나누고, ` / `로 이으세요.
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"strings"
+    )
+
+    func main() {
+    	raw := "  apple,banana  "
+    	parts := strings.⟦Split⟧(strings.⟦TrimSpace⟧(raw), ",")
+    	fmt.Println(strings.⟦Join⟧(parts, " / "))
+    	fmt.Println(fmt.⟦Sprintf⟧("%d개", len(parts)))
+    }
+  expected: |
+    apple / banana
+    2개
+  hints:
+    - "함수 이름은 모두 대문자로 시작합니다."
+    - "마지막은 출력하지 않고 **문자열을 돌려주는** Printf입니다."
+  explain: "Go의 문자열에는 메서드가 없습니다. `strings` 패키지의 함수에 넘깁니다."
+- id: 2
+  type: fix
+  title: 한글이 깨진다
+  prompt: "첫 글자 `안`이 나와야 하는데 깨진 글자가 나옵니다. 고치세요."
+  buggy: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	s := "안녕하세요"
+    	fmt.Println(s[:1])
+    }
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	s := "안녕하세요"
+    	fmt.Println(string([]rune(s)[:1]))
+    }
+  expected: 안
+  forbids:
+    - { pattern: 'Println\("안"\)', message: "`s`에서 잘라 내세요." }
+  hints:
+    - "`s[:1]`은 1바이트를 자릅니다. 한글은 3바이트입니다."
+    - "`[]rune(s)`로 바꿔서 자르고 `string(...)`으로 되돌립니다."
+  explain: "`s[:3]`도 이번에는 맞지만 영어가 섞이면 틀립니다. 글자 단위로 다룰 때는 `[]rune`을 씁니다."
+- id: 3
+  type: translate
+  title: Python의 한 줄을 Go로
+  prompt: 왼쪽처럼 단어마다 대괄호를 씌워 잇는 `wrap`을 완성하세요.
+  from:
+    lang: python
+    code: |
+      def wrap(words):
+          return " ".join(f"[{w}]" for w in words)
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"strings"
+    )
+
+    func wrap(words []string) string {
+    	// <solve> return strings.Join(words, " ")
+    	out := make([]string, 0, len(words))
+    	for _, w := range words {
+    		out = append(out, fmt.Sprintf("[%s]", w))
+    	}
+    	return strings.Join(out, " ")
+    	// <end>
+    }
+
+    func main() {
+    	fmt.Println(wrap([]string{"go", "is", "fun"}))
+    }
+  expected: "[go] [is] [fun]"
+  hints:
+    - "새 슬라이스에 바꾼 단어를 담고 마지막에 `strings.Join`으로 잇습니다."
+  explain: "Go에는 리스트를 한 줄로 바꾸는 문법이 없어서 반복문을 씁니다."

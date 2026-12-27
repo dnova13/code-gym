@@ -1,0 +1,70 @@
+- id: 1
+  type: blank
+  title: when으로 나누기
+  prompt: 요일이 주말인지 고르세요.
+  code: |
+    fun kind(day: String): String = ⟦when⟧ (day) {
+        "토"⟦,⟧ "일" ⟦->⟧ "주말"
+        ⟦else⟧ -> "평일"
+    }
+
+    fun main() {
+        println(kind("일") + " " + kind("월"))
+    }
+  expected: 주말 평일
+  hints:
+    - "다른 언어의 `switch`에 해당합니다."
+    - "나머지 경우는 `if`에서 쓰는 것과 같은 단어입니다."
+  explain: "`when`은 아래로 흘러내리지 않아서 `break`가 필요 없습니다."
+- id: 2
+  type: write
+  title: 학점 매기기
+  prompt: "90 이상 `A`, 80 이상 `B`, 그 밖에는 `C`입니다. 0보다 작거나 100보다 크면 `오류`입니다."
+  code: |
+    fun grade(score: Int): String {
+        // <solve> return ""
+        return when {
+            score !in 0..100 -> "오류"
+            score >= 90 -> "A"
+            score >= 80 -> "B"
+            else -> "C"
+        }
+        // <end>
+    }
+
+    fun main() {
+        println(listOf(100, 90, 85, 20, 101, -1).map(::grade))
+    }
+  expected: "[A, A, B, C, 오류, 오류]"
+  hints:
+    - "`when` 뒤에 값을 안 쓰면 조건을 차례로 검사합니다."
+    - "범위 밖인지는 `!in 0..100`으로 봅니다."
+  explain: "위에서부터 처음 맞는 것 하나만 실행합니다. 그래서 잘못된 점수를 맨 위에 둡니다."
+- id: 3
+  type: fix
+  title: 높은 점수가 낮게 나온다
+  prompt: "`95`점이 `A`가 나와야 하는데 `B`가 나옵니다. 고치세요."
+  buggy: |
+    fun grade(score: Int): String = when {
+        score >= 80 -> "B"
+        score >= 90 -> "A"
+        else -> "C"
+    }
+
+    fun main() {
+        println(grade(95) + grade(85) + grade(10))
+    }
+  code: |
+    fun grade(score: Int): String = when {
+        score >= 90 -> "A"
+        score >= 80 -> "B"
+        else -> "C"
+    }
+
+    fun main() {
+        println(grade(95) + grade(85) + grade(10))
+    }
+  expected: ABC
+  hints:
+    - "95는 80 이상이기도 합니다. 위에서부터 검사합니다."
+  explain: "범위로 나눌 때는 좁은 조건을 먼저 둡니다."

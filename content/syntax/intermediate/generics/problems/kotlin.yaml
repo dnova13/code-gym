@@ -1,0 +1,71 @@
+- id: 1
+  type: blank
+  title: 타입을 비워 둔 클래스와 함수
+  prompt: 어떤 타입이든 담는 `Box`와, 비교할 수 있는 타입만 받는 `biggest`를 완성하세요.
+  code: |
+    class Box⟦<T>⟧(val value: ⟦T⟧)
+
+    fun <T ⟦:⟧ ⟦Comparable<T>⟧> biggest(a: T, b: T): T = if (a > b) a else b
+
+    fun main() {
+        val box = Box("책")
+        println(box.value.length)
+        println("${biggest(3, 9)} ${biggest("b", "a")}")
+    }
+  expected: |
+    1
+    9 b
+  hints:
+    - "타입의 조건도 상속과 같은 기호로 적습니다."
+  explain: "`box.value`가 `String`이라는 것을 기억하므로 `length`를 바로 쓸 수 있습니다."
+- id: 2
+  type: write
+  title: 앞과 뒤를 묶기
+  prompt: "두 리스트를 앞에서부터 짝지어 `Pair`의 리스트로 만드는 `zipAll`을 완성하세요. 짧은 쪽에 맞춥니다. 두 리스트의 타입은 다를 수 있습니다."
+  code: |
+    // <solve> fun <A, B> zipAll(a: List<A>, b: List<B>): List<Pair<A, B>> = emptyList()
+    fun <A, B> zipAll(a: List<A>, b: List<B>): List<Pair<A, B>> {
+        val result = mutableListOf<Pair<A, B>>()
+        for (i in 0 until minOf(a.size, b.size)) result += a[i] to b[i]
+        return result
+    }
+    // <end>
+
+    fun main() {
+        println(zipAll(listOf("kim", "lee", "park"), listOf(20, 30)))
+    }
+  expected: "[(kim, 20), (lee, 30)]"
+  hints:
+    - "타입 인자가 두 개 필요합니다. `fun <A, B> …`"
+  explain: "표준 라이브러리의 `a.zip(b)`가 하는 일입니다."
+- id: 3
+  type: fix
+  title: 실행할 때 타입을 모른다
+  prompt: "컴파일이 안 됩니다. `[1, 2]`가 나오게 `only`를 고치세요."
+  buggy: |
+    fun <T> only(items: List<Any>): List<T> {
+        val result = mutableListOf<T>()
+        for (item in items) if (item is T) result += item
+        return result
+    }
+
+    fun main() {
+        println(only<Int>(listOf(1, "a", 2)))
+    }
+  code: |
+    inline fun <reified T> only(items: List<Any>): List<T> {
+        val result = mutableListOf<T>()
+        for (item in items) if (item is T) result += item
+        return result
+    }
+
+    fun main() {
+        println(only<Int>(listOf(1, "a", 2)))
+    }
+  expected: "[1, 2]"
+  requires:
+    - { pattern: 'only<Int>', message: "`main`은 그대로 두세요." }
+  hints:
+    - "실행할 때 `T`는 지워지고 없습니다."
+    - "함수를 `inline`으로 만들고 `T` 앞에 `reified`를 붙입니다."
+  explain: "`inline` 함수는 부르는 자리에 코드를 그대로 붙여 넣습니다. 그 자리에서는 `T`가 `Int`인 것을 알 수 있어서 가능합니다."

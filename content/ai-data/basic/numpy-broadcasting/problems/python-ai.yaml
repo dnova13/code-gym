@@ -1,0 +1,77 @@
+- id: 1
+  type: blank
+  title: 골라내기
+  prompt: 빈칸을 채워 원하는 부분만 고르세요.
+  code: |
+    import numpy as np
+
+    a = np.array([
+        [5, 1, 8],
+        [2, 9, 4],
+        [7, 3, 6],
+    ])
+    print(*a[⟦:⟧, 1])              # 가운데 칸 전체
+    print(*a[⟦1:⟧, 0])             # 1번 줄부터 끝까지의 첫 칸
+    print(*a[(a > 3) ⟦&⟧ (a < 8)])  # 3보다 크고 8보다 작은 것
+    print(*np.⟦where⟧(a[0] > 4, 1, 0))   # 4보다 크면 1, 아니면 0
+  expected: |
+    1 9 3
+    2 7
+    5 4 7 6
+    1 0 1
+  hints:
+    - "한 방향 전체는 `:`입니다."
+    - "배열의 조건을 이을 때는 `and`가 아닙니다."
+  explain: "조건으로 고르면 모양이 없어지고 한 줄이 됩니다. 모양을 지키려면 `np.where`를 씁니다."
+- id: 2
+  type: write
+  title: 칸마다 평균 0, 표준편차 1
+  prompt: |
+    키(cm)와 몸무게(kg)는 크기가 달라 그대로 비교하기 어렵습니다. **칸마다** 평균을 빼고 표준편차로 나누는 `standardize`를 반복문 없이 만드세요.
+  code: |
+    import numpy as np
+
+    def standardize(x):
+        # <solve> return x
+        return (x - x.mean(axis=0)) / x.std(axis=0)
+        # <end>
+  suffix: |
+    x = np.array([[160.0, 50.0], [170.0, 60.0], [180.0, 100.0]])
+    z = standardize(x)
+    print(*(z.mean(axis=0).round(6) + 0.0), *(z.std(axis=0).round(6)))
+    print(*z[:, 0].round(3))
+  compare: float
+  expected: |
+    0 0 1 1
+    -1.225 0 1.225
+  forbids:
+    - { pattern: '\bfor\b', message: "반복문 없이 풀어 보세요." }
+  hints:
+    - "`x.mean(axis=0)`은 `(2,)`입니다. `(3, 2)`에서 빼면 줄마다 늘어납니다."
+  explain: "이것이 표준화입니다. scikit-learn의 `StandardScaler`가 하는 일과 같습니다."
+- id: 3
+  type: fix
+  title: 줄마다 비율로 바꾸기
+  prompt: "가게마다(줄) 메뉴별 판매 **비율**을 구하려는데 오류가 납니다. 고치세요."
+  buggy: |
+    import numpy as np
+
+    sales = np.array([[1, 1, 2], [3, 6, 1]])
+    ratio = sales / sales.sum(axis=1)
+    print(*ratio[0])
+    print(*ratio[1])
+  code: |
+    import numpy as np
+
+    sales = np.array([[1, 1, 2], [3, 6, 1]])
+    ratio = sales / sales.sum(axis=1, keepdims=True)
+    print(*ratio[0])
+    print(*ratio[1])
+  compare: float
+  expected: |
+    0.25 0.25 0.5
+    0.3 0.6 0.1
+  hints:
+    - "`sales.sum(axis=1)`의 모양은 `(2,)`입니다. `(2, 3)`과 오른쪽 끝부터 맞춰 보세요."
+    - "없어진 방향을 1로 남겨 두는 인자가 있습니다."
+  explain: "`(2, 1)`이면 3칸으로 늘어납니다. 줄과 칸의 수가 같은 표였다면 오류 없이 틀린 답이 나왔을 것입니다."

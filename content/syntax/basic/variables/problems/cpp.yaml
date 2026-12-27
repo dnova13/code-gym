@@ -1,0 +1,70 @@
+- id: 1
+  type: blank
+  title: constexpr과 auto
+  prompt: 컴파일할 때 정해지는 상수를 만들고, 합계의 타입은 추론하게 하세요.
+  code: |
+    #include <array>
+    #include <iostream>
+
+    ⟦constexpr⟧ int kSize = 3;
+
+    int main() {
+        std::array<int, kSize> nums{1, 2, 3};
+        ⟦auto⟧ total = 0;
+        for (int n : nums) total += n;
+        std::cout << total << "\n";
+    }
+  expected: "6"
+  requires:
+    - { pattern: 'auto\s+total', message: "`total`은 타입을 추론하게 하세요." }
+  hints:
+    - "'상수 식(constant expression)'을 줄인 키워드입니다."
+    - "'자동'이라는 뜻입니다."
+  explain: "`constexpr` 값은 배열 크기처럼 컴파일할 때 필요한 자리에 쓸 수 있습니다."
+- id: 2
+  type: fix
+  title: 소수점이 사라졌다
+  prompt: "`9.5`가 나와야 하는데 `9`가 나옵니다. 고치세요."
+  buggy: |
+    #include <iostream>
+
+    int main() {
+        int price = 9.5;
+        std::cout << price << "\n";
+    }
+  code: |
+    #include <iostream>
+
+    int main() {
+        double price = 9.5;
+        std::cout << price << "\n";
+    }
+  expected: "9.5"
+  requires:
+    - { pattern: 'price\s*(=|\{)\s*9\.5', message: "`price`에 `9.5`를 넣는 코드는 남겨 두세요." }
+  hints:
+    - "`int`에 넣으면 소수점이 조용히 버려집니다."
+    - "`auto price = 9.5;`도 됩니다."
+  explain: "`int price{9.5};`처럼 중괄호로 초기화했다면 값이 깎이는 변환이라고 컴파일러가 막아 줍니다."
+- id: 3
+  type: write
+  title: 두 변수 바꾸기
+  prompt: "`a`와 `b`의 값을 서로 바꾸세요. 표준 라이브러리 함수를 써 보세요."
+  code: |
+    #include <iostream>
+    #include <string>
+    #include <utility>
+
+    int main() {
+        std::string a = "왼쪽", b = "오른쪽";
+        // <solve>
+        std::swap(a, b);
+        // <end>
+        std::cout << a << " " << b << "\n";
+    }
+  expected: 오른쪽 왼쪽
+  requires:
+    - { pattern: '\bswap\s*\(', message: "`std::swap`을 쓰세요." }
+  hints:
+    - "`<utility>`에 '바꾸다'라는 이름의 함수가 있습니다."
+  explain: "`std::swap`은 문자열 내용을 복사하지 않고 내부 주소만 바꿔서 빠릅니다."

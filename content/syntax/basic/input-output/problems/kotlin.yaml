@@ -1,0 +1,54 @@
+- id: 1
+  type: blank
+  title: 두 수 읽어서 더하기
+  prompt: 한 줄에 공백으로 나뉜 두 정수를 읽어 합을 출력하세요.
+  code: |
+    fun main() {
+        val (a, b) = ⟦readln()⟧.split(" ").map { it.⟦toInt()⟧ }
+        ⟦println⟧(a + b)
+    }
+  tests:
+    - { stdin: "3 5\n", expected: "8" }
+    - { stdin: "-2 10\n", expected: "8" }
+  hints:
+    - "read line을 줄인 이름이고, 입력이 없으면 예외를 던집니다."
+    - "읽은 값은 문자열이라 숫자로 바꿔야 합니다."
+  explain: "`val (a, b) = 리스트`로 앞의 두 값을 바로 나눠 담을 수 있습니다."
+- id: 2
+  type: write
+  title: 끝까지 읽어서 더하기
+  prompt: "한 줄에 정수가 하나씩 있습니다. 몇 줄인지 모릅니다. 모두 더해 출력하세요."
+  code: |
+    fun main() {
+        // <solve>
+        println(generateSequence(::readLine).sumOf { it.trim().toInt() })
+        // <end>
+    }
+  tests:
+    - { stdin: "1\n2\n3\n", expected: "6" }
+    - { stdin: "10\n", expected: "10" }
+  hints:
+    - "`readLine()`은 입력이 끝나면 `null`을 돌려줍니다."
+    - "`while (true) { val line = readLine() ?: break … }`로 써도 됩니다."
+  explain: "`generateSequence(::readLine)`은 `null`이 나올 때까지 계속 읽는 줄의 흐름을 만듭니다."
+- id: 3
+  type: write
+  title: 표처럼 맞춰 출력하기
+  prompt: "이름은 6칸 왼쪽 맞춤, 점수는 4칸 오른쪽 맞춤, 평균은 소수 첫째 자리까지 출력하세요. 세 값은 `|`로 잇습니다."
+  code: |
+    fun row(name: String, score: Int, average: Double): String {
+        // <solve> return ""
+        return "%-6s|%4d|%.1f".format(name, score, average)
+        // <end>
+    }
+
+    fun main() {
+        println(row("kim", 95, 88.25))
+        println(row("park", 7, 9.0))
+    }
+  expected: |
+    kim   |  95|88.3
+    park  |   7|9.0
+  hints:
+    - "왼쪽 맞춤은 숫자 앞에 `-`를 붙입니다."
+  explain: "`%.1f`는 반올림합니다. `padEnd(6)`, `padStart(4)`로 맞추는 방법도 있습니다."

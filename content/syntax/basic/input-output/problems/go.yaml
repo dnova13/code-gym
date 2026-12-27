@@ -1,0 +1,80 @@
+- id: 1
+  type: blank
+  title: 두 수 읽어서 더하기
+  prompt: 공백으로 나뉜 두 정수를 읽어 합을 출력하세요.
+  code: |
+    package main
+
+    import "fmt"
+
+    func main() {
+    	var a, b int
+    	fmt.⟦Scan⟧(⟦&a⟧, ⟦&b⟧)
+    	fmt.⟦Println⟧(a + b)
+    }
+  tests:
+    - { stdin: "3 5\n", expected: "8" }
+    - { stdin: "-2 10\n", expected: "8" }
+  hints:
+    - "값을 적어 줄 **주소**를 넘겨야 합니다."
+  explain: "`Scan`은 공백과 줄바꿈을 모두 건너뜁니다. 입력이 아주 많으면 `bufio.Reader`와 함께 써야 빠릅니다."
+- id: 2
+  type: write
+  title: 끝까지 읽어서 더하기
+  prompt: "한 줄에 정수가 하나씩 있습니다. 몇 줄인지 모릅니다. 모두 더해 출력하세요."
+  code: |
+    package main
+
+    import (
+    	"bufio"
+    	"fmt"
+    	"os"
+    	"strconv"
+    )
+
+    func main() {
+    	scanner := bufio.NewScanner(os.Stdin)
+    	sum := 0
+    	// <solve> _, _ = strconv.Atoi(scanner.Text())
+    	for scanner.Scan() {
+    		n, err := strconv.Atoi(scanner.Text())
+    		if err == nil {
+    			sum += n
+    		}
+    	}
+    	// <end>
+    	fmt.Println(sum)
+    }
+  tests:
+    - { stdin: "1\n2\n3\n", expected: "6" }
+    - { stdin: "10\n", expected: "10" }
+  hints:
+    - "`scanner.Scan()`은 한 줄을 읽고, 더 읽을 것이 없으면 `false`를 돌려줍니다."
+    - "읽은 글은 `scanner.Text()`로 꺼냅니다."
+  explain: "한 줄이 64KB를 넘으면 멈추므로, 긴 줄을 읽을 때는 `scanner.Buffer(...)`로 크기를 늘립니다."
+- id: 3
+  type: write
+  title: 표처럼 맞춰 출력하기
+  prompt: "이름은 6칸 왼쪽 맞춤, 점수는 4칸 오른쪽 맞춤, 평균은 소수 첫째 자리까지 출력하세요. 세 값은 `|`로 잇습니다."
+  code: |
+    package main
+
+    import "fmt"
+
+    func row(name string, score int, average float64) string {
+    	// <solve> return ""
+    	return fmt.Sprintf("%-6s|%4d|%.1f", name, score, average)
+    	// <end>
+    }
+
+    func main() {
+    	fmt.Println(row("kim", 95, 88.3))
+    	fmt.Println(row("park", 7, 9))
+    }
+  expected: |
+    kim   |  95|88.3
+    park  |   7|9.0
+  hints:
+    - "왼쪽 맞춤은 숫자 앞에 `-`를 붙입니다."
+    - "출력하지 않고 문자열로 돌려주는 것은 `Sprintf`입니다."
+  explain: "어떤 타입이든 보기 좋게 출력하고 싶으면 `%v`를 씁니다. 디버깅할 때는 `%+v`가 편합니다."

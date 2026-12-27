@@ -1,0 +1,91 @@
+- id: 1
+  type: blank
+  title: 비교와 분해
+  prompt: 비교를 자동으로 만들고, 분해해서 꺼내세요.
+  code: |
+    #include <iostream>
+
+    struct Point {
+        int x = 0;
+        int y = 0;
+        bool ⟦operator==⟧(const Point&) const = ⟦default⟧;
+    };
+
+    int main() {
+        Point a{1, 2};
+        Point b = a;
+        b.x = 5;
+        ⟦auto⟧ [x, y] = b;
+        std::cout << (a == Point{1, 2}) << (a == b) << " " << x + y << "\n";
+    }
+  expected: 10 7
+  hints:
+    - "연산자를 정의할 때는 `operator` 뒤에 기호를 붙입니다."
+    - "'기본'으로 만들어 달라는 단어입니다."
+  explain: "`auto operator<=>(const Point&) const = default;`로 적으면 크기 비교까지 한 번에 생깁니다. C++20부터 있습니다."
+- id: 2
+  type: write
+  title: 해시 맵의 키로 쓰기
+  prompt: "`Point`를 `unordered_set`에 넣을 수 있게 해시 함수를 완성하세요."
+  code: |
+    #include <functional>
+    #include <iostream>
+    #include <unordered_set>
+
+    struct Point {
+        int x, y;
+        bool operator==(const Point&) const = default;
+    };
+
+    struct PointHash {
+        // <solve> std::size_t operator()(const Point&) const = delete;
+        std::size_t operator()(const Point& p) const {
+            return std::hash<int>{}(p.x) * 31 + std::hash<int>{}(p.y);
+        }
+        // <end>
+    };
+
+    int main() {
+        std::unordered_set<Point, PointHash> seen;
+        seen.insert({1, 2});
+        seen.insert({1, 2});
+        seen.insert({2, 1});
+        std::cout << seen.size() << " " << seen.contains({2, 1}) << "\n";
+    }
+  expected: 2 1
+  hints:
+    - "`std::size_t operator()(const Point& p) const`를 만듭니다."
+    - "각 칸의 해시를 섞습니다. 순서가 바뀌면 값도 달라지게 한쪽에 수를 곱합니다."
+  explain: "`std::set`을 쓰면 해시 대신 크기 비교(`<`)가 필요합니다. C++은 해시를 자동으로 만들어 주지 않습니다."
+- id: 3
+  type: fix
+  title: 분해한 값이 바뀌지 않는다
+  prompt: "`20 40`이 나와야 하는데 `10 20`이 나옵니다. 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <vector>
+
+    struct Item { int price; int count; };
+
+    int main() {
+        std::vector<Item> items{{10, 1}, {20, 2}};
+        for (auto [price, count] : items) price *= 2;
+        std::cout << items[0].price << " " << items[1].price << "\n";
+    }
+  code: |
+    #include <iostream>
+    #include <vector>
+
+    struct Item { int price; int count; };
+
+    int main() {
+        std::vector<Item> items{{10, 1}, {20, 2}};
+        for (auto& [price, count] : items) price *= 2;
+        std::cout << items[0].price << " " << items[1].price << "\n";
+    }
+  expected: 20 40
+  requires:
+    - { pattern: 'for\s*\(', message: "반복문으로 푸세요." }
+  hints:
+    - "`auto [ … ]`는 복사한 것을 분해합니다."
+  explain: "읽기만 할 때는 `const auto& [price, count]`로 적어 복사를 피합니다."

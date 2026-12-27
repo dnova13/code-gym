@@ -1,0 +1,57 @@
+- id: 1
+  type: blank
+  title: 고르고, 바꾸고, 모으기
+  prompt: 짝수만 골라 제곱한 뒤 합을 구하세요.
+  code: |
+    const nums: number[] = [1, 2, 3, 4];
+    const total = nums
+      .⟦filter⟧((n) => n % 2 === 0)
+      .⟦map⟧((n) => n * n)
+      .⟦reduce⟧((sum, n) => sum + n, ⟦0⟧);
+    console.log(total);
+  expected: "20"
+  hints:
+    - "마지막은 '줄이다'라는 뜻입니다. 두 번째 인자로 처음 값을 줍니다."
+  explain: "타입을 적지 않아도 `n`이 `number`라는 것을 알아서 찾아냅니다."
+- id: 2
+  type: write
+  title: id로 찾는 맵 만들기
+  prompt: "사용자 배열을 `{ id: 이름 }` 객체로 바꾸는 `toNames`를 완성하세요."
+  code: |
+    interface User { id: number; name: string }
+
+    function toNames(users: User[]): Record<number, string> {
+      // <solve> return {};
+      return Object.fromEntries(users.map((u) => [u.id, u.name]));
+      // <end>
+    }
+
+    console.log(toNames([{ id: 1, name: "kim" }, { id: 7, name: "lee" }]));
+  expected: "{ '1': 'kim', '7': 'lee' }"
+  hints:
+    - "`[키, 값]` 쌍의 배열로 바꾼 뒤 `Object.fromEntries`에 넘깁니다."
+  explain: "`reduce`로도 만들 수 있지만 `Object.fromEntries`가 훨씬 읽기 쉽습니다."
+- id: 3
+  type: fix
+  title: 모두 undefined가 된다
+  prompt: "컴파일이 안 됩니다. `[ 2, 4 ]`가 나오게 고치세요."
+  buggy: |
+    const double = (nums: number[]): number[] =>
+      nums.map((n) => {
+        n * 2;
+      });
+
+    console.log(double([1, 2]));
+  code: |
+    const double = (nums: number[]): number[] =>
+      nums.map((n) => {
+        return n * 2;
+      });
+
+    console.log(double([1, 2]));
+  expected: "[ 2, 4 ]"
+  requires:
+    - { pattern: '\.map\(', message: "`map`으로 푸세요." }
+  hints:
+    - "중괄호를 쓰면 `return`을 직접 적어야 합니다."
+  explain: "`(n) => n * 2`처럼 중괄호가 없으면 계산한 값이 자동으로 반환됩니다. JavaScript였다면 에러 없이 `undefined`가 나왔을 것입니다."

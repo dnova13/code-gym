@@ -1,0 +1,62 @@
+- id: 1
+  type: blank
+  title: 안에 든 타입 꺼내기
+  prompt: 배열의 원소와 함수의 결과 타입을 꺼내세요.
+  code: |
+    type ElementOf<T> = T extends (⟦infer E⟧)[] ? ⟦E⟧ : never;
+    type ResultOf<T> = T extends (...args: never[]) => ⟦infer R⟧ ? R : ⟦never⟧;
+
+    const makeUser = (name: string) => ({ name, scores: [1, 2] });
+
+    type User = ResultOf<typeof makeUser>;
+    type Score = ElementOf<User["scores"]>;
+
+    const user: User = { name: "lee", scores: [] };
+    const score: Score = 10;
+    user.scores.push(score);
+    console.log(user.name, user.scores.length);
+  expected: lee 1
+  hints:
+    - "'추론하다'라는 뜻의 단어 뒤에 붙일 이름을 적습니다."
+  explain: "표준에 있는 `ReturnType`이 바로 `ResultOf`입니다."
+- id: 2
+  type: write
+  title: 겹친 Promise 벗기기
+  prompt: "`Promise`가 몇 겹이든 안의 값을 꺼내는 `Unwrap`을 완성하세요. `Awaited`는 쓰지 않습니다."
+  code: |
+    // <solve> type Unwrap<T> = T extends Promise<infer V> ? V : T;
+    type Unwrap<T> = T extends Promise<infer V> ? Unwrap<V> : T;
+    // <end>
+
+    type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+    const a: Same<Unwrap<Promise<string>>, string> = true;
+    const b: Same<Unwrap<Promise<Promise<number>>>, number> = true;
+    const c: Same<Unwrap<boolean>, boolean> = true;
+    console.log(a, b, c);
+  expected: true true true
+  forbids:
+    - { pattern: 'Awaited', message: "`Awaited` 없이 푸세요." }
+  hints:
+    - "한 겹을 벗긴 뒤 자기 자신에게 다시 넣습니다."
+  explain: "`Promise`가 아니게 되면 멈춥니다. 타입으로 쓰는 재귀입니다."
+- id: 3
+  type: write
+  title: 튜플의 마지막 타입
+  prompt: "튜플의 마지막 타입을 꺼내는 `Last`를 완성하세요. 빈 튜플이면 `never`입니다."
+  code: |
+    // <solve> type Last<T extends unknown[]> = T extends [infer H, ...unknown[]] ? H : never;
+    type Last<T extends unknown[]> = T extends [...unknown[], infer L] ? L : never;
+    // <end>
+
+    function last<T extends unknown[]>(...items: T): Last<T> {
+      return items[items.length - 1] as Last<T>;
+    }
+
+    const text = last(1, true, "끝");
+    const n = last("a", 3);
+    console.log(text.length, n.toFixed(1));
+  expected: 1 3.0
+  hints:
+    - "나머지를 뜻하는 `...`은 앞에도 둘 수 있습니다."
+  explain: "`text`는 글자, `n`은 숫자로 정확히 추론되어 각자의 메서드를 바로 쓸 수 있습니다."

@@ -1,0 +1,88 @@
+- id: 1
+  type: blank
+  title: 참조와 기본값
+  prompt: 문자열은 복사하지 않고 읽기만 하게 받고, `mark`에는 기본값을 주세요. `increase`는 원래 값을 바꿉니다.
+  code: |
+    #include <iostream>
+    #include <string>
+
+    std::string greet(⟦const std::string&⟧ name, char mark ⟦= '!'⟧) {
+        return name + mark;
+    }
+
+    void increase(⟦int&⟧ n) { n++; }
+
+    int main() {
+        std::cout << greet("kim") << " " << greet("lee", '?') << "\n";
+        int count = 1;
+        increase(count);
+        std::cout << count << "\n";
+    }
+  expected: |
+    kim! lee?
+    2
+  requires:
+    - { pattern: 'const\s+(std::string|auto)\s*&\s*name', message: "`name`은 `const` 참조로 받으세요." }
+  hints:
+    - "타입 뒤에 `&`를 붙이면 참조입니다."
+    - "바꾸지 않겠다는 약속은 앞에 붙입니다."
+  explain: "작은 값(`int`)은 그냥 복사로, 큰 값(문자열, 벡터)은 `const&`로 받는 것이 기본입니다."
+- id: 2
+  type: write
+  title: 여러 값 돌려주기
+  prompt: "몫과 나머지를 함께 반환하는 `divide`를 완성하세요. 반환 타입도 직접 정합니다."
+  code: |
+    #include <iostream>
+    #include <utility>
+
+    // <solve> std::pair<int, int> divide(int, int) { return {0, 0}; }
+    std::pair<int, int> divide(int a, int b) {
+        return {a / b, a % b};
+    }
+    // <end>
+
+    int main() {
+        auto [q, r] = divide(17, 5);
+        std::cout << q << " " << r << "\n";
+    }
+  expected: 3 2
+  hints:
+    - "`std::pair<int, int>`를 반환 타입으로 쓰면 됩니다."
+    - "`return {a, b};`로 묶어서 반환합니다."
+  explain: "값의 뜻이 분명하지 않으면 `struct Result { int quotient; int rest; };`처럼 이름이 있는 구조체가 더 좋습니다."
+- id: 3
+  type: fix
+  title: 추가한 값이 사라진다
+  prompt: "`3`이 나와야 하는데 `2`가 나옵니다. `add_last`를 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <vector>
+
+    void add_last(std::vector<int> nums, int n) {
+        nums.push_back(n);
+    }
+
+    int main() {
+        std::vector<int> nums{1, 2};
+        add_last(nums, 3);
+        std::cout << nums.size() << "\n";
+    }
+  code: |
+    #include <iostream>
+    #include <vector>
+
+    void add_last(std::vector<int>& nums, int n) {
+        nums.push_back(n);
+    }
+
+    int main() {
+        std::vector<int> nums{1, 2};
+        add_last(nums, 3);
+        std::cout << nums.size() << "\n";
+    }
+  expected: "3"
+  requires:
+    - { pattern: 'add_last\(nums, 3\)', message: "부르는 쪽은 그대로 두세요." }
+  hints:
+    - "벡터도 통째로 복사해서 넘어갑니다."
+  explain: "Java나 Python과 달리 C++은 객체도 복사합니다. 원래 것을 바꾸려면 `&`로 받습니다."

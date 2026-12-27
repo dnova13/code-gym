@@ -1,0 +1,99 @@
+- id: 1
+  type: blank
+  title: switch로 계산하기
+  prompt: 연산 기호에 따라 다르게 계산하세요.
+  code: |
+    #include <stdio.h>
+
+    int calc(int a, char op, int b) {
+        int result = 0;
+        ⟦switch⟧ (op) {
+            case '+':
+                result = a + b;
+                ⟦break⟧;
+            case '-':
+                result = a - b;
+                break;
+            ⟦default⟧:
+                result = -1;
+        }
+        return result;
+    }
+
+    int main(void) {
+        printf("%d %d %d\n", calc(5, '+', 3), calc(5, '-', 3), calc(5, '?', 3));
+        return 0;
+    }
+  expected: 8 2 -1
+  hints:
+    - "없으면 아래 경우까지 이어서 실행됩니다."
+    - "어느 경우에도 안 맞을 때입니다."
+  explain: "`switch`에는 정수와 글자만 쓸 수 있습니다. 글자도 속으로는 숫자이기 때문입니다."
+- id: 2
+  type: fix
+  title: 문자열 비교가 안 된다
+  prompt: "`시작`이 나와야 하는데 `모름`이 나옵니다. 고치세요."
+  buggy: |
+    #include <stdio.h>
+    #include <string.h>
+
+    int main(void) {
+        char command[8];
+        const char *start = "start";
+        strcpy(command, "start");
+        if (command == start) {
+            printf("시작\n");
+        } else {
+            printf("모름\n");
+        }
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+    #include <string.h>
+
+    int main(void) {
+        char command[8];
+        const char *start = "start";
+        strcpy(command, "start");
+        if (strcmp(command, start) == 0) {
+            printf("시작\n");
+        } else {
+            printf("모름\n");
+        }
+        return 0;
+    }
+  expected: 시작
+  requires:
+    - { pattern: 'strcmp|strncmp', message: "문자열 내용을 비교하는 함수를 쓰세요." }
+  hints:
+    - "`==`는 두 문자열이 놓인 주소를 비교합니다."
+    - "`strcmp`는 같으면 `0`을 돌려줍니다."
+  explain: "`if (strcmp(a, b))`라고 쓰면 반대로 다를 때 참이 됩니다. `== 0`을 꼭 붙입니다."
+- id: 3
+  type: write
+  title: 학점 매기기
+  prompt: "90 이상 `A`, 80 이상 `B`, 그 밖에는 `C`입니다. 0보다 작거나 100보다 크면 `X`입니다."
+  code: |
+    #include <stdio.h>
+
+    char grade(int score) {
+        // <solve> return '?';
+        if (score < 0 || score > 100) return 'X';
+        if (score >= 90) return 'A';
+        if (score >= 80) return 'B';
+        return 'C';
+        // <end>
+    }
+
+    int main(void) {
+        int scores[] = {100, 90, 85, 20, 101, -1};
+        for (int i = 0; i < 6; i++) printf("%c", grade(scores[i]));
+        printf("\n");
+        return 0;
+    }
+  expected: AABCXX
+  hints:
+    - "잘못된 점수를 먼저 거릅니다."
+    - "글자 하나는 작은따옴표로 씁니다."
+  explain: "큰 기준부터 검사해야 95점이 `B`로 걸리지 않습니다."

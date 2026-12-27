@@ -1,0 +1,61 @@
+- id: 1
+  type: blank
+  title: 기본값과 나머지 인자
+  prompt: "`prefix`에 기본값을 주고, 숫자를 몇 개든 받게 하세요."
+  code: |
+    function greet(name, prefix ⟦= "안녕"⟧) {
+      return `${prefix}, ${name}`;
+    }
+
+    function sum(⟦...⟧nums) {
+      ⟦return⟧ nums.reduce((acc, n) => acc + n, 0);
+    }
+
+    console.log(greet("kim"));
+    console.log(sum(1, 2, 3), sum(...[4, 5]));
+  expected: |
+    안녕, kim
+    6 9
+  hints:
+    - "점 세 개는 받을 때는 모으고, 넘길 때는 펼칩니다."
+    - "없으면 `undefined`가 나옵니다."
+  explain: "`nums`는 진짜 배열이라 `reduce` 같은 메서드를 바로 쓸 수 있습니다."
+- id: 2
+  type: fix
+  title: undefined가 나온다
+  prompt: "`[ 2, 4, 6 ]`이 나와야 하는데 `undefined`만 나옵니다. 고치세요."
+  buggy: |
+    const nums = [1, 2, 3];
+    console.log(nums.map((n) => {
+      n * 2;
+    }));
+  code: |
+    const nums = [1, 2, 3];
+    console.log(nums.map((n) => {
+      return n * 2;
+    }));
+  expected: "[ 2, 4, 6 ]"
+  requires:
+    - { pattern: '\.map\(', message: "`map`을 쓰는 코드는 남겨 두세요." }
+  hints:
+    - "중괄호가 있는 화살표 함수는 값을 자동으로 돌려주지 않습니다."
+  explain: "중괄호를 빼고 `(n) => n * 2`로 쓰면 자동으로 돌려줍니다."
+- id: 3
+  type: write
+  title: 객체로 인자 받기
+  prompt: "`host`는 꼭 받고, `port`는 안 넘기면 `80`입니다. `host:port`를 반환하는 `connect`를 완성하세요."
+  code: |
+    // <solve> function connect() { return ""; }
+    function connect({ host, port = 80 }) {
+      return `${host}:${port}`;
+    }
+    // <end>
+
+    console.log(connect({ host: "local" }));
+    console.log(connect({ port: 3000, host: "dev" }));
+  expected: |
+    local:80
+    dev:3000
+  hints:
+    - "인자 자리에서 바로 `{ host, port = 80 }`으로 풀어 받을 수 있습니다."
+  explain: "JavaScript에는 이름으로 넘기는 문법이 없어서 객체를 씁니다. 순서를 외우지 않아도 됩니다."

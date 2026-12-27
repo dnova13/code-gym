@@ -1,0 +1,79 @@
+- id: 1
+  type: blank
+  title: type으로 클래스 만들기
+  prompt: "`class` 문 없이 클래스를 만드세요."
+  code: |
+    def hello(self):
+        return f"안녕, {self.name}"
+
+    User = ⟦type⟧("User", ⟦()⟧, {"name": "kim", ⟦"hello"⟧: hello})
+
+    print(User().hello(), User.__name__)
+    print(type(User) is ⟦type⟧)
+  expected: |
+    안녕, kim User
+    True
+  hints:
+    - "인자가 하나면 타입을 알려주고, 셋이면 클래스를 만듭니다."
+    - "두 번째는 부모 목록입니다. 없으면 빈 튜플입니다."
+  explain: "`class` 문은 이 호출을 읽기 좋게 쓴 것입니다."
+- id: 2
+  type: write
+  title: 자식 클래스 등록하기
+  prompt: "`Shape`를 상속하면 `kind` 이름으로 `Shape.registry`에 저절로 등록되게 하세요. `kind`는 `class Circle(Shape, kind=\"circle\")`처럼 받습니다."
+  code: |
+    class Shape:
+        registry: dict[str, type] = {}
+
+        # <solve> def __init_subclass__(cls, kind, **kwargs): pass
+        def __init_subclass__(cls, kind: str, **kwargs):
+            super().__init_subclass__(**kwargs)
+            Shape.registry[kind] = cls
+        # <end>
+
+    class Circle(Shape, kind="circle"):
+        def area(self): return 3
+
+    class Square(Shape, kind="square"):
+        def area(self): return 4
+
+    print(sorted(Shape.registry))
+    print(Shape.registry["square"]().area())
+  expected: |
+    ['circle', 'square']
+    4
+  hints:
+    - "`__init_subclass__(cls, kind, **kwargs)`는 자식 클래스가 만들어질 때 불립니다."
+  explain: "메타클래스 없이도 됩니다. 플러그인처럼 새 종류를 계속 추가하는 구조에서 많이 씁니다."
+- id: 3
+  type: write
+  title: 이름 규칙 검사하기
+  prompt: "대문자로 시작하는 메서드가 있으면 클래스를 만들 때 `TypeError`가 나게 하는 메타클래스를 완성하세요. 메시지는 `메서드 이름: Run` 모양입니다."
+  code: |
+    class Strict(type):
+        def __new__(mcls, name, bases, namespace):
+            # <solve>
+            for key, value in namespace.items():
+                if callable(value) and key[0].isupper():
+                    raise TypeError(f"메서드 이름: {key}")
+            # <end>
+            return super().__new__(mcls, name, bases, namespace)
+
+    class Good(metaclass=Strict):
+        LIMIT = 10
+        def run(self): return "실행"
+
+    print(Good().run())
+    try:
+        class Bad(metaclass=Strict):
+            def Run(self): ...
+        print("만들어짐")
+    except TypeError as e:
+        print(e)
+  expected: |
+    실행
+    메서드 이름: Run
+  hints:
+    - "`namespace`에는 클래스 본문에서 만든 이름과 값이 들어 있습니다."
+    - "`LIMIT`은 값이라서 괜찮습니다. `callable`로 함수만 고릅니다."
+  explain: "객체를 만들 때가 아니라 클래스를 정의하는 순간에 에러가 납니다."

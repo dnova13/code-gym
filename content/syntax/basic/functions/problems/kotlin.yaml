@@ -1,0 +1,68 @@
+- id: 1
+  type: blank
+  title: 기본값과 이름 인자
+  prompt: "`prefix`에 기본값을 주고, 두 번째 호출에서는 이름을 붙여 넘기세요."
+  code: |
+    ⟦fun⟧ greet(name: String, prefix: String ⟦= "안녕"⟧): ⟦String⟧ {
+        return "$prefix, $name"
+    }
+
+    fun main() {
+        println(greet("kim"))
+        println(greet("lee", ⟦prefix⟧ = "반가워"))
+    }
+  expected: |
+    안녕, kim
+    반가워, lee
+  hints:
+    - "function의 앞 세 글자입니다."
+    - "기본값은 타입 뒤에 `=`로 적습니다."
+  explain: "기본값 덕분에 Java처럼 이름이 같은 함수를 여러 개 만들지 않아도 됩니다."
+- id: 2
+  type: write
+  title: 개수 제한 없이 받기
+  prompt: "숫자를 몇 개든 받아 평균을 구하는 `average`를 완성하세요. 하나도 없으면 `0.0`입니다."
+  code: |
+    // <solve> fun average(a: Int = 0, b: Int = 0, c: Int = 0): Double = -1.0
+    fun average(vararg nums: Int): Double {
+        if (nums.isEmpty()) return 0.0
+        return nums.sum().toDouble() / nums.size
+    }
+    // <end>
+
+    fun main() {
+        println(average(1, 2, 6))
+        println(average(7, 8))
+        println(average())
+    }
+  expected: |
+    3.0
+    7.5
+    0.0
+  hints:
+    - "인자 이름 앞에 '개수가 변하는 인자(variable argument)'를 줄인 단어를 씁니다."
+    - "정수끼리 나누면 소수점이 사라집니다."
+  explain: "`nums`는 함수 안에서 `IntArray`입니다. `nums.average()`는 비어 있으면 `NaN`을 돌려줍니다."
+- id: 3
+  type: fix
+  title: 결과 대신 이상한 글이 나온다
+  prompt: "`9`가 나와야 하는데 함수 이름 같은 글이 나옵니다. `square`를 고치세요."
+  buggy: |
+    fun square(n: Int) = { n * n }
+
+    fun main() {
+        println(square(3))
+    }
+  code: |
+    fun square(n: Int) = n * n
+
+    fun main() {
+        println(square(3))
+    }
+  expected: "9"
+  requires:
+    - { pattern: 'n\s*\*\s*n', message: "`n * n`을 계산하세요." }
+    - { pattern: 'println\(square\(3\)\)', message: "`main`은 그대로 두세요." }
+  hints:
+    - "`{ n * n }`은 그 자체로 람다입니다."
+  explain: "`= 식`으로 쓰거나 `{ return 식 }`으로 씁니다. 둘을 섞으면 람다를 돌려주는 함수가 됩니다."

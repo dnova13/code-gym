@@ -1,0 +1,62 @@
+- id: 1
+  type: blank
+  title: 타입 확인하기
+  prompt: 값의 타입 이름을 출력하고, 정수인지 확인하세요.
+  code: |
+    x = 42
+    print(⟦type⟧(x).__name__)
+    print(⟦isinstance⟧(x, int))
+    print(⟦type⟧("a").__name__, type(1.5).__name__)
+  expected: |
+    int
+    True
+    str float
+  hints:
+    - "'타입'이라는 이름의 함수입니다."
+    - "'~의 실제 예인가?'라는 뜻의 함수입니다."
+  explain: "타입을 검사할 때는 `type(x) == int`보다 `isinstance`를 씁니다. 상속받은 타입까지 인정하기 때문입니다."
+- id: 2
+  type: fix
+  title: 0.1 + 0.2가 0.3이 아니다
+  prompt: "`같다`가 나오게 비교하는 부분을 고치세요."
+  buggy: |
+    total = 0.1 + 0.2
+    if total == 0.3:
+        print("같다")
+    else:
+        print("다르다")
+  code: |
+    import math
+
+    total = 0.1 + 0.2
+    if math.isclose(total, 0.3):
+        print("같다")
+    else:
+        print("다르다")
+  expected: 같다
+  requires:
+    - { pattern: 'total\s*=\s*0\.1\s*\+\s*0\.2', message: "`total`을 만드는 줄은 그대로 두세요." }
+    - { pattern: 'isclose|abs\(|round\(|Decimal', message: "오차를 감안해서 비교하세요." }
+  hints:
+    - "실수끼리는 '거의 같은지'를 봅니다."
+    - "`math` 모듈에 '가까운가'를 묻는 함수가 있습니다."
+  explain: "`abs(total - 0.3) < 1e-9`도 같은 방법입니다. 돈은 `decimal.Decimal`이나 정수로 계산합니다."
+- id: 3
+  type: write
+  title: 숫자만 더하기
+  prompt: "리스트에서 **정수만** 골라 더하는 `sum_ints`를 완성하세요. `True`와 `False`는 정수로 치지 않습니다."
+  code: |
+    def sum_ints(values: list) -> int:
+        # <solve> return 0
+        return sum(v for v in values if isinstance(v, int) and not isinstance(v, bool))
+        # <end>
+
+    print(sum_ints([1, "2", 3.5, 4]))
+    print(sum_ints([True, 10, False]))
+  expected: |
+    5
+    10
+  hints:
+    - "`isinstance(True, int)`는 `True`입니다. `bool`이 `int`의 한 종류이기 때문입니다."
+    - "`bool`인지 먼저 확인해서 빼세요."
+  explain: "`type(v) is int`로도 됩니다. 이 방법은 `bool`처럼 상속받은 타입을 빼고 정확히 `int`만 봅니다."

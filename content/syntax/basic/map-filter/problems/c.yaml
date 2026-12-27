@@ -1,0 +1,107 @@
+- id: 1
+  type: blank
+  title: 고른 개수 돌려주기
+  prompt: 짝수만 골라 담고, 몇 개인지 반환하세요.
+  code: |
+    #include <stdio.h>
+
+    int evens(const int *in, int count, int *out) {
+        int kept = ⟦0⟧;
+        for (int i = 0; i < count; i++) {
+            if (in[i] % 2 == 0) out[⟦kept++⟧] = in[i];
+        }
+        return ⟦kept⟧;
+    }
+
+    int main(void) {
+        int nums[] = {1, 2, 3, 4};
+        int out[4];
+        int kept = evens(nums, 4, out);
+        for (int i = 0; i < kept; i++) printf("%d ", out[i]);
+        printf("(%d)\n", kept);
+        return 0;
+    }
+  expected: 2 4 (2)
+  hints:
+    - "담은 개수가 곧 다음에 담을 칸의 번호입니다."
+    - "쓰고 나서 늘려야 하므로 `++`를 뒤에 붙입니다."
+  explain: "C에서는 결과를 담을 곳을 부르는 쪽이 준비합니다. 최악의 경우를 생각해 입력과 같은 크기로 잡습니다."
+- id: 2
+  type: write
+  title: 함수를 받아서 모두 바꾸기
+  prompt: "모든 칸에 `f`를 적용해 제자리에서 바꾸는 `apply`를 완성하세요."
+  code: |
+    #include <stdio.h>
+
+    int square(int n) { return n * n; }
+    int negate(int n) { return -n; }
+
+    void apply(int *nums, int count, int (*f)(int)) {
+        // <solve> (void)nums; (void)count; (void)f;
+        for (int i = 0; i < count; i++) nums[i] = f(nums[i]);
+        // <end>
+    }
+
+    int main(void) {
+        int nums[] = {1, 2, 3};
+        apply(nums, 3, square);
+        apply(nums, 3, negate);
+        printf("%d %d %d\n", nums[0], nums[1], nums[2]);
+        return 0;
+    }
+  expected: -1 -4 -9
+  hints:
+    - "넘겨받은 함수는 보통 함수처럼 `f(값)`으로 부릅니다."
+  explain: "`int (*f)(int)`는 '정수를 받아 정수를 돌려주는 함수의 주소'입니다."
+- id: 3
+  type: fix
+  title: 거르고 나니 순서가 비었다
+  prompt: "양수만 앞으로 모아 `5 3 8`이 나와야 하는데 중간에 0이 끼어 있습니다. 고치세요."
+  buggy: |
+    #include <stdio.h>
+
+    int positives(const int *in, int count, int *out) {
+        int kept = 0;
+        for (int i = 0; i < count; i++) {
+            if (in[i] > 0) {
+                out[i] = in[i];
+                kept++;
+            }
+        }
+        return kept;
+    }
+
+    int main(void) {
+        int nums[] = {5, -1, 3, 8};
+        int out[4] = {0};
+        int kept = positives(nums, 4, out);
+        for (int i = 0; i < kept; i++) printf("%d ", out[i]);
+        printf("\n");
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    int positives(const int *in, int count, int *out) {
+        int kept = 0;
+        for (int i = 0; i < count; i++) {
+            if (in[i] > 0) {
+                out[kept] = in[i];
+                kept++;
+            }
+        }
+        return kept;
+    }
+
+    int main(void) {
+        int nums[] = {5, -1, 3, 8};
+        int out[4] = {0};
+        int kept = positives(nums, 4, out);
+        for (int i = 0; i < kept; i++) printf("%d ", out[i]);
+        printf("\n");
+        return 0;
+    }
+  expected: 5 3 8
+  hints:
+    - "읽는 위치와 쓰는 위치는 서로 다릅니다."
+  explain: "읽는 번호와 쓰는 번호를 따로 두는 것은 알고리즘에서 자주 나오는 투 포인터의 한 모양입니다."

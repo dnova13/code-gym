@@ -1,0 +1,76 @@
+- id: 1
+  type: blank
+  title: 확장 함수와 확장 속성
+  prompt: "`String`에 함수와 속성을 붙이세요."
+  code: |
+    fun ⟦String.⟧initials(): String =
+        ⟦this⟧.split(" ").map { it.first() }.joinToString("")
+
+    val String.isLong: Boolean ⟦get()⟧ = length > 5
+
+    fun main() {
+        println("${"Kim Min Su".initials()} ${"abc".isLong}")
+    }
+  expected: KMS false
+  hints:
+    - "함수 이름 앞에 타입을 적고 점을 찍습니다."
+    - "확장 속성은 값을 저장할 수 없어서 읽을 때마다 계산합니다."
+  explain: "확장 함수 안의 `this`는 점 앞에 있는 객체입니다. 보통은 생략합니다."
+- id: 2
+  type: write
+  title: 다시 시도하기
+  prompt: "`block`이 예외를 던지면 최대 `times`번까지 다시 하는 `retry`를 완성하세요. 끝까지 실패하면 마지막 예외를 던집니다."
+  code: |
+    fun <T> retry(times: Int, block: () -> T): T {
+        // <solve> return block()
+        repeat(times - 1) {
+            try {
+                return block()
+            } catch (e: Exception) {
+                println("다시 시도")
+            }
+        }
+        return block()
+        // <end>
+    }
+
+    fun main() {
+        var count = 0
+        val result = retry(3) {
+            count++
+            if (count < 3) error("실패")
+            "성공 $count"
+        }
+        println(result)
+        println(runCatching { retry(2) { error("항상 실패") } }.exceptionOrNull()?.message)
+    }
+  expected: |
+    다시 시도
+    다시 시도
+    성공 3
+    다시 시도
+    항상 실패
+  hints:
+    - "`times - 1`번은 예외를 잡고, 마지막 한 번은 잡지 않습니다."
+  explain: "`repeat`이 `inline` 함수라서 람다 안에서 `return block()`으로 바깥 함수를 끝낼 수 있습니다."
+- id: 3
+  type: quiz
+  title: 어느 쪽이 불릴까
+  prompt: |
+    출력은 무엇일까요?
+
+    ```kotlin
+    open class Animal
+    class Dog : Animal()
+
+    fun Animal.name() = "동물"
+    fun Dog.name() = "개"
+
+    fun main() {
+        val a: Animal = Dog()
+        println(a.name())
+    }
+    ```
+  choices: ["`동물`", "`개`", "컴파일되지 않는다", "실행하다 예외가 난다"]
+  answer: 0
+  explain: "확장 함수는 변수에 적힌 타입을 보고 컴파일할 때 정해집니다. 실제 객체를 보고 정하는 보통 메서드와 다릅니다."

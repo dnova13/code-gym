@@ -1,0 +1,101 @@
+- id: 1
+  type: blank
+  title: 인터페이스와 상속
+  prompt: 약속을 구현하고, 그것을 물려받으세요.
+  code: |
+    interface Speaker {
+      speak(): string;
+    }
+
+    class Animal ⟦implements⟧ Speaker {
+      constructor(protected name: string) {}
+      sound(): string { return "..."; }
+      speak(): string { return `${this.name}: ${this.sound()}`; }
+    }
+
+    class Dog ⟦extends⟧ Animal {
+      constructor(name: string, readonly age: number) {
+        ⟦super⟧(name);
+      }
+      ⟦override⟧ sound(): string { return "멍멍"; }
+    }
+
+    const d = new Dog("초코", 3);
+    console.log(d.speak(), d.age);
+  expected: "초코: 멍멍 3"
+  hints:
+    - "인터페이스는 '구현하다', 클래스는 '확장하다'라는 뜻의 단어를 씁니다."
+  explain: "`override`는 선택이지만, 부모에 그 메서드가 없으면 컴파일러가 알려줍니다."
+- id: 2
+  type: write
+  title: 추상 클래스
+  prompt: "`show()`가 들어 있고, `area()`는 자식이 꼭 만들어야 하는 추상 클래스 `Shape`를 만드세요. `show()`는 `넓이 9` 모양입니다."
+  code: |
+    // <solve> class Shape { area(): number { return 0; } show(): string { return ""; } }
+    abstract class Shape {
+      abstract area(): number;
+
+      show(): string {
+        return `넓이 ${this.area()}`;
+      }
+    }
+    // <end>
+
+    class Square extends Shape {
+      constructor(private side: number) {
+        super();
+      }
+      area(): number {
+        return this.side ** 2;
+      }
+    }
+
+    console.log(new Square(3).show());
+  expected: 넓이 9
+  requires:
+    - { pattern: 'abstract\s+class', message: "추상 클래스로 만드세요." }
+    - { pattern: 'abstract\s+area', message: "`area`는 자식이 만들게 하세요." }
+  hints:
+    - "클래스와 메서드 앞에 `abstract`를 붙입니다. 추상 메서드에는 본문이 없습니다."
+  explain: "인터페이스는 약속만, 추상 클래스는 약속과 함께 쓸 코드까지 담습니다."
+- id: 3
+  type: fix
+  title: 약속을 지키지 않았다
+  prompt: "컴파일이 안 됩니다. 인터페이스는 그대로 두고 `Memo`를 고쳐 `저장: 안녕`이 나오게 하세요."
+  buggy: |
+    interface Storable {
+      id: number;
+      save(): string;
+    }
+
+    class Memo implements Storable {
+      constructor(private text: string) {}
+      store(): string {
+        return `저장: ${this.text}`;
+      }
+    }
+
+    const item: Storable = new Memo("안녕");
+    console.log(item.save());
+  code: |
+    interface Storable {
+      id: number;
+      save(): string;
+    }
+
+    class Memo implements Storable {
+      id = 1;
+      constructor(private text: string) {}
+      save(): string {
+        return `저장: ${this.text}`;
+      }
+    }
+
+    const item: Storable = new Memo("안녕");
+    console.log(item.save());
+  expected: "저장: 안녕"
+  requires:
+    - { pattern: 'interface Storable \{\s*id: number;\s*save\(\): string;', message: "인터페이스는 그대로 두세요." }
+  hints:
+    - "빠진 속성이 하나, 이름이 다른 메서드가 하나 있습니다."
+  explain: "`implements`는 빠진 것이 있는지 검사만 합니다. 코드를 만들어 주지는 않습니다."

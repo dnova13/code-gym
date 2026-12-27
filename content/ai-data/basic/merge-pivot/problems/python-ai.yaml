@@ -1,0 +1,82 @@
+- id: 1
+  type: blank
+  title: 표 잇기
+  prompt: 주문에 고객 이름을 붙이세요. 이름을 모르는 주문도 남아야 합니다.
+  code: |
+    import pandas as pd
+
+    orders = pd.DataFrame({"user": [1, 2, 9], "amount": [10, 20, 30]})
+    users = pd.DataFrame({"id": [1, 2, 3], "name": ["kim", "lee", "park"]})
+
+    df = orders.⟦merge⟧(users, left_on="⟦user⟧", right_on="⟦id⟧", how="⟦left⟧")
+    df["name"] = df["name"].fillna("unknown")
+    print(*df["name"])
+    print(len(df))
+  expected: |
+    kim lee unknown
+    3
+  hints:
+    - "양쪽의 열 이름이 다르므로 따로 알려 줍니다."
+    - "주문 표가 왼쪽입니다. 왼쪽을 모두 남깁니다."
+  explain: "기본인 `inner`였다면 9번 고객의 주문이 조용히 사라집니다."
+- id: 2
+  type: write
+  title: 월별 매장 매출표
+  prompt: |
+    `table`을 만드세요.
+
+    - 줄은 `month`, 열은 `store`, 값은 `sales`의 **합**
+    - 매출이 없는 자리는 `0`
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "month": [1, 1, 1, 2, 2],
+        "store": ["A", "A", "B", "A", "C"],
+        "sales": [10, 20, 5, 7, 8],
+    })
+
+    # <solve> table = pd.DataFrame()
+    table = df.pivot_table(index="month", columns="store", values="sales", aggfunc="sum", fill_value=0)
+    # <end>
+    display(table)
+  suffix: |
+    print(*table.columns)
+    for month, row in table.iterrows():
+        print(month, *row)
+  compare: float
+  expected: |
+    A B C
+    1 30 5 0
+    2 7 0 8
+  hints:
+    - "1월 A 매장의 매출이 두 줄이라 `pivot`은 쓸 수 없습니다."
+    - "`aggfunc`을 정하지 않으면 평균(15)이 됩니다."
+    - "빈 자리는 `fill_value`로 채웁니다."
+  explain: "`groupby([\"month\", \"store\"])[\"sales\"].sum().unstack(fill_value=0)`과 같습니다."
+- id: 3
+  type: fix
+  title: 매출이 부풀었다
+  prompt: "주문 금액의 합은 `60`이어야 하는데 더 크게 나옵니다. 상품 표에 **같은 상품이 두 번** 들어 있습니다. 고치세요."
+  buggy: |
+    import pandas as pd
+
+    orders = pd.DataFrame({"item": ["a", "b", "a"], "amount": [10, 20, 30]})
+    items = pd.DataFrame({"item": ["a", "a", "b"], "kind": ["food", "food", "toy"]})
+
+    df = orders.merge(items, on="item", how="left")
+    print(df["amount"].sum(), len(df))
+  code: |
+    import pandas as pd
+
+    orders = pd.DataFrame({"item": ["a", "b", "a"], "amount": [10, 20, 30]})
+    items = pd.DataFrame({"item": ["a", "a", "b"], "kind": ["food", "food", "toy"]})
+
+    items = items.drop_duplicates("item")
+    df = orders.merge(items, on="item", how="left", validate="many_to_one")
+    print(df["amount"].sum(), len(df))
+  expected: "60 3"
+  hints:
+    - "`a` 주문 한 줄이 상품 표의 `a` 두 줄과 각각 이어집니다."
+    - "잇기 전에 `drop_duplicates(\"item\")`으로 상품마다 한 줄만 남깁니다."
+  explain: "합친 뒤 줄 수가 늘었는지 항상 확인합니다. `validate`를 주면 겹칠 때 바로 오류가 납니다."

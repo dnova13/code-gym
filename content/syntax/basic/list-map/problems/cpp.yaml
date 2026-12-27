@@ -1,0 +1,97 @@
+- id: 1
+  type: blank
+  title: vector와 map
+  prompt: 값을 추가하고, 키가 있는지 확인하세요.
+  code: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+    #include <vector>
+
+    int main() {
+        std::⟦vector<int>⟧ nums{1, 2};
+        nums.⟦push_back⟧(3);
+        std::cout << nums.back() << " " << nums.⟦size⟧() << "\n";
+
+        std::map<std::string, int> ages;
+        ages["kim"] = 20;
+        std::cout << ages.at("kim") << " " << ages.⟦contains⟧("lee") << "\n";
+    }
+  expected: |
+    3 3
+    20 0
+  hints:
+    - "뒤(back)에 밀어(push) 넣습니다."
+    - "'포함하다'라는 뜻입니다. C++20부터 있습니다."
+  explain: "C++20 이전에는 `ages.count(\"lee\") > 0`이나 `find`를 썼습니다."
+- id: 2
+  type: fix
+  title: 확인만 했는데 늘어난다
+  prompt: "재고가 없는 상품을 확인했을 뿐인데 맵이 커집니다. `없음 1`이 나오게 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+
+    int main() {
+        std::map<std::string, int> stock{{"apple", 3}};
+        if (stock["kiwi"] == 0) std::cout << "없음 ";
+        std::cout << stock.size() << "\n";
+    }
+  code: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+
+    int main() {
+        std::map<std::string, int> stock{{"apple", 3}};
+        if (!stock.contains("kiwi")) std::cout << "없음 ";
+        std::cout << stock.size() << "\n";
+    }
+  expected: 없음 1
+  requires:
+    - { pattern: 'kiwi', message: "`kiwi`가 있는지 확인하세요." }
+  hints:
+    - "`stock[\"kiwi\"]`는 없으면 0을 넣고 돌려줍니다."
+  explain: "`[]`는 개수를 셀 때는 편하지만, 확인만 할 때는 `contains`나 `find`를 씁니다."
+- id: 3
+  type: translate
+  title: Python의 묶기를 C++로
+  prompt: 왼쪽 함수와 똑같이 동작하는 `group`을 완성하세요.
+  from:
+    lang: python
+    code: |
+      def group(words):
+          result = {}
+          for word in words:
+              result.setdefault(word[0], []).append(word)
+          return result
+  code: |
+    #include <iostream>
+    #include <map>
+    #include <string>
+    #include <vector>
+
+    std::map<char, std::vector<std::string>> group(const std::vector<std::string>& words) {
+        std::map<char, std::vector<std::string>> result;
+        // <solve> (void)words;
+        for (const auto& word : words) {
+            result[word[0]].push_back(word);
+        }
+        // <end>
+        return result;
+    }
+
+    int main() {
+        for (const auto& [key, words] : group({"ant", "bee", "ape"})) {
+            std::cout << key << ":";
+            for (const auto& word : words) std::cout << " " << word;
+            std::cout << "\n";
+        }
+    }
+  expected: |
+    a: ant ape
+    b: bee
+  hints:
+    - "`result[키]`는 없으면 빈 벡터를 만들어 넣습니다."
+  explain: "여기서는 '없으면 만든다'는 `[]`의 성질이 딱 맞습니다."
