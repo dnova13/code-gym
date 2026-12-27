@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { solveUrl, type TopicDetail } from "../api.ts";
 import { Compare } from "../Compare.tsx";
+import { focusGuide } from "../focus.ts";
 import { useData, useTitle } from "../hooks.ts";
 import { LANG_NAME, LEVEL_NAME, MENU_NAME, TYPE_NAME, load, save } from "../lang.ts";
-import { Markdown } from "../Markdown.tsx";
+import { Markdown, RunnableCode } from "../Markdown.tsx";
 import { LangTabs, Loading } from "../ui.tsx";
 
 const TABS = { guide: "설명", compare: "언어 비교", problems: "문제" } as const;
@@ -11,6 +13,7 @@ const TABS = { guide: "설명", compare: "언어 비교", problems: "문제" } a
 export function TopicPage() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
+  const [everyLang, setEveryLang] = useState(false);
   const { data: topic, error, reload } = useData<TopicDetail>(`/topics/${id}`);
   useTitle(topic?.title ?? "");
   if (!topic) return <Loading error={error} retry={reload} />;
@@ -26,11 +29,24 @@ export function TopicPage() {
   };
   const algorithm = topic.menu === "algorithm";
   const problems = topic.problems.filter((p) => p.langs.includes(lang));
+  const example = topic.compare.find((c) => c.lang === lang);
+  /** 문법은 고른 언어만 먼저 보여주고, 원하면 다른 언어도 펼친다 */
+  const focused = topic.menu === "syntax" && topic.langs.length > 1;
+  const solveButton = <button className="primary" onClick={() => { set({ tab: "problems" }); scrollTo(0, 0); }}>문제 풀기</button>;
+  const langTabs = topic.langs.length > 1 && (
+    <LangTabs
+      langs={topic.langs}
+      value={lang}
+      onChange={pick}
+      badge={(l) => <span className="muted"> {topic.byLang[l]!.solved}/{topic.byLang[l]!.total}</span>}
+    />
+  );
 
   return (
     <main className="page wide">
       <p className="crumbs"><Link to={`/${topic.menu}`}>{MENU_NAME[topic.menu]}</Link> · {LEVEL_NAME[topic.level]}{topic.core && " · 핵심"}</p>
       <h1>{topic.title}</h1>
+      {focused && langTabs}
       <nav className="tabs">
         {(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => (
           <button key={key} aria-current={tab === key} onClick={() => set({ tab: key })}>
@@ -40,25 +56,26 @@ export function TopicPage() {
       </nav>
       {tab === "guide" && (
         <article className="reading">
-          <Markdown text={topic.guide} />
-          <button className="primary" onClick={() => { set({ tab: "problems" }); scrollTo(0, 0); }}>문제 풀기</button>
+          <div className="toolbar top">
+            {solveButton}
+            {focused && (
+              <label className="inline-field"><input type="checkbox" checked={everyLang} onChange={(e) => setEveryLang(e.target.checked)} />다른 언어 설명도 보기</label>
+            )}
+          </div>
+          <Markdown text={focused && !everyLang ? focusGuide(topic.guide, lang) : topic.guide} />
+          {focused && example && (
+            <>
+              <h2>{LANG_NAME[lang]} 예시 코드</h2>
+              <RunnableCode key={lang} code={example.code} lang={lang} />
+            </>
+          )}
+          {solveButton}
         </article>
       )}
-      {tab === "compare" && <Compare items={topic.compare} first={params.has("lang") ? lang : undefined} />}
+      {tab === "compare" && <Compare items={topic.compare} first={params.has("lang") ? lang : undefined} key={lang} />}
       {tab === "problems" && (
         <>
-          {topic.langs.length > 1 && (
-            <LangTabs
-              langs={topic.langs}
-              value={lang}
-              onChange={pick}
-              badge={(l) => {
-                const mine = topic.problems.filter((p) => p.langs.includes(l));
-                const done = mine.filter((p) => p.solvedLangs.includes(l)).length;
-                return <span className="muted"> {done}/{mine.length}</span>;
-              }}
-            />
-          )}
+          {!focused && langTabs}
           <ul className="topics">
             {problems.map((p) => (
               <li key={p.id}>

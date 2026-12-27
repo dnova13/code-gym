@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../images"
 targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(gcc java kotlin go python node python-ai)
+[ ${#targets[@]} -eq 0 ] && targets=(gcc java kotlin go python node python-ai format)
 for name in "${targets[@]}"; do
   echo "== code-gym-$name"
   docker build -q -t "code-gym-$name" "$name"

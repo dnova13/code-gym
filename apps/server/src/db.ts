@@ -84,6 +84,15 @@ export function openDb(file: string): Db {
       count INTEGER NOT NULL,
       PRIMARY KEY (user_id, day)
     );
+    CREATE TABLE IF NOT EXISTS scripts (
+      id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      lang TEXT NOT NULL,
+      code TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS scripts_by_user ON scripts (user_id);
   `);
   return db;
 }

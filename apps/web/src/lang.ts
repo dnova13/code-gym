@@ -45,7 +45,7 @@ export const languageExtension = (lang: string) => (lang === "kotlin" ? kotlin :
 export const languageOf = (lang: string): Language | undefined => (lang === "kotlin" ? kotlin : supports[lang]?.language);
 export const indentOf = (lang: string) => (lang === "go" ? "\t" : lang.endsWith("script") ? "  " : "    ");
 
-/** 자유 실행창의 첫 코드 */
+/** 자유 스크립트의 첫 코드 */
 export const TEMPLATE: Record<string, string> = {
   kotlin: 'fun main() {\n    println("안녕, Kotlin")\n}\n',
   java: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("안녕, Java");\n    }\n}\n',

@@ -5,6 +5,7 @@ import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
 import { useEffect, useRef, useState } from "react";
+import { message, post } from "./api.ts";
 import { completionSource, type Assist } from "./completions.ts";
 import { indentOf, languageExtension, load, save } from "./lang.ts";
 
@@ -20,11 +21,60 @@ interface Props {
 const assistExtension = (lang: string, assist: Assist) =>
   assist === "off" ? [] : autocompletion({ override: [completionSource(lang, assist)], icons: false });
 
+/** 공백을 뺀 글자 수가 같은 자리를 찾는다. 정리한 뒤에도 커서를 같은 글자 옆에 두기 위해 쓴다 */
+function sameSpot(before: string, position: number, after: string): number {
+  let left = before.slice(0, position).replace(/\s/g, "").length;
+  let i = 0;
+  while (left > 0 && i < after.length) if (/\S/.test(after[i++]!)) left--;
+  return i;
+}
+
 export function Editor({ lang, value, onChange, onRun, assist, readOnly = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const handlers = useRef({ onChange, onRun });
   handlers.current = { onChange, onRun };
+  const [format, setFormat] = useState<{ busy?: boolean; error?: string; code?: string }>({});
+  const formatting = useRef(false);
+  const tidy = async () => {
+    const editor = view.current;
+    if (!editor || readOnly || formatting.current) return;
+    const before = editor.state.doc.toString();
+    if (!before.trim()) return;
+    formatting.current = true;
+    setFormat({ busy: true });
+    try {
+      const { code: after } = await post<{ code: string }>("/format", { lang, code: before });
+      // 기다리는 동안 고쳤거나 언어를 바꿨으면 덮어쓰지 않는다
+      if (view.current !== editor || editor.state.doc.toString() !== before) return setFormat({});
+      if (after !== before) {
+        editor.dispatch({
+          changes: { from: 0, to: before.length, insert: after },
+          selection: { anchor: sameSpot(before, editor.state.selection.main.head, after) },
+          scrollIntoView: true,
+        });
+      }
+      setFormat({ code: after });
+    } catch (e) {
+      setFormat({ error: message(e), code: before });
+    } finally {
+      formatting.current = false;
+    }
+  };
+  const tidyRef = useRef(tidy);
+  tidyRef.current = tidy;
+  useEffect(() => {
+    // 한글 입력 상태에서도 되도록 글자가 아니라 키 위치로 확인한다
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "KeyS" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (!e.repeat) void tidyRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  // 정리한 뒤에 코드를 고치면 안내를 지운다
+  const fresh = format.code === value;
   const [parts] = useState(() => ({ assist: new Compartment(), readOnly: new Compartment() }));
 
   useEffect(() => {
@@ -77,7 +127,17 @@ export function Editor({ lang, value, onChange, onRun, assist, readOnly = false 
     view.current?.dispatch({ effects: parts.readOnly.reconfigure(EditorState.readOnly.of(readOnly)) });
   }, [readOnly, parts]);
 
-  return <div className="editor" ref={host} />;
+  return (
+    <>
+      <div className="editor" ref={host} />
+      {!readOnly && (
+        <div className="editor-foot">
+          <button className="small" onClick={tidy} disabled={format.busy} title="Ctrl 또는 ⌘ + S">{format.busy ? "정리 중…" : "코드 정리"}</button>
+          <span className={fresh && format.error ? "error" : "muted"} role="status">{!fresh ? "Ctrl + S" : (format.error ?? "정리했습니다")}</span>
+        </div>
+      )}
+    </>
+  );
 }
 
 /** 자동완성 단계는 언어마다 따로 기억한다 */

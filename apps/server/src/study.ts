@@ -13,7 +13,7 @@ interface Draft {
   choice?: number;
 }
 
-const MAX_CODE = 100_000;
+export const MAX_CODE = 100_000;
 
 export function registerStudyRoutes(app: FastifyInstance, { db, content, runner }: Deps): void {
   const allProblems = content.topics.flatMap((t) => t.problems);
@@ -164,6 +164,12 @@ export function registerStudyRoutes(app: FastifyInstance, { db, content, runner 
     id: t.id, title: t.title, menu: t.menu, level: t.level, langs: t.langs, core: t.core, ready: t.ready,
     total: t.problems.length,
     solved: t.problems.filter((p) => solved.has(p.id)).length,
+    byLang: Object.fromEntries(
+      t.langs.map((lang) => {
+        const mine = t.problems.filter((p) => p.langs.includes(lang));
+        return [lang, { total: mine.length, solved: mine.filter((p) => solved.has(`${p.id}|${lang}`)).length }];
+      }),
+    ),
   });
 
   app.get("/api/catalog", async (req) => {
@@ -270,6 +276,18 @@ export function registerStudyRoutes(app: FastifyInstance, { db, content, runner 
     return exclusive(req.user.id, async () => {
       countRun(req.user.id);
       return runner({ lang, code, inputs: [String(input ?? "")], timeoutMs: lang === "python-ai" ? 30_000 : 10_000 });
+    });
+  });
+
+  app.post<{ Body: { lang?: string; code?: string } }>("/api/format", async (req) => {
+    const { lang, code } = req.body ?? {};
+    if (typeof lang !== "string" || typeof code !== "string" || !code.trim()) throw new HttpError(400, "코드를 입력해 주세요");
+    if (code.length > MAX_CODE) throw new HttpError(413, "코드가 너무 깁니다");
+    return exclusive(req.user.id, async () => {
+      const { cases } = await runner({ lang: `format-${lang}`, code, inputs: [""], timeoutMs: 15_000 });
+      const result = cases[0];
+      if (result?.status !== "ok" || !result.stdout.trim()) throw new HttpError(422, "정리하지 못했습니다. 괄호나 따옴표가 빠지지 않았는지 확인해 주세요");
+      return { code: result.stdout };
     });
   });
 

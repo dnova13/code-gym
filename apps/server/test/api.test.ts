@@ -78,6 +78,18 @@ test("첫 비밀번호를 바꾸기 전에는 코드를 실행할 수 없다", a
   assert.equal((await client.call("POST", "/api/run", { lang: "python", code: "1" })).status, 200);
 });
 
+test("코드 정리는 결과 코드만 돌려주고, 문법이 깨졌으면 알려준다", async () => {
+  const admin = await adminClient();
+  runner = printing(["x = 1\n"]);
+  const ok = await admin.call("POST", "/api/format", { lang: "python", code: "x=1" });
+  assert.deepEqual([ok.status, ok.body], [200, { code: "x = 1\n" }]);
+  assert.equal(requests.at(-1)!.lang, "format-python");
+
+  runner = async () => ({ compile: { ok: true, output: "" }, cases: [{ status: "error", exitCode: 1, stdout: "", stderr: "x", timeMs: 1 }], artifacts: [] });
+  assert.equal((await admin.call("POST", "/api/format", { lang: "python", code: "x=(" })).status, 422);
+  assert.equal((await admin.call("POST", "/api/format", { lang: "python", code: " " })).status, 400);
+});
+
 test("비밀번호를 바꾸면 다른 기기는 로그아웃된다", async () => {
   const admin = await adminClient();
   const other = new Client();
@@ -252,4 +264,32 @@ test("속성: 언어, 알고리즘, AI 모두 요약과 문제가 있다", async
     assert.ok(more.body.every((p: { problemId: string }) => !body.some((q: { problemId: string }) => q.problemId === p.problemId)));
   }
   assert.equal((await client.call("GET", "/api/quick/..%2fcurriculum")).body.summary, "");
+});
+
+test("자유 스크립트를 만들고 고치고 지우며, 남의 것은 볼 수 없다", async () => {
+  const admin = await adminClient();
+  const other = await newUser(admin, "friend");
+  const made = await admin.call("POST", "/api/scripts", { name: " 정렬 연습 ", lang: "java", code: "class A {}" });
+  assert.equal(made.status, 200);
+  assert.equal(made.body.name, "정렬 연습");
+  const url = `/api/scripts/${made.body.id}`;
+
+  assert.equal((await admin.call("PUT", url, { code: "class B {}" })).status, 200);
+  assert.equal((await admin.call("PUT", url, { name: "새 이름" })).status, 200);
+  assert.deepEqual((await admin.call("GET", url)).body, { id: made.body.id, name: "새 이름", lang: "java", code: "class B {}" });
+  assert.deepEqual((await admin.call("GET", "/api/scripts")).body, [{ id: made.body.id, name: "새 이름", lang: "java" }]);
+
+  assert.deepEqual((await other.call("GET", "/api/scripts")).body, []);
+  assert.equal((await other.call("GET", url)).status, 404);
+  assert.equal((await other.call("PUT", url, { code: "x" })).status, 404);
+  assert.equal((await other.call("DELETE", url)).status, 404);
+  assert.equal((await new Client().call("GET", "/api/scripts")).status, 401);
+
+  for (const bad of [{ name: "  " }, { name: "가".repeat(61) }, { lang: "ruby" }, { code: 1 }]) {
+    assert.equal((await admin.call("POST", "/api/scripts", { name: "a", lang: "java", code: "", ...bad })).status, 400);
+  }
+  assert.equal((await admin.call("POST", "/api/scripts", { name: "a", lang: "java", code: "x".repeat(100_001) })).status, 413);
+
+  assert.equal((await admin.call("DELETE", url)).status, 200);
+  assert.deepEqual((await admin.call("GET", "/api/scripts")).body, []);
 });

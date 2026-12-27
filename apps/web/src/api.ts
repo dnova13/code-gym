@@ -57,6 +57,7 @@ export interface TopicSummary {
   ready: boolean;
   total: number;
   solved: number;
+  byLang: Record<string, { total: number; solved: number }>;
 }
 export interface TopicDetail extends TopicSummary {
   guide: string;
@@ -125,6 +126,14 @@ export interface ProblemLink {
   lang: string;
   title: string;
   topicTitle: string;
+}
+export interface ScriptInfo {
+  id: number;
+  name: string;
+  lang: string;
+}
+export interface Script extends ScriptInfo {
+  code: string;
 }
 export interface Dashboard {
   resume: (ProblemLink & { mode: Mode | null }) | null;

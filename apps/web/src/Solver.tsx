@@ -9,6 +9,7 @@ import { Compare } from "./Compare.tsx";
 import { AssistPicker, Editor, useAssist } from "./Editor.tsx";
 import { useData } from "./hooks.ts";
 import { LANG_NAME, TYPE_NAME } from "./lang.ts";
+import { focusGuide } from "./focus.ts";
 import { Inline, Markdown } from "./Markdown.tsx";
 import { GradeOutput, RunOutput } from "./Output.tsx";
 import { Loading } from "./ui.tsx";
@@ -255,5 +256,6 @@ export function Solver({ problemId, lang, mode, after, controls }: Props) {
 function TopicPanel({ id, view, lang }: { id: string; view: "guide" | "compare"; lang: string }) {
   const { data, error, reload } = useData<TopicDetail>(`/topics/${id}`);
   if (!data) return <Loading error={error} retry={reload} />;
-  return view === "guide" ? <Markdown text={data.guide} /> : <Compare items={data.compare} first={lang} />;
+  if (view === "compare") return <Compare items={data.compare} first={lang} />;
+  return <Markdown text={data.menu === "syntax" && data.langs.length > 1 ? focusGuide(data.guide, lang) : data.guide} />;
 }

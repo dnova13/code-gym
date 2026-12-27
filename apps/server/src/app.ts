@@ -12,6 +12,7 @@ import type { Content } from "./content.ts";
 import type { Db, UserRow } from "./db.ts";
 import { dayKey } from "./learning.ts";
 import { RunnerError, type Runner } from "./runner.ts";
+import { registerScriptRoutes } from "./scripts.ts";
 import { registerStudyRoutes } from "./study.ts";
 
 export class HttpError extends Error {
@@ -147,6 +148,7 @@ export async function buildApp({ db, content, runner }: Deps): Promise<FastifyIn
       if (req.user.must_change) throw new HttpError(403, "먼저 비밀번호를 바꿔 주세요", "must_change");
     });
     registerStudyRoutes(member, { db, content, runner });
+    registerScriptRoutes(member, { db, content, runner });
 
     await member.register(async (admin) => {
       admin.addHook("preHandler", async (req) => {

@@ -66,7 +66,7 @@ export function App() {
           <NavLink to="/syntax">문법</NavLink>
           <NavLink to="/algorithm">알고리즘</NavLink>
           <NavLink to="/ai-data">AI·데이터</NavLink>
-          <NavLink to="/play">실행창</NavLink>
+          <NavLink to="/play">스크립트</NavLink>
           <NavLink to="/quick">⚡ 속성</NavLink>
         </nav>
         <nav className="account">
