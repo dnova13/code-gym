@@ -56,7 +56,8 @@ export function Admin({ me }: { me: Me }) {
                   <td>{u.disabled ? "중지" : u.mustChange ? "비밀번호 변경 전" : "사용 중"}</td>
                   <td>{u.lastSeenAt ? new Date(u.lastSeenAt).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "없음"}</td>
                   <td>{u.runsToday}</td>
-                  <td className="actions">
+                  <td>
+                    <div className="actions">
                     {u.username !== me.username && (
                       <>
                         <button className="small" onClick={() => issue(`/admin/users/${u.id}/reset`)}>비밀번호 초기화</button>
@@ -69,6 +70,7 @@ export function Admin({ me }: { me: Me }) {
                         </button>
                       </>
                     )}
+                    </div>
                   </td>
                 </tr>
               ))}
