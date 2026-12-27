@@ -27,7 +27,8 @@ const runs = (name: string, lang: string, code: string) =>
     if (r.compile.output.includes("warning")) return `컴파일 경고\n${r.compile.output}`;
     const c = r.cases[0]!;
     if (show) console.log(`── ${name}\n${c.stdout}${r.artifacts.length ? `[표·그래프 ${r.artifacts.length}개]\n` : ""}`);
-    return c.status === "ok" ? null : `${c.status}\n${c.stdout}\n${c.stderr}`;
+    if (c.status !== "ok") return `${c.status}\n${c.stdout}\n${c.stderr}`;
+    return c.stderr ? `필요 없는 경고가 나옵니다\n${c.stderr}` : null;
   });
 
 const guideRuns = (name: string, markdown: string) => {
@@ -60,6 +61,8 @@ for (const topic of content.topics.filter((t) => t.ready)) {
         }
         const good = await gradeCode(p, lang, code, execute);
         if (!good.passed) return `모범 답안이 틀립니다\n${JSON.stringify({ ...good, artifacts: undefined }, null, 1).slice(0, 1800)}`;
+        const noise = good.cases.find((c) => c.stderr);
+        if (noise) return `필요 없는 경고가 나옵니다\n${noise.stderr}`;
         if (algorithm && show) console.log(name, good.cases.map((c) => `${c.timeMs}ms`).join(" "));
         return null;
       });

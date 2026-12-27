@@ -80,7 +80,8 @@ export const languages: Record<string, LanguageSpec> = {
   "python-ai": {
     image: "code-gym-python-ai",
     file: "main.py",
-    run: "python main.py",
+    // 글꼴 목록을 쓰기 가능한 곳에 옮겨야 matplotlib이 경고 없이 바로 쓴다
+    run: "sh -c 'cp -r /opt/cg/mpl /tmp/mpl && MPLCONFIGDIR=/tmp/mpl exec python main.py'",
     memoryMb: 2048,
     compileTimeoutMs: 0,
   },

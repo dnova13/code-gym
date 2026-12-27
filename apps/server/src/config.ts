@@ -17,8 +17,8 @@ export const learning: LearningConfig = JSON.parse(readFileSync(path.join(ROOT, 
 
 const env = process.env;
 export const config = {
-  port: Number(env.PORT ?? 4300),
-  host: env.HOST ?? "127.0.0.1",
+  port: Number(env.SERVER_PORT ?? 4300),
+  host: env.SERVER_HOST ?? "127.0.0.1",
   dbPath: env.DB_PATH ?? path.join(ROOT, "data/code-gym.db"),
   runnerUrl: env.RUNNER_URL ?? "http://127.0.0.1:4301",
   runnerToken: env.RUNNER_TOKEN ?? "dev-runner-token",

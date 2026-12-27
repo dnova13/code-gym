@@ -1,0 +1,88 @@
+- id: 1
+  type: blank
+  title: 매장별 합계
+  prompt: 매장별 매출 합계를 구하세요.
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "store": ["A", "B", "A", "B", "A"],
+        "sales": [10, 20, 30, 40, 50],
+    })
+
+    total = df.⟦groupby⟧("⟦store⟧")["sales"].⟦sum⟧()
+    print(total["A"], total["B"])
+  expected: "90 60"
+  hints:
+    - "'~별'에 해당하는 열 이름이 묶는 기준입니다."
+    - "합계를 구하는 메서드입니다."
+  explain: "결과는 Series이고 `store`가 인덱스입니다. 그래서 `total[\"A\"]`로 꺼낼 수 있습니다."
+- id: 2
+  type: write
+  title: 여러 집계를 한 번에
+  prompt: |
+    반(`team`)별로 평균 점수와 인원을 담은 `summary`를 만드세요.
+
+    - 열 이름은 `team`, `average`, `count`
+    - 평균이 **높은 반부터** 정렬
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "team": ["x", "y", "x", "z", "y", "x"],
+        "score": [80, 95, 70, 60, 85, 90],
+    })
+
+    # <solve> summary = df
+    summary = (
+        df.groupby("team", as_index=False)
+        .agg(average=("score", "mean"), count=("score", "size"))
+        .sort_values("average", ascending=False)
+    )
+    # <end>
+    display(summary)
+  suffix: |
+    assert list(summary.columns) == ["team", "average", "count"], f"열 이름이 다릅니다: {list(summary.columns)}"
+    for row in summary.itertuples(index=False):
+        print(row.team, float(row.average), int(row.count))
+  compare: float
+  expected: |
+    y 90 2
+    x 80 3
+    z 60 1
+  hints:
+    - "`.agg(새이름=(\"열\", \"방법\"))`으로 여러 개를 한 번에 계산합니다."
+    - "`team`을 일반 열로 남기려면 `as_index=False`를 씁니다."
+    - "`sort_values(\"average\", ascending=False)`로 정렬합니다."
+  explain: "`agg`에 이름을 붙이면 결과 열 이름을 따로 바꿀 필요가 없습니다."
+- id: 3
+  type: fix
+  title: 묶음의 평균을 각 줄에 붙이기
+  prompt: |
+    각 사람의 점수가 **자기 반 평균보다 얼마나 높은지** `diff` 열에 담으려고 합니다. 지금은 모두 `NaN`이 나옵니다. 고치세요.
+  buggy: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "team": ["x", "x", "y", "y"],
+        "score": [80, 60, 90, 100],
+    })
+
+    df["diff"] = df["score"] - df.groupby("team")["score"].mean()
+    print(*df["diff"])
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "team": ["x", "x", "y", "y"],
+        "score": [80, 60, 90, 100],
+    })
+
+    df["diff"] = df["score"] - df.groupby("team")["score"].transform("mean")
+    print(*df["diff"])
+  compare: float
+  expected: "10 -10 -5 5"
+  hints:
+    - "`.mean()`의 결과는 2줄, 원래 표는 4줄입니다. 인덱스도 서로 달라서 짝이 맞지 않습니다."
+    - "줄 수를 그대로 유지하는 방법이 있습니다."
+  explain: "`transform`은 묶음의 결과를 원래 줄 수만큼 펼쳐서 돌려줍니다. SQL의 `AVG(score) OVER (PARTITION BY team)`과 같습니다."

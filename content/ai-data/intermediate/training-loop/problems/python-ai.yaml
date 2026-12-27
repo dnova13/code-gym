@@ -1,0 +1,126 @@
+- id: 1
+  type: blank
+  title: 학습 루프의 세 줄
+  prompt: 기울기를 지우고, 계산하고, 가중치를 고치는 세 줄을 채우세요.
+  code: |
+    import torch
+    from torch import nn
+
+    torch.manual_seed(0)
+    x = torch.linspace(-1, 1, 32).unsqueeze(1)
+    y = 2 * x - 1
+
+    model = nn.Linear(1, 1)
+    loss_fn = nn.MSELoss()
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+
+    for epoch in range(300):
+        loss = loss_fn(model(x), y)
+        optimizer.⟦zero_grad⟧()   # 지난번 기울기 지우기
+        loss.⟦backward⟧()         # 기울기 계산
+        optimizer.⟦step⟧()        # 가중치 고치기
+
+    print(round(model.weight.item(), 2), round(model.bias.item(), 2))
+  compare: float
+  expected: "2.0 -1.0"
+  hints:
+    - "첫 번째는 기울기(grad)를 0으로 만든다는 뜻입니다."
+    - "두 번째는 결과에서 **거꾸로** 거슬러 올라가며 계산합니다."
+    - "세 번째는 한 걸음 옮긴다는 뜻입니다."
+  explain: "`zero_grad`는 `backward` 앞이기만 하면 됩니다. 반복문 맨 위에 두는 사람도 많습니다."
+- id: 2
+  type: fix
+  title: 학습이 안 된다
+  prompt: 에러는 없는데 손실이 줄지 않습니다. `성공`이 나오도록 고치세요. 학습률과 반복 횟수는 바꾸지 않습니다.
+  buggy: |
+    import torch
+    from torch import nn
+
+    torch.manual_seed(0)
+    x = torch.linspace(-1, 1, 32).unsqueeze(1)   # (32, 1)
+    y = (2 * x - 1).squeeze(1)                   # (32,)
+
+    model = nn.Linear(1, 1)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+
+    for epoch in range(300):
+        loss = ((model(x) - y) ** 2).mean()
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+    print("성공" if loss.item() < 0.01 else "실패")
+  code: |
+    import torch
+    from torch import nn
+
+    torch.manual_seed(0)
+    x = torch.linspace(-1, 1, 32).unsqueeze(1)   # (32, 1)
+    y = (2 * x - 1).squeeze(1)                   # (32,)
+
+    model = nn.Linear(1, 1)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+
+    for epoch in range(300):
+        loss = ((model(x).squeeze(1) - y) ** 2).mean()
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+    print("성공" if loss.item() < 0.01 else "실패")
+  suffix: |
+    with torch.no_grad():
+        check = model(torch.tensor([[0.5]])).item()
+    print(round(check, 1) + 0.0)
+  compare: float
+  expected: |
+    성공
+    0.0
+  hints:
+    - "`(model(x) - y).shape`를 출력해 보세요."
+    - "`(32, 1)`과 `(32,)`를 빼면 `(32, 32)`가 됩니다. 한쪽 모양을 맞춥니다."
+  explain: "`model(x).squeeze(1)`이나 `y.unsqueeze(1)`로 모양을 맞춥니다. 에러가 안 나서 가장 찾기 어려운 실수 중 하나입니다."
+- id: 3
+  type: write
+  title: 붓꽃 분류하기
+  prompt: |
+    붓꽃 3종류를 분류하는 `train` 함수를 완성하세요. 학습이 끝난 뒤 정확도가 **90% 이상**이면 통과입니다.
+
+    - 손실 함수는 `nn.CrossEntropyLoss`
+    - 최적화는 `torch.optim.Adam`, 학습률 `0.01`
+    - 전체 데이터를 `epochs`번 반복
+  code: |
+    import torch
+    from sklearn.datasets import load_iris
+    from torch import nn
+
+    torch.manual_seed(0)
+    iris = load_iris()
+    x = torch.tensor(iris.data, dtype=torch.float32)
+    y = torch.tensor(iris.target)
+
+    model = nn.Sequential(nn.Linear(4, 16), nn.ReLU(), nn.Linear(16, 3))
+
+    def train(model, x, y, epochs):
+        # <solve> pass
+        loss_fn = nn.CrossEntropyLoss()
+        optimizer = torch.optim.Adam(model.parameters(), lr=0.01)
+        for _ in range(epochs):
+            loss = loss_fn(model(x), y)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+        # <end>
+
+    train(model, x, y, epochs=200)
+
+    with torch.no_grad():
+        accuracy = (model(x).argmax(dim=1) == y).float().mean().item()
+    print("통과" if accuracy >= 0.9 else f"정확도 {accuracy:.2f}")
+  expected: "통과"
+  requires:
+    - { pattern: 'backward\(\)', message: "`backward()`로 직접 학습시키세요." }
+  hints:
+    - "함수 안에서 손실 함수와 최적화 도구를 만들고 `for`로 반복합니다."
+    - "예측 → 손실 → `zero_grad` → `backward` → `step` 순서입니다."
+  explain: "`CrossEntropyLoss`는 `softmax`를 안에 포함하고, 정답은 원-핫이 아니라 번호(`0, 1, 2`)로 받습니다."
