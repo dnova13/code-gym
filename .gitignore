@@ -3,3 +3,7 @@ dist/
 data/
 .env
 .DS_Store
+
+# Claude 작업 규칙과 세션 기록 (내 컴퓨터에만 둔다)
+CLAUDE.md
+SESSION_LOG.md
