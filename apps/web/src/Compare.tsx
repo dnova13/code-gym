@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { RunnableCode } from "./Markdown.tsx";
+import { useLangOrder } from "./langOrder.tsx";
 import { LANG_NAME, load, save } from "./lang.ts";
 
 const MAX = 4;
@@ -10,6 +11,7 @@ export function Compare({ items, first }: { items: { lang: string; code: string 
     const saved = load<string[]>("compare", ["kotlin", "java", "python"]);
     return first && !saved.includes(first) ? [first, ...saved].slice(0, MAX) : saved;
   });
+  const langs = useLangOrder(items.map((i) => i.lang));
   if (items.length === 1) return <RunnableCode code={items[0].code} lang={items[0].lang} />;
 
   const toggle = (lang: string) => {
@@ -22,7 +24,7 @@ export function Compare({ items, first }: { items: { lang: string; code: string 
   return (
     <>
       <div className="chips" role="group" aria-label="비교할 언어">
-        {items.map(({ lang }) => (
+        {langs.map((lang) => (
           <button
             key={lang}
             className="chip"

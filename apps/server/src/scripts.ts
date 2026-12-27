@@ -13,7 +13,7 @@ interface ScriptRow {
 }
 type Body = { name?: unknown; lang?: unknown; code?: unknown };
 
-/** 문제와 상관없이 자유롭게 쓰는 스크립트. 만든 사람만 볼 수 있다 */
+/** 자유 스크립트와, 문제마다 하나씩 있는 자유 입력 코드. 만든 사람만 볼 수 있다 */
 export function registerScriptRoutes(app: FastifyInstance, { db, content }: Deps): void {
   const langs = new Set(content.topics.flatMap((t) => t.langs));
 
@@ -60,6 +60,29 @@ export function registerScriptRoutes(app: FastifyInstance, { db, content }: Deps
 
   app.delete<{ Params: { id: string } }>("/api/scripts/:id", async (req) => {
     db.prepare("DELETE FROM scripts WHERE id = ?").run(find(req.params.id, req.user.id).id);
+    return { ok: true };
+  });
+
+  type FreeQuery = { Querystring: { problem?: string; lang?: string } };
+  const readTarget = (query: FreeQuery["Querystring"]): [string, string] => {
+    const problem = content.problem(String(query.problem));
+    if (!problem) throw new HttpError(404, "없는 문제입니다");
+    if (!problem.langs.includes(String(query.lang))) throw new HttpError(400, "이 문제에 없는 언어입니다");
+    return [problem.id, String(query.lang)];
+  };
+
+  app.get<FreeQuery>("/api/free", async (req) => {
+    const row = db
+      .prepare("SELECT code FROM free_codes WHERE user_id = ? AND problem_id = ? AND lang = ?")
+      .get(req.user.id, ...readTarget(req.query)) as { code: string } | undefined;
+    return { code: row?.code ?? null };
+  });
+
+  app.put<FreeQuery & { Body: Body }>("/api/free", async (req) => {
+    db.prepare(
+      `INSERT INTO free_codes (user_id, problem_id, lang, code) VALUES (?, ?, ?, ?)
+       ON CONFLICT (user_id, problem_id, lang) DO UPDATE SET code = excluded.code`,
+    ).run(req.user.id, ...readTarget(req.query), readCode(req.body?.code));
     return { ok: true };
   });
 }

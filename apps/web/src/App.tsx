@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { BrowserRouter, NavLink, Route, Routes } from "react-router";
 import { ApiError, authChanged, get, message, post, type Me } from "./api.ts";
+import { GuideDefault, GuideDefaultPicker } from "./guideLevel.tsx";
+import { LANGS } from "./lang.ts";
+import { LangOrder } from "./langOrder.tsx";
 import { Admin } from "./pages/Admin.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Login } from "./pages/Login.tsx";
@@ -36,6 +39,11 @@ export function App() {
     return () => authChanged.removeEventListener("change", onChange);
   }, [refresh]);
 
+  const codeSize = me?.codeSize;
+  useLayoutEffect(() => {
+    if (codeSize) document.documentElement.style.setProperty("--code-size", `${codeSize}px`);
+  }, [codeSize]);
+
   // 서버가 아직 켜지는 중일 수 있으니 연결될 때까지 스스로 다시 시도한다
   useEffect(() => {
     if (!error) return;
@@ -59,35 +67,40 @@ export function App() {
   }
   const logout = () => post("/logout").finally(() => setMe(null));
   return (
-    <BrowserRouter>
-      <header className="top-nav">
-        <NavLink to="/" className="brand">code-gym</NavLink>
-        <nav>
-          <NavLink to="/syntax">문법</NavLink>
-          <NavLink to="/algorithm">알고리즘</NavLink>
-          <NavLink to="/ai-data">AI·데이터</NavLink>
-          <NavLink to="/play">스크립트</NavLink>
-          <NavLink to="/quick">⚡ 속성</NavLink>
-        </nav>
-        <nav className="account">
-          {me.role === "admin" && <NavLink to="/admin">관리자</NavLink>}
-          <NavLink to="/profile">{me.username}</NavLink>
-          <button className="link" onClick={logout}>로그아웃</button>
-        </nav>
-      </header>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/syntax" element={<Topics key="syntax" menu="syntax" />} />
-        <Route path="/algorithm" element={<Topics key="algorithm" menu="algorithm" />} />
-        <Route path="/ai-data" element={<Topics key="ai-data" menu="ai-data" />} />
-        <Route path="/topic/:id" element={<TopicPage />} />
-        <Route path="/solve" element={<Solve />} />
-        <Route path="/play" element={<Play />} />
-        <Route path="/quick" element={<Quick />} />
-        <Route path="/profile" element={<Profile me={me} />} />
-        {me.role === "admin" && <Route path="/admin" element={<Admin me={me} />} />}
-        <Route path="*" element={<main className="page"><h1>없는 페이지입니다</h1><NavLink to="/">홈으로</NavLink></main>} />
-      </Routes>
-    </BrowserRouter>
+    <LangOrder value={me.langOrder ?? LANGS}>
+      <GuideDefault value={{ level: me.guideLevel, onSaved: (guideLevel) => setMe({ ...me, guideLevel }) }}>
+        <BrowserRouter>
+          <header className="top-nav">
+            <NavLink to="/" className="brand">code-gym</NavLink>
+            <nav>
+              <NavLink to="/syntax">문법</NavLink>
+              <NavLink to="/algorithm">알고리즘</NavLink>
+              <NavLink to="/ai-data">AI·데이터</NavLink>
+              <NavLink to="/play">스크립트</NavLink>
+              <NavLink to="/quick">⚡ 속성</NavLink>
+            </nav>
+            <nav className="account">
+              <GuideDefaultPicker />
+              {me.role === "admin" && <NavLink to="/admin">관리자</NavLink>}
+              <NavLink to="/profile">{me.username}</NavLink>
+              <button className="link" onClick={logout}>로그아웃</button>
+            </nav>
+          </header>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/syntax" element={<Topics key="syntax" menu="syntax" />} />
+            <Route path="/algorithm" element={<Topics key="algorithm" menu="algorithm" />} />
+            <Route path="/ai-data" element={<Topics key="ai-data" menu="ai-data" />} />
+            <Route path="/topic/:id" element={<TopicPage />} />
+            <Route path="/solve" element={<Solve />} />
+            <Route path="/play" element={<Play />} />
+            <Route path="/quick" element={<Quick />} />
+            <Route path="/profile" element={<Profile me={me} onChange={setMe} />} />
+            {me.role === "admin" && <Route path="/admin" element={<Admin me={me} />} />}
+            <Route path="*" element={<main className="page"><h1>없는 페이지입니다</h1><NavLink to="/">홈으로</NavLink></main>} />
+          </Routes>
+        </BrowserRouter>
+      </GuideDefault>
+    </LangOrder>
   );
 }

@@ -6,10 +6,12 @@ import {
 } from "./api.ts";
 import { BlankCode, CodeView, fillBlanks } from "./CodeView.tsx";
 import { Compare } from "./Compare.tsx";
-import { AssistPicker, Editor, useAssist } from "./Editor.tsx";
+import { Editor, useGuide } from "./Editor.tsx";
+import { GuidePicker } from "./guideLevel.tsx";
 import { useData } from "./hooks.ts";
 import { LANG_NAME, TYPE_NAME } from "./lang.ts";
 import { focusGuide } from "./focus.ts";
+import { FreePad } from "./FreePad.tsx";
 import { Inline, Markdown } from "./Markdown.tsx";
 import { GradeOutput, RunOutput } from "./Output.tsx";
 import { Loading } from "./ui.tsx";
@@ -20,8 +22,8 @@ interface Props {
   mode?: Mode | null;
   /** 문제를 끝낸 뒤 보여줄 버튼 */
   after?: (retry: () => void) => ReactNode;
-  /** 문제 위에 놓을 것 (언어, 형식 고르기) */
-  controls?: ReactNode;
+  /** 문제 위에 놓을 것 (언어, 형식 고르기). 자유 입력 탭이면 free가 참이다 */
+  controls?: (free: boolean) => ReactNode;
 }
 
 export function Solver({ problemId, lang, mode, after, controls }: Props) {
@@ -37,9 +39,12 @@ export function Solver({ problemId, lang, mode, after, controls }: Props) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"" | "run" | "grade">("");
   const [side, setSide] = useState<"problem" | "guide" | "compare">("problem");
-  const [assist, setAssist] = useAssist(lang);
   const [round, setRound] = useState(0);
+  /** 자유 입력 탭. 다른 문제로 넘어가면 문제 탭부터 보여준다 */
+  const [pad, setPad] = useState({ problemId: "", open: false });
   const dirty = useRef(false);
+  const latest = useRef({ attempt, draft });
+  latest.current = { attempt, draft };
   const results = useRef<HTMLDivElement>(null);
 
   const emptyDraft = (p: Problem): Draft =>
@@ -68,10 +73,19 @@ export function Solver({ problemId, lang, mode, after, controls }: Props) {
     );
     return () => {
       active = false;
+      // 자동 저장을 기다리던 중에 다른 문제로 넘어가면 바로 저장한다
+      const { attempt: left, draft: unsaved } = latest.current;
+      if (dirty.current && left) put(`/attempts/${left.id}/draft`, unsaved).catch(() => {});
+      dirty.current = false;
     };
   }, [problemId, lang, mode, round]);
 
   const finished = solution !== null;
+  const writing = problem?.id === problemId && problem.type !== "quiz" && problem.type !== "blank" && !finished;
+  const { guide, setLevel } = useGuide(problemId, lang, writing);
+  const tellAssisted = () => {
+    if (attempt) post(`/attempts/${attempt.id}/assist`).catch(() => {}); // 기록하지 못해도 푸는 데는 지장이 없다
+  };
   const change = (next: Draft) => {
     dirty.current = true;
     setDraft(next);
@@ -145,6 +159,12 @@ export function Solver({ problemId, lang, mode, after, controls }: Props) {
   };
 
   const quiz = problem.type === "quiz";
+  const padUsed = pad.problemId === problemId;
+  const free = padUsed && pad.open;
+  // 자유 입력으로 가져갈 코드. 비워 둔 빈칸은 눈에 띄게 ___로 남긴다
+  const problemCode =
+    solution?.code ||
+    (quiz ? problem.code : problem.type === "blank" ? fillBlanks(problem.code, Array.from({ length: problem.blankCount }, (_, i) => draft.blanks?.[i] || "___")) : code);
   return (
     <div className="solver">
       <section className="solver-side">
@@ -189,65 +209,74 @@ export function Solver({ problemId, lang, mode, after, controls }: Props) {
       </section>
 
       <section className="solver-main">
-        {controls}
-        {quiz ? (
+        <nav className="tabs">
+          <button aria-current={!free} onClick={() => setPad({ ...pad, open: false })}>문제 풀기</button>
+          <button aria-current={free} onClick={() => setPad({ problemId, open: true })}>자유 입력</button>
+        </nav>
+        {controls?.(free)}
+        {padUsed && <FreePad key={`${problemId}:${lang}`} problemId={problemId} lang={lang} problemCode={problemCode} sampleInput={problem.sampleInput} guided={!quiz} active={free} />}
+        {!free && (
           <>
-            <CodeView code={problem.code} lang={lang} />
-            <fieldset className="choices" disabled={finished}>
-              <legend className="sr-only">답 고르기</legend>
-              {problem.choices!.map((choice, i) => (
-                <label key={choice} className={finished && i === solution.choice ? "choice right" : "choice"}>
-                  <input type="radio" name="choice" checked={draft.choice === i} onChange={() => change({ choice: i })} />
-                  <span>{choice}</span>
-                </label>
-              ))}
-            </fieldset>
-          </>
-        ) : problem.type === "blank" ? (
-          <BlankCode code={problem.code} lang={lang} values={draft.blanks ?? []} onChange={(blanks) => change({ blanks })} onSubmit={submit} disabled={finished} />
-        ) : (
-          <Editor lang={lang} value={draft.code ?? ""} onChange={(c) => change({ code: c })} onRun={runCode} assist={assist} readOnly={finished} />
-        )}
+            {quiz ? (
+              <>
+                <CodeView code={problem.code} lang={lang} />
+                <fieldset className="choices" disabled={finished}>
+                  <legend className="sr-only">답 고르기</legend>
+                  {problem.choices!.map((choice, i) => (
+                    <label key={choice} className={finished && i === solution.choice ? "choice right" : "choice"}>
+                      <input type="radio" name="choice" checked={draft.choice === i} onChange={() => change({ choice: i })} />
+                      <span>{choice}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              </>
+            ) : problem.type === "blank" ? (
+              <BlankCode code={problem.code} lang={lang} values={draft.blanks ?? []} onChange={(blanks) => change({ blanks })} onSubmit={submit} disabled={finished} />
+            ) : (
+              <Editor lang={lang} value={draft.code ?? ""} onChange={(c) => change({ code: c })} onRun={runCode} guide={{ ...guide, onShown: tellAssisted }} readOnly={finished} />
+            )}
 
-        <div className="toolbar">
-          {!finished && (
-            <button className="primary" onClick={submit} disabled={!!busy || (quiz && draft.choice === undefined)}>
-              {busy === "grade" ? "채점 중…" : "채점"}
-            </button>
-          )}
-          {!quiz && <button onClick={runCode} disabled={!!busy} title="Ctrl 또는 ⌘ + Enter">{busy === "run" ? "실행 중…" : "▶ 실행"}</button>}
-          {!finished && !quiz && <button onClick={() => change(emptyDraft(problem))} disabled={!!busy}>초기화</button>}
-          {!quiz && problem.type !== "blank" && <AssistPicker value={assist} onChange={setAssist} />}
-        </div>
-        {!quiz && problem.sampleInput && (
-          <details>
-            <summary>실행할 때 넣을 입력값</summary>
-            <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={5} spellCheck={false} aria-label="입력값" />
-          </details>
-        )}
-
-        <div ref={results} aria-live="polite">
-          {error && <p className="error">{error}</p>}
-          {grade && <GradeOutput result={grade} />}
-          {run && <RunOutput result={run} />}
-          {solution && (
-            <div className="solution">
-              <h3>{solved ? "해설" : "정답"}</h3>
-              {!solved && solution.blanks.length > 0 && <p>{solution.blanks.map((b, i) => <code key={i} className="answer">{b}</code>)}</p>}
-              {!solved && quiz && <p>{problem.choices![solution.choice!]}</p>}
-              <Markdown text={solution.explain} />
-              {solution.code && (
-                <details open={!solved && solution.blanks.length === 0}>
-                  <summary>모범 답안</summary>
-                  <CodeView code={solution.code} lang={lang} />
-                </details>
+            <div className="toolbar">
+              {!finished && (
+                <button className="primary" onClick={submit} disabled={!!busy || (quiz && draft.choice === undefined)}>
+                  {busy === "grade" ? "채점 중…" : "채점"}
+                </button>
               )}
-              <div className="actions">
-                {after ? after(() => setRound((r) => r + 1)) : <button onClick={() => setRound((r) => r + 1)}>다시 풀기</button>}
-              </div>
+              {!quiz && <button onClick={runCode} disabled={!!busy} title="Ctrl 또는 ⌘ + Enter">{busy === "run" ? "실행 중…" : "▶ 실행"}</button>}
+              {!finished && !quiz && <button onClick={() => change(emptyDraft(problem))} disabled={!!busy}>초기화</button>}
+              {!quiz && problem.type !== "blank" && <GuidePicker value={guide.level} onChange={setLevel} title="치는 동안 이어질 답을 흐리게 보여줍니다. Tab을 누르면 한 줄씩 들어갑니다. 추천을 보고 맞히면 힌트를 본 것으로 셉니다" />}
             </div>
-          )}
-        </div>
+            {!quiz && problem.sampleInput && (
+              <details>
+                <summary>실행할 때 넣을 입력값</summary>
+                <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={5} spellCheck={false} aria-label="입력값" />
+              </details>
+            )}
+
+            <div ref={results} aria-live="polite">
+              {error && <p className="error">{error}</p>}
+              {grade && <GradeOutput result={grade} />}
+              {run && <RunOutput result={run} />}
+              {solution && (
+                <div className="solution">
+                  <h3>{solved ? "해설" : "정답"}</h3>
+                  {!solved && solution.blanks.length > 0 && <p>{solution.blanks.map((b, i) => <code key={i} className="answer">{b}</code>)}</p>}
+                  {!solved && quiz && <p>{problem.choices![solution.choice!]}</p>}
+                  <Markdown text={solution.explain} />
+                  {solution.code && (
+                    <details open={!solved && solution.blanks.length === 0}>
+                      <summary>모범 답안</summary>
+                      <CodeView code={solution.code} lang={lang} />
+                    </details>
+                  )}
+                  <div className="actions">
+                    {after ? after(() => setRound((r) => r + 1)) : <button onClick={() => setRound((r) => r + 1)}>다시 풀기</button>}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </section>
     </div>
   );

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { solveUrl, type Dashboard } from "../api.ts";
 import { useData, useTitle } from "../hooks.ts";
+import { useLangOrder } from "../langOrder.tsx";
 import { LANGS, LANG_NAME, LEVEL_NAME, MENU_NAME } from "../lang.ts";
 import { Loading } from "../ui.tsx";
 
@@ -47,6 +48,7 @@ function Activity({ days }: { days: Dashboard["activity"] }) {
 
 export function Home() {
   useTitle("");
+  const langs = useLangOrder([...LANGS, "python-ai"]);
   const { data, error, reload } = useData<Dashboard>("/dashboard");
   if (!data) return <Loading error={error} retry={reload} />;
   const { resume, reviews, weak } = data;
@@ -116,7 +118,7 @@ export function Home() {
           <h2>언어별 정답률</h2>
           {data.accuracy.length === 0 ? <p className="muted">힌트 없이 한 번에 맞힌 비율입니다. 문제를 풀면 나타납니다.</p> : (
             <>
-              {[...LANGS, "python-ai"].flatMap((lang) => data.accuracy.filter((a) => a.lang === lang)).map((a) => (
+              {langs.flatMap((lang) => data.accuracy.filter((a) => a.lang === lang)).map((a) => (
                 <Meter key={a.lang} label={LANG_NAME[a.lang]} value={a.clean} total={a.total} unit={`${percent(a.clean, a.total)}%`} hint={`${a.total}번 중 ${a.clean}번을 한 번에 맞혔습니다`} />
               ))}
               <p className="muted">힌트 없이 한 번에 맞힌 비율</p>

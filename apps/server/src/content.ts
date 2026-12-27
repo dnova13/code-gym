@@ -41,6 +41,8 @@ export interface Problem {
   langs: string[];
   /** 언어별 원본 코드. ⟦정답⟧은 빈칸, <solve>…<end> 사이는 직접 쓰는 부분 */
   sources: Record<string, string>;
+  /** 언어별 다른 풀이. 추천 코드에 쓴다 */
+  others: Record<string, string[]>;
   buggy?: string;
   from?: { lang: string; code: string };
   suffix: string;
@@ -96,13 +98,18 @@ export function starterCode(source: string): string {
   for (const line of source.replace(BLANK, "$1").split("\n")) {
     const start = line.match(/^(\s*)(\/\/|#)\s*<solve>\s*(.*)$/);
     if (start) {
-      out.push(`${start[1]}${start[2]} 여기에 작성하세요`);
+      if (!skipping) out.push(`${start[1]}${start[2]} 여기에 작성하세요${start[3] ? ". 바로 아래 임시 코드는 지우세요" : ""}`);
       if (start[3]) out.push(start[1] + start[3]);
       skipping = true;
     } else if (/<end>/.test(line)) skipping = false;
     else if (!skipping) out.push(line);
   }
   return out.join("\n");
+}
+
+/** <solve>…<end> 자리를 다른 풀이로 바꾼 코드 */
+function replaceSolve(source: string, body: string): string {
+  return source.replace(/^.*<solve>[\s\S]*?<end>.*$/m, () => body.trimEnd());
 }
 
 export function fillBlanks(code: string, blanks: string[]): string {
@@ -119,7 +126,7 @@ type RawProblem = Partial<Omit<Problem, "id" | "tests">> & {
 const CONTENT = path.join(ROOT, "content");
 const read = (...parts: string[]) => readFileSync(path.join(...parts), "utf8");
 
-function toProblem(raw: RawProblem, id: string, topicId: string, langs: string[], sources: Record<string, string>): Problem {
+function toProblem(raw: RawProblem, id: string, topicId: string, langs: string[], sources: Record<string, string>, others: Record<string, string[]> = {}): Problem {
   return {
     id,
     topicId,
@@ -130,6 +137,7 @@ function toProblem(raw: RawProblem, id: string, topicId: string, langs: string[]
     explain: raw.explain ?? "",
     langs,
     sources,
+    others,
     buggy: raw.buggy,
     from: raw.from,
     suffix: raw.suffix ?? "",
@@ -163,7 +171,14 @@ async function loadProblems(dir: string, topicId: string, menu: Menu): Promise<P
   const { tests } = (await import(pathToFileURL(path.join(dir, "tests.mjs")).href)) as { tests: Record<string, () => Test[]> };
   return (parse(readFileSync(file, "utf8")) as RawProblem[]).map((raw) => {
     const sources = Object.fromEntries(LANGS.map((lang) => [lang, read(dir, "solutions", `${raw.id}.${EXT[lang]}`)]));
-    return toProblem({ ...raw, tests: tests[raw.id]!() }, `${topicId}/${raw.id}`, topicId, [...LANGS], sources);
+    // 다른 풀이는 <solve>…<end> 자리에 들어갈 부분만 `문제.2.확장자`에 적는다
+    const others = Object.fromEntries(
+      LANGS.map((lang) => {
+        const file = path.join(dir, "solutions", `${raw.id}.2.${EXT[lang]}`);
+        return [lang, existsSync(file) ? [replaceSolve(sources[lang]!, readFileSync(file, "utf8"))] : []];
+      }),
+    );
+    return toProblem({ ...raw, tests: tests[raw.id]!() }, `${topicId}/${raw.id}`, topicId, [...LANGS], sources, others);
   });
 }
 

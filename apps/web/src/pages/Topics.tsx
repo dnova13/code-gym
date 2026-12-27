@@ -39,6 +39,7 @@ export function Topics({ menu }: { menu: Menu }) {
       <h1>{MENU_NAME[menu]}</h1>
       <p className="muted">{LEAD[menu]}</p>
       {lang && <LangTabs langs={LANGS} value={lang} onChange={(next) => { save("lang", next); setChosen(next); }} />}
+      {lang && <Link className="muted" to="/profile">언어 순서 바꾸기</Link>}
       {all.some((t) => !t.ready) && (
         <label className="inline-field"><input type="checkbox" checked={readyOnly} onChange={(e) => setReadyOnly(e.target.checked)} />준비된 주제만 보기</label>
       )}

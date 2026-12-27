@@ -10,7 +10,7 @@ test("한 원본에서 정답, 빈칸, 직접 쓰기 코드를 만든다", () =>
   const blank = blankCode(source);
   assert.deepEqual(blank.answers, ["int", "y + 1"]);
   assert.equal(fillBlanks(blank.code, blank.answers), answerCode(source));
-  assert.equal(starterCode(source), "def f(x):\n    # 여기에 작성하세요\n    pass\nprint(f('1'))");
+  assert.equal(starterCode(source), "def f(x):\n    # 여기에 작성하세요. 바로 아래 임시 코드는 지우세요\n    pass\nprint(f('1'))");
 });
 
 test("빈칸에 $가 들어가도 그대로 넣는다", () => {

@@ -2,7 +2,7 @@ import type { LearningConfig } from "./config.ts";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 한 번에 맞힘 0, 힌트를 봤거나 틀렸다가 맞힘 0.5, 못 맞혔거나 정답을 봄 1 */
+/** 한 번에 맞힘 0, 힌트나 추천 코드를 봤거나 틀렸다가 맞힘 0.5, 못 맞혔거나 정답을 봄 1 */
 export function scoreAttempt(a: { solved: boolean; wrongCount: number; hintCount: number }): number {
   if (!a.solved) return 1;
   return a.wrongCount > 0 || a.hintCount > 0 ? 0.5 : 0;

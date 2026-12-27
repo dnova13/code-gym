@@ -84,7 +84,7 @@ export function registerStudyRoutes(app: FastifyInstance, { db, content, runner 
 
   const finish = db.transaction((a: AttemptRow, solved: boolean) => {
     const now = Date.now();
-    const score = scoreAttempt({ solved, wrongCount: a.wrong_count, hintCount: a.hint_count });
+    const score = scoreAttempt({ solved, wrongCount: a.wrong_count, hintCount: a.hint_count + a.assisted });
     db.prepare("UPDATE attempts SET finished_at = ?, updated_at = ?, solved = ?, score = ? WHERE id = ?").run(
       now, now, solved ? 1 : 0, score, a.id,
     );
@@ -177,6 +177,16 @@ export function registerStudyRoutes(app: FastifyInstance, { db, content, runner 
     return content.topics.map((t) => topicSummary(t, solved));
   });
 
+  /** 이 주제가 있는 메뉴의 문제를 기초 첫 문제부터 고급 마지막 문제까지 차례로 준다 */
+  app.get<{ Querystring: { topic?: string; lang?: string } }>("/api/course", async (req) => {
+    const { topic, lang } = req.query;
+    const menu = content.topic(String(topic))?.menu;
+    if (!menu) throw new HttpError(404, "없는 주제입니다");
+    return content.topics
+      .filter((t) => t.menu === menu && t.ready)
+      .flatMap((t) => t.problems.filter((p) => p.langs.includes(String(lang))).map((p) => ({ id: p.id, title: p.title, topic: t.title, level: t.level })));
+  });
+
   app.get<{ Params: { id: string } }>("/api/topics/:id", async (req) => {
     const t = content.topic(req.params.id);
     if (!t) throw new HttpError(404, "없는 주제입니다");
@@ -233,6 +243,19 @@ export function registerStudyRoutes(app: FastifyInstance, { db, content, runner 
     const count = Math.min(attempt.hint_count + 1, problem.hints.length);
     db.prepare("UPDATE attempts SET hint_count = ?, updated_at = ? WHERE id = ?").run(count, Date.now(), attempt.id);
     return { hints: problem.hints.slice(0, count) };
+  });
+
+  /** 추천 코드를 보며 쓴 풀이로 표시한다. 채점할 때 힌트를 본 것과 같게 센다 */
+  app.post<{ Params: { id: string } }>("/api/attempts/:id/assist", async (req) => {
+    const { attempt } = openAttempt(req.params.id, req.user.id);
+    db.prepare("UPDATE attempts SET assisted = 1 WHERE id = ?").run(attempt.id);
+    return { ok: true };
+  });
+
+  /** 추천 코드에 쓸 답. 첫 번째가 모범 답안이고, 나머지는 다른 풀이다 */
+  app.get<{ Querystring: { problem?: string; lang?: string } }>("/api/guide", async (req) => {
+    const { problem, lang } = findProblem(req.query.problem, req.query.lang);
+    return { codes: problem.type === "quiz" ? [] : [problem.sources[lang]!, ...(problem.others[lang] ?? [])].map(answerCode) };
   });
 
   app.post<{ Params: { id: string } }>("/api/attempts/:id/answer", async (req) => {

@@ -2,7 +2,6 @@ import { insertCompletionText, snippet, snippetCompletion, type Completion, type
 import { syntaxTree } from "@codemirror/language";
 
 /** 자동완성 단계: full은 키워드·함수·문법 틀, some은 키워드와 내가 쓴 이름, off는 없음 */
-export type Assist = "full" | "some" | "off";
 
 interface Dictionary {
   keywords: string;
@@ -889,32 +888,29 @@ interface Options {
   constructors: Completion[];
 }
 const cache = new Map<string, Options>();
-function options(lang: string, assist: Assist): Options {
-  const key = `${lang}:${assist}`;
-  const cached = cache.get(key);
+function options(lang: string): Options {
+  const cached = cache.get(lang);
   if (cached) return cached;
   const dict = dictionaries[lang];
   const result: Options = { names: [], members: [], constructors: [] };
   if (dict) {
     result.names = dict.keywords.split(" ").map((label) => ({ label, type: "keyword" }));
-    if (assist === "full") {
-      const lines = (text: string) => text.split("\n").filter(Boolean);
-      const functions = lines(dict.functions).map((line) => parse(line, lang, "function"));
-      const known = new Set(functions.map((f) => f.label));
-      result.names = [
-        ...result.names.filter((k) => !known.has(k.label)),
-        ...functions,
-        ...dict.snippets.map(([label, template, detail]) => snippetCompletion(template, { label, detail, type: "text", boost: 1 })),
-      ];
-      result.constructors = lines(dict.functions).filter((line) => line.startsWith("new ")).map((line) => parse(line.slice(4), lang, "function"));
-      result.members = lines(dict.members).map((line) => parse(line, lang, "method"));
-    }
+    const lines = (text: string) => text.split("\n").filter(Boolean);
+    const functions = lines(dict.functions).map((line) => parse(line, lang, "function"));
+    const known = new Set(functions.map((f) => f.label));
+    result.names = [
+      ...result.names.filter((k) => !known.has(k.label)),
+      ...functions,
+      ...dict.snippets.map(([label, template, detail]) => snippetCompletion(template, { label, detail, type: "text", boost: 1 })),
+    ];
+    result.constructors = lines(dict.functions).filter((line) => line.startsWith("new ")).map((line) => parse(line.slice(4), lang, "function"));
+    result.members = lines(dict.members).map((line) => parse(line, lang, "method"));
   }
-  cache.set(key, result);
+  cache.set(lang, result);
   return result;
 }
 
-export function completionSource(lang: string, assist: Assist) {
+export function completionSource(lang: string) {
   return (context: CompletionContext): CompletionResult | null => {
     const { state, pos, explicit } = context;
     // 주석과 문자열 안에서는 끼어들지 않는다
@@ -926,7 +922,7 @@ export function completionSource(lang: string, assist: Assist) {
     if (!word && !dot && !explicit) return null;
     if (/^\d/.test(word) || (dot === "." && (/^\d+$/.test(owner) || owner.endsWith(".")))) return null; // 3.14, 1..5
 
-    const known = options(lang, assist);
+    const known = options(lang);
     let from = pos - word.length;
     let list = /\bnew +[\w$]*$/.test(before) ? known.constructors : known.names;
     if (dot) {

@@ -80,7 +80,16 @@ export async function buildApp({ db, content, runner }: Deps): Promise<FastifyIn
       db.prepare("UPDATE users SET last_seen_at = ? WHERE id = ?").run(Date.now(), user.id);
     }
   };
-  const publicUser = (u: UserRow) => ({ username: u.username, role: u.role, mustChange: !!u.must_change });
+  const publicUser = (u: UserRow) => {
+    const row = db.prepare("SELECT lang_order, guide_level, code_px FROM settings WHERE user_id = ?").get(u.id) as { lang_order: string; guide_level: string; code_px: number | null } | undefined;
+    return {
+      username: u.username, role: u.role, mustChange: !!u.must_change,
+      langOrder: row ? (JSON.parse(row.lang_order) as string[] | null) : null,
+      guideLevel: row?.guide_level ?? "all",
+      codeSize: row?.code_px ?? 13,
+    };
+  };
+  const langs = new Set(content.topics.flatMap((t) => t.langs));
 
   const byPair = new LoginLimiter(5);
   const byIp = new LoginLimiter(30);
@@ -146,6 +155,31 @@ export async function buildApp({ db, content, runner }: Deps): Promise<FastifyIn
     member.addHook("preHandler", authenticate);
     member.addHook("preHandler", async (req) => {
       if (req.user.must_change) throw new HttpError(403, "먼저 비밀번호를 바꿔 주세요", "must_change");
+    });
+    /** 보낸 것만 바꾼다 */
+    member.put<{ Body: { langOrder?: unknown; guideLevel?: unknown; codeSize?: unknown } }>("/api/settings", async (req) => {
+      const { langOrder, guideLevel, codeSize } = req.body ?? {};
+      const changes: [column: string, value: string | number][] = [];
+      if (langOrder !== undefined) {
+        if (!Array.isArray(langOrder) || langOrder.length === 0 || new Set(langOrder).size !== langOrder.length || !langOrder.every((l) => langs.has(l))) {
+          throw new HttpError(400, "언어 순서가 올바르지 않습니다");
+        }
+        changes.push(["lang_order", JSON.stringify(langOrder)]);
+      }
+      if (guideLevel !== undefined) {
+        if (!["all", "line", "word", "off"].includes(guideLevel as string)) throw new HttpError(400, "추천 코드 단계가 올바르지 않습니다");
+        changes.push(["guide_level", guideLevel as string]);
+      }
+      if (codeSize !== undefined) {
+        if (!Number.isInteger(codeSize) || (codeSize as number) < 10 || (codeSize as number) > 28) throw new HttpError(400, "코드 글자 크기는 10에서 28 사이여야 합니다");
+        changes.push(["code_px", codeSize as number]);
+      }
+      if (changes.length === 0) throw new HttpError(400, "바꿀 설정이 없습니다");
+      db.transaction(() => {
+        db.prepare("INSERT OR IGNORE INTO settings (user_id, lang_order) VALUES (?, 'null')").run(req.user.id);
+        for (const [column, value] of changes) db.prepare(`UPDATE settings SET ${column} = ? WHERE user_id = ?`).run(value, req.user.id);
+      })();
+      return { ok: true };
     });
     registerStudyRoutes(member, { db, content, runner });
     registerScriptRoutes(member, { db, content, runner });

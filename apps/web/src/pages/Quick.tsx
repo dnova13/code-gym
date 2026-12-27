@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { get, message, post, type ProblemLink } from "../api.ts";
 import { useTitle } from "../hooks.ts";
+import { useLangOrder } from "../langOrder.tsx";
 import { LANGS, LANG_NAME, load, save } from "../lang.ts";
 import { Markdown } from "../Markdown.tsx";
 import { Solver } from "../Solver.tsx";
@@ -11,6 +12,7 @@ const REASON: Record<Item["reason"], string> = { weak: "자주 틀리는 주제"
 
 export function Quick() {
   useTitle("속성");
+  const langs = useLangOrder(LANGS);
   const [target, setTarget] = useState("");
   const [lang, setLang] = useState(() => load("lang", "kotlin"));
   const [summary, setSummary] = useState("");
@@ -96,7 +98,7 @@ export function Quick() {
       <p className="muted">한 장 요약을 보고 핵심 문제를 5개씩 풉니다. 언제든 멈출 수 있습니다.</p>
       {error && <p className="error">{error}</p>}
       <h2>언어</h2>
-      <div className="picker">{LANGS.map((l) => <button key={l} onClick={() => choose(l)}>{LANG_NAME[l]}</button>)}</div>
+      <div className="picker">{langs.map((l) => <button key={l} onClick={() => choose(l)}>{LANG_NAME[l]}</button>)}</div>
       <h2>그 밖에</h2>
       <div className="picker"><button onClick={() => choose("algorithm")}>알고리즘</button><button onClick={() => choose("ai-data")}>AI·데이터</button></div>
     </main>

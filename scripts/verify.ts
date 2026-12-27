@@ -66,6 +66,14 @@ for (const topic of content.topics.filter((t) => t.ready)) {
         if (algorithm && show) console.log(name, good.cases.map((c) => `${c.timeMs}ms`).join(" "));
         return null;
       });
+      p.others[lang]?.forEach((other, i) =>
+        add(`${name}/other${i + 1}`, async () => {
+          const good = await gradeCode(p, lang, answerCode(other), execute);
+          if (!good.passed) return `다른 풀이가 틀립니다\n${JSON.stringify({ ...good, artifacts: undefined }, null, 1).slice(0, 1200)}`;
+          const noise = good.cases.find((c) => c.stderr);
+          return noise ? `필요 없는 경고가 나옵니다\n${noise.stderr}` : null;
+        }),
+      );
       // 고치기 전 코드나 빈 틀이 그대로 통과하면 문제가 되지 않는다
       const start = p.type === "blank" ? null : (p.buggy ?? starterCode(source));
       if (start) {

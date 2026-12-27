@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, del, get, message, post, put, type RunResult, type Script, type ScriptInfo } from "../api.ts";
-import { AssistPicker, Editor, useAssist } from "../Editor.tsx";
+import { Editor } from "../Editor.tsx";
 import { useData, useTitle } from "../hooks.ts";
+import { useLangOrder } from "../langOrder.tsx";
 import { LANGS, LANG_NAME, TEMPLATE, load, save } from "../lang.ts";
 import { RunOutput } from "../Output.tsx";
 
@@ -18,6 +19,7 @@ const scratch = (lang: string): Sheet => ({ id: null, name: "연습장", lang, c
 
 export function Play() {
   useTitle("스크립트");
+  const langs = useLangOrder(ALL);
   const { data: scripts, error: listError, reload } = useData<ScriptInfo[]>("/scripts");
   const [sheet, setSheet] = useState<Sheet>(() => scratch(load("play:lang", "kotlin")));
   const [input, setInput] = useState("");
@@ -25,7 +27,6 @@ export function Play() {
   const [error, setError] = useState("");
   const [saveState, setSaveState] = useState<"saved" | "saving" | "failed">("saved");
   const [busy, setBusy] = useState(false);
-  const [assist, setAssist] = useAssist(sheet.lang);
   const { id, lang, code } = sheet;
 
   // 아직 저장하지 않은 코드. 다른 스크립트를 열거나 화면을 떠나기 전에 먼저 저장한다
@@ -147,7 +148,7 @@ export function Play() {
           disabled={moving || !scripts}
         >
           <option value="" disabled>+ 새 스크립트</option>
-          {ALL.map((l) => <option key={l} value={l}>{LANG_NAME[l]}</option>)}
+          {langs.map((l) => <option key={l} value={l}>{LANG_NAME[l]}</option>)}
         </select>
         <ul>
           <li><button aria-current={id === null} onClick={() => id !== null && openScratch(lang)}><span>연습장</span></button></li>
@@ -168,7 +169,7 @@ export function Play() {
             <label className="inline-field">
               언어
               <select value={lang} onChange={(e) => openScratch(e.target.value)} disabled={moving}>
-                {ALL.map((l) => <option key={l} value={l}>{LANG_NAME[l]}</option>)}
+                {langs.map((l) => <option key={l} value={l}>{LANG_NAME[l]}</option>)}
               </select>
             </label>
           ) : (
@@ -202,9 +203,8 @@ export function Play() {
               {saveState === "failed" ? "저장하지 못했습니다" : saveState === "saving" ? "저장 중…" : "자동 저장"}
             </span>
           )}
-          <AssistPicker value={assist} onChange={setAssist} />
         </div>
-        <Editor key={id ?? "scratch"} lang={lang} value={code} onChange={edit} onRun={run} assist={assist} />
+        <Editor key={id ?? "scratch"} lang={lang} value={code} onChange={edit} onRun={run} />
       </section>
       <section className="play-side">
         <label className="stack">입력값<textarea value={input} onChange={(e) => setInput(e.target.value)} rows={4} spellCheck={false} placeholder="프로그램이 읽을 값이 있으면 실행하기 전에 적어 두세요" /></label>

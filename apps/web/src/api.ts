@@ -46,7 +46,15 @@ export interface Me {
   username: string;
   role: "admin" | "user";
   mustChange: boolean;
+  /** 사용자가 정한 언어 순서. 바꾼 적이 없으면 null */
+  langOrder: string[] | null;
+  /** 추천 코드의 기본 단계 */
+  guideLevel: GuideLevel;
+  /** 코드 글자 크기(px) */
+  codeSize: number;
 }
+/** 추천 코드를 얼마나 보여줄지: 끝까지, 지금 줄만, 멈췄을 때 한 단어만, 안 보기 */
+export type GuideLevel = "all" | "line" | "word" | "off";
 export interface TopicSummary {
   id: string;
   title: string;
@@ -63,6 +71,13 @@ export interface TopicDetail extends TopicSummary {
   guide: string;
   compare: { lang: string; code: string }[];
   problems: { id: string; title: string; langs: string[]; type: ProblemType; solvedLangs: string[] }[];
+}
+/** 한 메뉴의 문제를 기초부터 고급까지 차례로 늘어놓은 것 */
+export interface CourseProblem {
+  id: string;
+  title: string;
+  topic: string;
+  level: Level;
 }
 export interface Problem {
   id: string;

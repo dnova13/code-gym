@@ -5,21 +5,30 @@ import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
 import { useEffect, useRef, useState } from "react";
-import { message, post } from "./api.ts";
-import { completionSource, type Assist } from "./completions.ts";
+import { get, message, post, type GuideLevel } from "./api.ts";
+import { completionSource } from "./completions.ts";
+import { ghostText } from "./ghost.ts";
+import { useGuideLevel } from "./guideLevel.tsx";
 import { indentOf, languageExtension, load, save } from "./lang.ts";
+
+export interface Guide {
+  codes: string[];
+  level: GuideLevel;
+  /** 추천이 처음 나타났을 때 */
+  onShown?: () => void;
+}
 
 interface Props {
   lang: string;
   value: string;
   onChange: (value: string) => void;
   onRun?: () => void;
-  assist: Assist;
+  /** 추천 코드에 쓸 답과 보여줄 정도 */
+  guide?: Guide;
   readOnly?: boolean;
 }
 
-const assistExtension = (lang: string, assist: Assist) =>
-  assist === "off" ? [] : autocompletion({ override: [completionSource(lang, assist)], icons: false });
+const NO_CODES: string[] = [];
 
 /** 공백을 뺀 글자 수가 같은 자리를 찾는다. 정리한 뒤에도 커서를 같은 글자 옆에 두기 위해 쓴다 */
 function sameSpot(before: string, position: number, after: string): number {
@@ -29,11 +38,12 @@ function sameSpot(before: string, position: number, after: string): number {
   return i;
 }
 
-export function Editor({ lang, value, onChange, onRun, assist, readOnly = false }: Props) {
+export function Editor({ lang, value, onChange, onRun, guide, readOnly = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
-  const handlers = useRef({ onChange, onRun });
-  handlers.current = { onChange, onRun };
+  const onShown = guide?.onShown;
+  const handlers = useRef({ onChange, onRun, onShown });
+  handlers.current = { onChange, onRun, onShown };
   const [format, setFormat] = useState<{ busy?: boolean; error?: string; code?: string }>({});
   const formatting = useRef(false);
   const tidy = async () => {
@@ -75,7 +85,11 @@ export function Editor({ lang, value, onChange, onRun, assist, readOnly = false 
   }, []);
   // 정리한 뒤에 코드를 고치면 안내를 지운다
   const fresh = format.code === value;
-  const [parts] = useState(() => ({ assist: new Compartment(), readOnly: new Compartment() }));
+  const [parts] = useState(() => ({ guide: new Compartment(), readOnly: new Compartment() }));
+
+  const codes = guide?.codes ?? NO_CODES;
+  const level = guide?.level ?? "off";
+  const guideExtension = () => ghostText(codes, lang, level, () => handlers.current.onShown?.());
 
   useEffect(() => {
     const editor = new EditorView({
@@ -98,7 +112,9 @@ export function Editor({ lang, value, onChange, onRun, assist, readOnly = false 
           indentUnit.of(indentOf(lang)),
           EditorState.tabSize.of(4),
           languageExtension(lang),
-          parts.assist.of(assistExtension(lang, assist)),
+          // 추천 코드는 커서 아래에 보이므로 자동 완성 목록은 위에 띄운다
+          autocompletion({ override: [completionSource(lang)], icons: false, aboveCursor: true }),
+          parts.guide.of(guideExtension()),
           parts.readOnly.of(EditorState.readOnly.of(readOnly)),
           keymap.of([...closeBracketsKeymap, ...completionKeymap, ...historyKeymap, indentWithTab, ...defaultKeymap]),
           EditorView.contentAttributes.of({ "aria-label": "코드 편집기", autocapitalize: "off", spellcheck: "false" }),
@@ -121,8 +137,9 @@ export function Editor({ lang, value, onChange, onRun, assist, readOnly = false 
     }
   }, [value]);
   useEffect(() => {
-    view.current?.dispatch({ effects: parts.assist.reconfigure(assistExtension(lang, assist)) });
-  }, [lang, assist, parts]);
+    view.current?.dispatch({ effects: parts.guide.reconfigure(guideExtension()) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, codes, level, parts]);
   useEffect(() => {
     view.current?.dispatch({ effects: parts.readOnly.reconfigure(EditorState.readOnly.of(readOnly)) });
   }, [readOnly, parts]);
@@ -140,28 +157,22 @@ export function Editor({ lang, value, onChange, onRun, assist, readOnly = false 
   );
 }
 
-/** 자동완성 단계는 언어마다 따로 기억한다 */
-export function useAssist(lang: string): [Assist, (next: Assist) => void] {
-  const [, refresh] = useState(0);
-  const assist = load<Assist>(`assist:${lang}`, "full");
-  return [
-    assist,
-    (next) => {
-      save(`assist:${lang}`, next);
-      refresh((n) => n + 1);
-    },
-  ];
-}
-
-export function AssistPicker({ value, onChange }: { value: Assist; onChange: (next: Assist) => void }) {
-  return (
-    <label className="inline-field">
-      자동완성
-      <select value={value} onChange={(e) => onChange(e.target.value as Assist)}>
-        <option value="full">전체</option>
-        <option value="some">조금</option>
-        <option value="off">끔</option>
-      </select>
-    </label>
-  );
+/** 이 문제의 답을 받아 추천 코드로 쓴다 */
+export function useGuide(problemId: string, lang: string, enabled: boolean) {
+  const [level, setLevel] = useGuideLevel(lang);
+  const wanted = enabled && level !== "off";
+  const key = `${problemId}|${lang}`;
+  const [loaded, setLoaded] = useState({ key: "", codes: NO_CODES });
+  useEffect(() => {
+    if (!wanted || loaded.key === key) return;
+    let live = true;
+    get<{ codes: string[] }>(`/guide?${new URLSearchParams({ problem: problemId, lang })}`).then(
+      ({ codes }) => live && setLoaded({ key, codes }),
+      () => {}, // 추천이 없어도 문제는 풀 수 있다
+    );
+    return () => {
+      live = false;
+    };
+  }, [wanted, key, loaded.key, problemId, lang]);
+  return { guide: { codes: wanted && loaded.key === key ? loaded.codes : NO_CODES, level }, setLevel };
 }
