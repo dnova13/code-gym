@@ -7,7 +7,7 @@ import { remoteRunner } from "./runner.ts";
 
 const db = openDb(config.dbPath);
 if (await ensureAdmin(db, config.adminInitialPassword)) {
-  console.log("첫 관리자 계정 admin을 만들었습니다. 외부에 공개하기 전에 비밀번호를 바꾸세요.");
+  console.log("첫 관리자 계정 admin을 만들었습니다. 첫 비밀번호는 .env의 ADMIN_INITIAL_PASSWORD입니다.");
 }
 const content = await loadContent();
 const app = await buildApp({ db, content, runner: remoteRunner });

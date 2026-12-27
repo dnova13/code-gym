@@ -22,8 +22,8 @@ export const config = {
   dbPath: env.DB_PATH ?? path.join(ROOT, "data/code-gym.db"),
   runnerUrl: env.RUNNER_URL ?? "http://127.0.0.1:4301",
   runnerToken: env.RUNNER_TOKEN ?? "dev-runner-token",
-  /** 계정을 처음 만들 때만 쓴다 */
-  adminInitialPassword: env.ADMIN_INITIAL_PASSWORD || "admin",
+  /** 계정을 처음 만들 때만 쓴다. 기본값은 두지 않는다 */
+  adminInitialPassword: env.ADMIN_INITIAL_PASSWORD ?? "",
   /** HTTPS 뒤에서 돌릴 때 켠다 */
   cookieSecure: env.COOKIE_SECURE === "true",
   /** nginx 같은 프록시 뒤에서만 켠다. 켜면 X-Forwarded-For를 믿는다 */

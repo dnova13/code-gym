@@ -11,6 +11,7 @@ import { RunnerError, type RunRequest, type Runner } from "../src/runner.ts";
 
 const content = await loadContent();
 const PASSWORD = "correct-horse-1";
+const INITIAL = "first-login-only-1";
 let db: Db;
 let app: FastifyInstance;
 let runner: Runner;
@@ -24,7 +25,7 @@ const printing = (outputs: string[]): Runner => async () => ({
 
 beforeEach(async () => {
   db = openDb(":memory:");
-  await ensureAdmin(db, "admin");
+  await ensureAdmin(db, INITIAL);
   requests = [];
   runner = printing([""]);
   app = await buildApp({ db, content, runner: (r) => (requests.push(r), runner(r)) });
@@ -43,8 +44,8 @@ class Client {
 
 async function adminClient(): Promise<Client> {
   const client = new Client();
-  await client.login("admin", "admin");
-  assert.equal((await client.call("POST", "/api/password", { current: "admin", next: PASSWORD })).status, 200);
+  await client.login("admin", INITIAL);
+  assert.equal((await client.call("POST", "/api/password", { current: INITIAL, next: PASSWORD })).status, 200);
   return client;
 }
 async function newUser(admin: Client, username: string) {
@@ -64,17 +65,24 @@ test("로그인하지 않으면 아무것도 볼 수 없다", async () => {
   assert.equal(requests.length, 0);
 });
 
+test("첫 관리자 비밀번호를 정하지 않으면 계정을 만들지 않는다", async () => {
+  const empty = openDb(":memory:");
+  for (const weak of ["", "admin"]) await assert.rejects(ensureAdmin(empty, weak), /ADMIN_INITIAL_PASSWORD/);
+  assert.equal((empty.prepare("SELECT COUNT(*) AS count FROM users").get() as { count: number }).count, 0);
+  assert.equal(await ensureAdmin(db, ""), false); // 계정이 이미 있으면 필요 없다
+});
+
 test("첫 비밀번호를 바꾸기 전에는 코드를 실행할 수 없다", async () => {
   const client = new Client();
-  assert.equal((await client.login("admin", "admin")).body.mustChange, true);
+  assert.equal((await client.login("admin", INITIAL)).body.mustChange, true);
   const blocked = await client.call("POST", "/api/run", { lang: "python", code: "1" });
   assert.deepEqual([blocked.status, blocked.body.code], [403, "must_change"]);
   assert.equal((await client.call("GET", "/api/admin/users")).status, 403);
 
   assert.equal((await client.call("POST", "/api/password", { current: "wrong", next: PASSWORD })).status, 400);
-  assert.equal((await client.call("POST", "/api/password", { current: "admin", next: "short" })).status, 400);
-  assert.equal((await client.call("POST", "/api/password", { current: "admin", next: "my-admin-pass" })).status, 400);
-  assert.equal((await client.call("POST", "/api/password", { current: "admin", next: PASSWORD })).status, 200);
+  assert.equal((await client.call("POST", "/api/password", { current: INITIAL, next: "short" })).status, 400);
+  assert.equal((await client.call("POST", "/api/password", { current: INITIAL, next: "my-admin-pass" })).status, 400);
+  assert.equal((await client.call("POST", "/api/password", { current: INITIAL, next: PASSWORD })).status, 200);
   assert.equal((await client.call("POST", "/api/run", { lang: "python", code: "1" })).status, 200);
 });
 
@@ -102,7 +110,7 @@ test("비밀번호를 바꾸면 다른 기기는 로그아웃된다", async () =
 test("계속 틀리면 맞는 비밀번호도 잠시 막는다", async () => {
   const client = new Client();
   for (let i = 0; i < 5; i++) assert.equal((await client.login("admin", "nope")).status, 401);
-  assert.equal((await client.login("admin", "admin")).status, 429);
+  assert.equal((await client.login("admin", INITIAL)).status, 429);
 });
 
 test("다른 사이트에서 보낸 요청은 거절한다", async () => {
@@ -292,4 +300,103 @@ test("자유 스크립트를 만들고 고치고 지우며, 남의 것은 볼 �
 
   assert.equal((await admin.call("DELETE", url)).status, 200);
   assert.deepEqual((await admin.call("GET", "/api/scripts")).body, []);
+});
+
+test("자유 입력 코드는 사람, 문제, 언어마다 따로 저장된다", async () => {
+  const admin = await adminClient();
+  const other = await newUser(admin, "friend");
+  const { body: topic } = await admin.call("GET", "/api/topics/variables");
+  const problem = topic.problems.find((p: { langs: string[] }) => p.langs.includes("kotlin"));
+  const url = `/api/free?problem=${encodeURIComponent(problem.id)}&lang=kotlin`;
+
+  assert.deepEqual((await admin.call("GET", url)).body, { code: null });
+  assert.equal((await admin.call("PUT", url, { code: "fun main() {}" })).status, 200);
+  assert.equal((await admin.call("PUT", url, { code: "" })).status, 200);
+  assert.deepEqual((await admin.call("GET", url)).body, { code: "" });
+  assert.deepEqual((await other.call("GET", url)).body, { code: null });
+
+  assert.equal((await admin.call("GET", "/api/free?problem=none&lang=kotlin")).status, 404);
+  assert.equal((await admin.call("PUT", url.replace("lang=kotlin", "lang=ruby"), { code: "x" })).status, 400);
+  assert.equal((await admin.call("PUT", url, { code: "x".repeat(100_001) })).status, 413);
+  assert.equal((await new Client().call("GET", url)).status, 401);
+});
+
+test("언어 순서는 사람마다 저장된다", async () => {
+  const admin = await adminClient();
+  const other = await newUser(admin, "friend");
+  const order = ["python", "java", "kotlin", "go", "typescript", "javascript", "c", "cpp"];
+  const saved = async (client: Client) => (await client.call("GET", "/api/me")).body.langOrder;
+
+  assert.equal(await saved(admin), null);
+  assert.equal((await admin.call("PUT", "/api/settings", { langOrder: order })).status, 200);
+  assert.deepEqual(await saved(admin), order);
+  assert.equal((await admin.call("PUT", "/api/settings", { langOrder: [...order].reverse() })).status, 200);
+  assert.deepEqual(await saved(admin), [...order].reverse());
+  assert.equal(await saved(other), null);
+
+  for (const bad of [undefined, "java", [], ["java", "java"], ["ruby"], [1]]) {
+    assert.equal((await admin.call("PUT", "/api/settings", { langOrder: bad })).status, 400);
+  }
+  assert.equal((await new Client().call("PUT", "/api/settings", { langOrder: order })).status, 401);
+});
+
+test("추천 코드의 기본 단계는 언어 순서와 따로 저장된다", async () => {
+  const admin = await adminClient();
+  const other = await newUser(admin, "friend");
+  const me = async (client: Client) => (await client.call("GET", "/api/me")).body;
+  assert.equal((await me(admin)).guideLevel, "all");
+  assert.equal((await admin.call("PUT", "/api/settings", { guideLevel: "line" })).status, 200);
+  assert.deepEqual([(await me(admin)).guideLevel, (await me(admin)).langOrder], ["line", null]);
+  await admin.call("PUT", "/api/settings", { langOrder: ["go", "java"] });
+  assert.deepEqual([(await me(admin)).guideLevel, (await me(admin)).langOrder], ["line", ["go", "java"]]);
+  await admin.call("PUT", "/api/settings", { guideLevel: "off" });
+  assert.deepEqual([(await me(admin)).guideLevel, (await me(admin)).langOrder], ["off", ["go", "java"]]);
+  assert.equal((await me(other)).guideLevel, "all");
+  for (const bad of ["full", 1, null, ["all"]]) assert.equal((await admin.call("PUT", "/api/settings", { guideLevel: bad })).status, 400);
+});
+
+test("코드 글자 크기는 사람마다 저장된다", async () => {
+  const admin = await adminClient();
+  const other = await newUser(admin, "friend");
+  const size = async (client: Client) => (await client.call("GET", "/api/me")).body.codeSize;
+  assert.equal(await size(admin), 13);
+  await admin.call("PUT", "/api/settings", { guideLevel: "line" });
+  assert.equal(await size(admin), 13);
+  assert.equal((await admin.call("PUT", "/api/settings", { codeSize: 18 })).status, 200);
+  assert.deepEqual([await size(admin), await size(other)], [18, 13]);
+  for (const bad of [9, 29, 14.5, "16", null]) assert.equal((await admin.call("PUT", "/api/settings", { codeSize: bad })).status, 400);
+  // 하나라도 잘못되면 아무것도 바꾸지 않는다
+  assert.equal((await admin.call("PUT", "/api/settings", { codeSize: 20, guideLevel: "bad" })).status, 400);
+  assert.equal(await size(admin), 18);
+});
+
+test("메뉴의 문제를 기초부터 고급까지 차례로 준다", async () => {
+  const admin = await adminClient();
+  const course = async (topic: string, lang: string) => (await admin.call("GET", `/api/course?topic=${topic}&lang=${lang}`)).body as { id: string; level: string }[];
+  const python = await course("variables", "python");
+  assert.match(python[0]!.id, /^variables\/python\//);
+  assert.match(python.at(-1)!.id, /^python-/);
+  const levels = python.map((p) => ["basic", "intermediate", "advanced"].indexOf(p.level));
+  assert.deepEqual(levels, [...levels].sort());
+  assert.ok(python.every((p) => p.id.split("/")[1] === "python"));
+  assert.equal((await course("dp", "go"))[0]!.level, "basic");
+  assert.equal((await admin.call("GET", "/api/course?topic=none&lang=go")).status, 404);
+});
+
+test("추천 코드를 보고 맞히면 힌트를 본 것과 같게 센다", async () => {
+  const admin = await adminClient();
+  const other = await newUser(admin, "friend");
+  const { body: topic } = await admin.call("GET", "/api/topics/binary-search");
+  const { id } = topic.problems[0];
+  const guide = await admin.call("GET", `/api/guide?problem=${encodeURIComponent(id)}&lang=python`);
+  assert.equal(guide.status, 200);
+  assert.ok(guide.body.codes.length >= 1);
+  for (const code of guide.body.codes) assert.doesNotMatch(code, /<solve>|<end>|[⟦⟧]/);
+  assert.equal((await admin.call("GET", "/api/guide?problem=none&lang=python")).status, 404);
+
+  const { attempt } = await open(admin, id, "python", "write");
+  assert.equal((await other.call("POST", `/api/attempts/${attempt.id}/assist`)).status, 404);
+  assert.equal((await admin.call("POST", `/api/attempts/${attempt.id}/assist`)).status, 200);
+  const graded = await admin.call("POST", `/api/attempts/${attempt.id}/submit`, { code: guide.body.codes[0] });
+  assert.equal(graded.status, 200);
 });

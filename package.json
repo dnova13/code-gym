@@ -6,6 +6,7 @@
     "apps/*"
   ],
   "scripts": {
+    "env": "node scripts/make-env.mjs",
     "images": "./scripts/build-images.sh",
     "dev": "concurrently -k -n runner,server,web \"npm run dev -w apps/runner\" \"npm run dev -w apps/server\" \"npm run dev -w apps/web\"",
     "build": "npm run build -w apps/web",

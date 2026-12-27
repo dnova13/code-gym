@@ -70,14 +70,15 @@ export function deleteSession(db: Db, token: string): void {
   db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(token));
 }
 
-/** 계정이 하나도 없을 때만 첫 관리자를 만든다 */
+/** 계정이 하나도 없을 때만 첫 관리자를 만든다. 첫 비밀번호는 로그인하면 바로 바꿔야 한다 */
 export async function ensureAdmin(db: Db, initialPassword: string): Promise<boolean> {
   const { count } = db.prepare("SELECT COUNT(*) AS count FROM users").get() as { count: number };
   if (count > 0) return false;
-  const mustChange = initialPassword === "admin" ? 1 : 0;
-  db.prepare("INSERT INTO users (username, password_hash, role, must_change, created_at) VALUES ('admin', ?, 'admin', ?, ?)").run(
+  if (initialPassword.length < 12) {
+    throw new Error("첫 관리자를 만들 수 없습니다. npm run env 로 .env에 ADMIN_INITIAL_PASSWORD(12자 이상)를 만든 뒤 다시 켜 주세요.");
+  }
+  db.prepare("INSERT INTO users (username, password_hash, role, must_change, created_at) VALUES ('admin', ?, 'admin', 1, ?)").run(
     await hashPassword(initialPassword),
-    mustChange,
     Date.now(),
   );
   return true;
