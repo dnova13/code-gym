@@ -35,6 +35,13 @@ function trade(prices) {
 }
 const tradeTest = (a) => test(trade(a), a.length, a);
 
+/** 있는 번호를 집합에 담고 없는 번호를 찾는다 */
+function missing(a) {
+  const has = new Set(a);
+  for (let i = 1; ; i++) if (!has.has(i)) return i;
+}
+const missingTest = (a) => test(missing(a), a.length, a);
+
 export const tests = {
   divisors: () => [12, 1, 16, 97, 963761198400, 999999999989, 1000000000000].map((x) => test(divisors(x), x)),
   "best-trade"() {
@@ -46,6 +53,19 @@ export const tests = {
       tradeTest([3, 10, 1, 7]),
       tradeTest(list(200000, () => 1 + r(1000000000))),
       tradeTest(list(200000, (i) => 200000 - i)),
+    ];
+  },
+  "missing-number"() {
+    const r = random(211);
+    const without = (n, gone) => list(n + 1, (i) => i + 1).filter((x) => x !== gone);
+    const mix = (a) => a.map((x) => [r(1000000), x]).sort((x, y) => x[0] - y[0]).map(([, x]) => x);
+    return [
+      missingTest([3, 1, 4]),
+      missingTest([1]),
+      missingTest([2]),
+      missingTest(mix(without(200000, 123457))),
+      missingTest(without(200000, 1)),
+      missingTest(without(200000, 200001).reverse()),
     ];
   },
 };

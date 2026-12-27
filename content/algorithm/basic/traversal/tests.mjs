@@ -24,6 +24,13 @@ function spiral(grid) {
 const compress = (s) => s.replace(/(.)\1+/g, (run, ch) => ch + run.length);
 const spiralTest = (g) => test(spiral(g), [g.length, g[0].length], ...g);
 
+/** 오르내림을 부호로 바꾸고, 오른 다음 바로 내리는 곳을 센다 */
+function peaks(a) {
+  const moves = a.slice(1).map((x, i) => Math.sign(x - a[i]));
+  return moves.filter((m, i) => m === 1 && moves[i + 1] === -1).length;
+}
+const peakTest = (a) => test(peaks(a), a.length, a);
+
 export const tests = {
   compress() {
     const r = random(13);
@@ -39,6 +46,18 @@ export const tests = {
       spiralTest([[1, 2], [3, 4], [5, 6]]),
       spiralTest([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]]),
       spiralTest(list(60, () => list(40, () => r(1001)))),
+    ];
+  },
+  "run-peaks"() {
+    const r = random(223);
+    return [
+      peakTest([1, 3, 2, 5, 5, 4, 6, 1]),
+      peakTest([7]),
+      peakTest([1, 2]),
+      peakTest([9, 1, 9]),
+      peakTest([2, 2, 2, 2]),
+      peakTest(list(200000, () => r(10001))),
+      peakTest(list(200000, (i) => i % 2)),
     ];
   },
 };

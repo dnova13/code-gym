@@ -38,6 +38,18 @@ function balanced(days) {
 const sumTest = (a, q) => ({ stdin: test("", [a.length, q.length], a, ...q).stdin, expected: rangeSums(a, q).join("\n") + "\n" });
 const dayTest = (a) => test(balanced(a), a.length, a);
 
+/** 시작과 끝을 순서대로 지나가며 지금 받는 양을 고친다 */
+function giftsOf(n, rows) {
+  const change = new Map();
+  for (const [l, r, v] of rows) {
+    change.set(l, (change.get(l) ?? 0) + v);
+    change.set(r + 1, (change.get(r + 1) ?? 0) - v);
+  }
+  let now = 0;
+  return list(n, (i) => (now += change.get(i + 1) ?? 0));
+}
+const giftTest = (n, rows) => test(giftsOf(n, rows), [n, rows.length], ...rows);
+
 export const tests = {
   "range-sum"() {
     const r = random(59);
@@ -59,6 +71,21 @@ export const tests = {
       dayTest([0, 0, 1, 0, 1, 1, 1]),
       dayTest(list(200000, () => r(2))),
       dayTest(list(200000, (i) => (i < 100000 ? 1 : 0))),
+    ];
+  },
+  "range-add"() {
+    const r = random(229);
+    const row = (n) => () => {
+      const [x, y] = [1 + r(n), 1 + r(n)];
+      return [Math.min(x, y), Math.max(x, y), r(2001) - 1000];
+    };
+    return [
+      giftTest(5, [[1, 3, 2], [2, 5, 3], [4, 4, -1]]),
+      giftTest(1, [[1, 1, 7]]),
+      giftTest(4, [[4, 4, 5], [1, 4, -5]]),
+      giftTest(100, list(200, row(100))),
+      giftTest(20000, list(50000, row(20000))),
+      giftTest(20000, list(50000, () => [1, 20000, 1000])),
     ];
   },
 };

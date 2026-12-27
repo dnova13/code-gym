@@ -1,0 +1,81 @@
+- id: 1
+  type: blank
+  title: 적고 다시 읽기
+  prompt: 파일에 두 줄을 적고, 줄 번호를 붙여 다시 읽으세요.
+  code: |
+    import { ⟦readFileSync⟧, writeFileSync } from ⟦"node:fs"⟧;
+
+    ⟦writeFileSync⟧("memo.txt", "milk\nbread\n");
+    const lines: string[] = readFileSync("memo.txt", ⟦"utf8"⟧).trim().split("\n");
+    lines.forEach((line, i) => console.log(`${i + 1}: ${line}`));
+  expected: |
+    1: milk
+    2: bread
+  hints:
+    - "이름 끝의 Sync는 끝날 때까지 기다린다는 뜻입니다."
+    - "글자로 읽으려면 인코딩을 적어야 합니다."
+  explain: "인코딩을 빼면 타입이 `string`이 아니라 `Buffer`가 되어 `trim()`에서 컴파일 에러가 납니다."
+- id: 2
+  type: fix
+  title: 기록이 한 줄만 남는다
+  prompt: "`start`, `stop`이 모두 남아야 하는데 `stop`만 남습니다. 고치세요."
+  buggy: |
+    import { readFileSync, rmSync, writeFileSync } from "node:fs";
+
+    const LOG = "app.log";
+
+    function write(message: string): void {
+      writeFileSync(LOG, message + "\n");
+    }
+
+    rmSync(LOG, { force: true });
+    write("start");
+    write("stop");
+    process.stdout.write(readFileSync(LOG, "utf8"));
+  code: |
+    import { appendFileSync, readFileSync, rmSync } from "node:fs";
+
+    const LOG = "app.log";
+
+    function write(message: string): void {
+      appendFileSync(LOG, message + "\n");
+    }
+
+    rmSync(LOG, { force: true });
+    write("start");
+    write("stop");
+    process.stdout.write(readFileSync(LOG, "utf8"));
+  expected: |
+    start
+    stop
+  hints:
+    - "`writeFileSync`는 있던 내용을 지우고 새로 씁니다."
+    - "덧붙이는 함수는 append로 시작합니다. 불러오는 줄도 고쳐야 합니다."
+  explain: "`writeFileSync(LOG, 글, { flag: \"a\" })`로 써도 같습니다."
+- id: 3
+  type: write
+  title: 없으면 0
+  prompt: "`total(path)`를 만드세요. 한 줄에 정수가 하나씩 있는 파일의 합을 돌려줍니다. 파일이 없으면 `0`입니다."
+  code: |
+    import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
+    function total(path: string): number {
+      // <solve> return existsSync(path) ? readFileSync(path).length : -1;
+      if (!existsSync(path)) return 0;
+      return readFileSync(path, "utf8")
+        .trim()
+        .split("\n")
+        .reduce((sum, line) => sum + Number(line), 0);
+      // <end>
+    }
+
+    writeFileSync("score.txt", "10\n20\n5\n");
+    console.log(total("score.txt"));
+    console.log(total("none.txt"));
+  expected: |
+    35
+    0
+  hints:
+    - "`existsSync(path)`로 먼저 확인하거나, `try`로 감싸 처리합니다."
+    - "줄은 문자열입니다. 더하기 전에 숫자로 바꿉니다."
+  explain: "여러 프로그램이 함께 쓰는 파일이라면 확인한 뒤 지워질 수 있으므로, 열어 보고 `ENOENT`를 처리하는 편이 안전합니다."

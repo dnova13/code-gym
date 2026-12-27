@@ -1,0 +1,73 @@
+- id: 1
+  type: blank
+  title: 사흘 뒤
+  prompt: 2026년 1월 30일의 사흘 뒤 날짜와 그날의 요일을 출력하세요.
+  code: |
+    import java.time.⟦LocalDate⟧
+
+    fun main() {
+        val day = LocalDate.⟦of⟧(2026, 1, 30)
+        val later = day.⟦plusDays(3)⟧
+        println(later)
+        println(later.⟦dayOfWeek⟧)
+    }
+  expected: |
+    2026-02-02
+    MONDAY
+  hints:
+    - "시각이 없는 날짜만의 타입입니다."
+    - "더하는 메서드는 plus로 시작합니다."
+  explain: "Kotlin은 자바의 `java.time`을 그대로 씁니다. `getDayOfWeek()`를 `dayOfWeek`로 읽을 수 있습니다."
+- id: 2
+  type: fix
+  title: 날짜가 그대로다
+  prompt: "반납일이 `2026-03-15`가 나와야 하는데 빌린 날이 그대로 나옵니다. 고치세요."
+  buggy: |
+    import java.time.LocalDate
+
+    fun main() {
+        val due = LocalDate.parse("2026-03-01")
+        due.plusWeeks(2)
+        println(due)
+    }
+  code: |
+    import java.time.LocalDate
+
+    fun main() {
+        val borrowed = LocalDate.parse("2026-03-01")
+        val due = borrowed.plusWeeks(2)
+        println(due)
+    }
+  expected: "2026-03-15"
+  requires:
+    - { pattern: 'plus(Weeks|Days)', message: "`plusWeeks`나 `plusDays`로 계산하세요." }
+  hints:
+    - "`java.time`의 값은 바뀌지 않습니다. 더하면 **새 날짜**가 나옵니다."
+  explain: "문자열의 `replace`와 같습니다. 결과를 받지 않으면 아무 일도 일어나지 않은 것과 같습니다."
+- id: 3
+  type: write
+  title: 며칠 남았나
+  prompt: "`daysLeft(today, end)`를 만드세요. `yyyy-MM-dd` 두 개를 받아 며칠 남았는지 돌려줍니다. 지났으면 음수입니다."
+  code: |
+    import java.time.LocalDate
+    import java.time.temporal.ChronoUnit
+
+    fun daysLeft(today: String, end: String): Long {
+        // <solve> return -100
+        return ChronoUnit.DAYS.between(LocalDate.parse(today), LocalDate.parse(end))
+        // <end>
+    }
+
+    fun main() {
+        println(daysLeft("2026-02-27", "2026-03-02"))
+        println(daysLeft("2028-02-27", "2028-03-02"))
+        println(daysLeft("2026-01-01", "2025-12-31"))
+    }
+  expected: |
+    3
+    4
+    -1
+  hints:
+    - "`LocalDate.parse`가 `yyyy-MM-dd`를 바로 읽습니다."
+    - "`ChronoUnit.DAYS.between(시작, 끝)`"
+  explain: "`Period.between(…).days`는 '몇 달 며칠'에서 며칠만 꺼내므로 한 달이 넘으면 틀립니다."

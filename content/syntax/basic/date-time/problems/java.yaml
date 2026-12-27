@@ -1,0 +1,82 @@
+- id: 1
+  type: blank
+  title: 사흘 뒤
+  prompt: 2026년 1월 30일의 사흘 뒤 날짜와 그날의 요일을 출력하세요.
+  code: |
+    import java.time.⟦LocalDate⟧;
+
+    public class Main {
+        public static void main(String[] args) {
+            LocalDate day = LocalDate.⟦of⟧(2026, 1, 30);
+            LocalDate later = day.⟦plusDays(3)⟧;
+            System.out.println(later);
+            System.out.println(later.⟦getDayOfWeek⟧());
+        }
+    }
+  expected: |
+    2026-02-02
+    MONDAY
+  hints:
+    - "시각이 없는 날짜만의 타입입니다."
+    - "더하는 메서드는 plus로 시작합니다."
+  explain: "예전의 `java.util.Date`와 `Calendar`는 달이 0부터 시작하고 값이 바뀝니다. 새 코드에서는 `java.time`을 씁니다."
+- id: 2
+  type: fix
+  title: 달이 이상하다
+  prompt: "`2026-07-05`가 나와야 하는데 `2026-30-05`가 나옵니다. 고치세요."
+  buggy: |
+    import java.time.LocalDateTime;
+    import java.time.format.DateTimeFormatter;
+
+    public class Main {
+        public static void main(String[] args) {
+            LocalDateTime at = LocalDateTime.of(2026, 7, 5, 9, 30);
+            System.out.println(at.format(DateTimeFormatter.ofPattern("yyyy-mm-dd")));
+        }
+    }
+  code: |
+    import java.time.LocalDateTime;
+    import java.time.format.DateTimeFormatter;
+
+    public class Main {
+        public static void main(String[] args) {
+            LocalDateTime at = LocalDateTime.of(2026, 7, 5, 9, 30);
+            System.out.println(at.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
+        }
+    }
+  expected: "2026-07-05"
+  requires:
+    - { pattern: 'format\(', message: "`format`으로 바꾸세요." }
+  hints:
+    - "30은 어디서 왔을까요? 시각을 보세요."
+    - "분과 달의 첫 글자가 같아서 대문자와 소문자로 구분합니다."
+  explain: "`MM`은 달, `mm`은 분, `HH`는 24시간, `hh`는 12시간입니다."
+- id: 3
+  type: write
+  title: 며칠 남았나
+  prompt: "`daysLeft(today, end)`를 만드세요. `yyyy-MM-dd` 두 개를 받아 며칠 남았는지 돌려줍니다. 지났으면 음수입니다."
+  code: |
+    import java.time.LocalDate;
+    import java.time.temporal.ChronoUnit;
+
+    public class Main {
+        static long daysLeft(String today, String end) {
+            // <solve> return -100;
+            return ChronoUnit.DAYS.between(LocalDate.parse(today), LocalDate.parse(end));
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            System.out.println(daysLeft("2026-02-27", "2026-03-02"));
+            System.out.println(daysLeft("2028-02-27", "2028-03-02"));
+            System.out.println(daysLeft("2026-01-01", "2025-12-31"));
+        }
+    }
+  expected: |
+    3
+    4
+    -1
+  hints:
+    - "`LocalDate.parse`가 `yyyy-MM-dd`를 바로 읽습니다."
+    - "`ChronoUnit.DAYS.between(시작, 끝)`"
+  explain: "2028년은 2월이 29일까지라 하루가 더 깁니다. 직접 계산하지 않으면 이런 것을 신경 쓰지 않아도 됩니다."

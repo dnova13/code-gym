@@ -38,6 +38,32 @@ const towers = (p) => lines(p.length, p.flatMap(([x, y], i) => p.slice(0, i).map
 const lineTest = (n, edges) => test(lines(n, edges), [n, edges.length], ...edges);
 const towerTest = (p) => test(towers(p), p.length, ...p);
 
+/** 끝까지 이은 다음 비싼 것부터 k-1개를 떼어 낸다 (프림) */
+function groupCost(n, k, cables) {
+  const near = list(n + 1, () => []);
+  for (const [a, b, c] of cables) {
+    near[a].push([b, c]);
+    near[b].push([a, c]);
+  }
+  const waiting = list(1001, () => []); // 값마다 기다리는 마을. 값이 1000까지라 힙이 없어도 된다
+  const inside = new Set();
+  const used = [];
+  const add = (x) => {
+    inside.add(x);
+    for (const [to, c] of near[x]) waiting[c].push(to);
+  };
+  add(1);
+  while (inside.size < n) {
+    const c = waiting.findIndex((w) => w.length > 0);
+    const x = waiting[c].pop();
+    if (inside.has(x)) continue;
+    used.push(c);
+    add(x);
+  }
+  return used.sort((a, b) => a - b).slice(0, n - k).reduce((a, b) => a + b, 0);
+}
+const cableTest = (n, k, cables) => test(groupCost(n, k, cables), [n, cables.length, k], ...cables);
+
 export const tests = {
   "power-lines"() {
     const r = random(173);
@@ -62,6 +88,20 @@ export const tests = {
       towerTest([[-5, 0], [5, 0], [0, 0]]),
       towerTest(list(1000, spot(10000))),
       towerTest(list(1000, spot(20))),
+    ];
+  },
+  "k-groups"() {
+    const r = random(271);
+    const tree = (n) => list(n - 1, (i) => [i + 2, 1 + r(i + 1), 1 + r(1000)]);
+    const more = (n, m) => list(m, () => [1 + r(n), 1 + r(n), 1 + r(1000)]);
+    return [
+      cableTest(5, 2, [[1, 2, 3], [2, 3, 1], [3, 4, 9], [4, 5, 2], [1, 5, 8]]),
+      cableTest(2, 1, [[1, 2, 4]]),
+      cableTest(3, 3, [[1, 2, 4], [2, 3, 5]]),
+      cableTest(3, 1, [[1, 2, 7], [2, 1, 3], [2, 3, 5]]),
+      cableTest(10000, 1, [...tree(10000), ...more(10000, 40000)]),
+      cableTest(10000, 100, [...more(10000, 40000), ...tree(10000)]),
+      cableTest(10000, 9999, tree(10000)),
     ];
   },
 };

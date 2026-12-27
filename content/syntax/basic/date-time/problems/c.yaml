@@ -1,0 +1,96 @@
+- id: 1
+  type: blank
+  title: 사흘 뒤
+  prompt: 2026년 1월 30일의 사흘 뒤 날짜와 그날의 요일을 출력하세요.
+  code: |
+    #include <stdio.h>
+    #include <⟦time.h⟧>
+
+    int main(void) {
+        struct ⟦tm⟧ day = {.tm_year = 2026 - ⟦1900⟧, .tm_mon = ⟦0⟧, .tm_mday = 30};
+        day.tm_mday += 3;
+        ⟦mktime⟧(&day);
+        char text[40];
+        strftime(text, sizeof text, "%Y-%m-%d %A", &day);
+        printf("%s\n", text);
+        return 0;
+    }
+  expected: 2026-02-02 Monday
+  hints:
+    - "해는 1900년부터, 달은 0부터 셉니다."
+    - "넘친 날짜를 맞춰 주는 함수입니다. make time을 줄인 이름입니다."
+  explain: "`mktime`은 1월 33일을 2월 2일로 고치고 요일(`tm_wday`)까지 채웁니다."
+- id: 2
+  type: fix
+  title: 한 달이 밀린다
+  prompt: "`2026-07-05`가 나와야 하는데 `2026-08-05`가 나옵니다. 고치세요."
+  buggy: |
+    #include <stdio.h>
+    #include <time.h>
+
+    int main(void) {
+        int y, m, d;
+        if (sscanf("2026/7/5", "%d/%d/%d", &y, &m, &d) != 3) return 1;
+        struct tm day = {.tm_year = y - 1900, .tm_mon = m, .tm_mday = d};
+        mktime(&day);
+        char text[20];
+        strftime(text, sizeof text, "%Y-%m-%d", &day);
+        printf("%s\n", text);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+    #include <time.h>
+
+    int main(void) {
+        int y, m, d;
+        if (sscanf("2026/7/5", "%d/%d/%d", &y, &m, &d) != 3) return 1;
+        struct tm day = {.tm_year = y - 1900, .tm_mon = m - 1, .tm_mday = d};
+        mktime(&day);
+        char text[20];
+        strftime(text, sizeof text, "%Y-%m-%d", &day);
+        printf("%s\n", text);
+        return 0;
+    }
+  expected: "2026-07-05"
+  requires:
+    - { pattern: 'strftime', message: "`strftime`으로 출력하세요." }
+  hints:
+    - "`tm_mon`은 0부터 11까지입니다."
+  explain: "출력할 때 `tm_mon`을 직접 쓰면 반대로 1을 더해야 합니다. `strftime`은 알아서 더해 줍니다."
+- id: 3
+  type: write
+  title: 며칠 남았나
+  prompt: "`days_left(today, end)`를 만드세요. `2026-01-30` 모양 두 개를 받아 며칠 남았는지 돌려줍니다. 지났으면 음수입니다."
+  code: |
+    #include <stdio.h>
+    #include <time.h>
+
+    // <solve> int days_left(const char *today, const char *end) { return today == end; }
+    static time_t to_time(const char *text) {
+        int y = 1970, m = 1, d = 1;
+        sscanf(text, "%d-%d-%d", &y, &m, &d);
+        struct tm day = {.tm_year = y - 1900, .tm_mon = m - 1, .tm_mday = d, .tm_hour = 12};
+        return mktime(&day);
+    }
+
+    int days_left(const char *today, const char *end) {
+        double seconds = difftime(to_time(end), to_time(today));
+        return (int)(seconds / (24 * 60 * 60));
+    }
+    // <end>
+
+    int main(void) {
+        printf("%d\n", days_left("2026-02-27", "2026-03-02"));
+        printf("%d\n", days_left("2028-02-27", "2028-03-02"));
+        printf("%d\n", days_left("2026-01-01", "2025-12-31"));
+        return 0;
+    }
+  expected: |
+    3
+    4
+    -1
+  hints:
+    - "`sscanf`로 해, 달, 날을 읽어 `struct tm`을 채우고 `mktime`으로 초를 얻습니다."
+    - "`difftime(끝, 시작)`은 두 시각의 차이를 초로 돌려줍니다."
+  explain: "`mktime`은 내 나라 시각으로 읽습니다. 서머타임이 있는 곳에서는 딱 떨어지지 않으므로 반올림해야 합니다."

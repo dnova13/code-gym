@@ -43,6 +43,25 @@ function extra(n, cables) {
 const clubTest = (n, events) => ({ stdin: test("", [n, events.length], ...events).stdin, expected: answers(n, events).join("\n") + "\n" });
 const cableTest = (n, cables) => test(extra(n, cables), [n, cables.length], ...cables);
 
+/** 다리마다 '언제 끊어지나'를 값으로 보고, 늦게 끊어지는 것부터 이으며 줄어드는 때를 적는다 */
+function islandGroups(n, bridges) {
+  const group = list(n + 1, (i) => [i]);
+  const joins = new Set();
+  for (let i = bridges.length - 1; i >= 0; i--) {
+    let [a, b] = bridges[i].map((x) => group[x]);
+    if (a === b) continue;
+    if (a.length < b.length) [a, b] = [b, a];
+    for (const x of b) {
+      a.push(x);
+      group[x] = a;
+    }
+    joins.add(i);
+  }
+  let groups = n - joins.size;
+  return bridges.map((_, i) => (groups += joins.has(i) ? 1 : 0));
+}
+const bridgeTest = (n, bridges) => test(islandGroups(n, bridges), [n, bridges.length], ...bridges);
+
 export const tests = {
   "same-club"() {
     const r = random(163);
@@ -67,6 +86,18 @@ export const tests = {
       cableTest(n, tree),
       cableTest(n, [...tree, [17, 40000]]),
       cableTest(n, list(n - 1, (i) => [i + 1, i])),
+    ];
+  },
+  "broken-bridges"() {
+    const r = random(269);
+    const pair = (n) => () => [1 + r(n), 1 + r(n)];
+    return [
+      bridgeTest(4, [[1, 2], [2, 3], [1, 3], [3, 4]]),
+      bridgeTest(1, [[1, 1]]),
+      bridgeTest(2, [[1, 2], [2, 1]]),
+      bridgeTest(50000, list(30000, pair(50000))),
+      bridgeTest(30001, list(30000, (i) => [i + 1, i + 2])),
+      bridgeTest(100, list(30000, pair(100))),
     ];
   },
 };

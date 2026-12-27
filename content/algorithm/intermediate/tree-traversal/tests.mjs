@@ -47,6 +47,25 @@ function farthest(child) {
 const levelTest = (rows) => test(levelMax(rows), rows.length, ...rows);
 const pathTest = (rows) => test(farthest(rows), rows.length, ...rows);
 
+/** 위에서부터 들어간 때와 나온 때를 적으면 그 사이가 내 아래다 */
+function below(boss) {
+  const kids = boss.map(() => []);
+  boss.forEach((b, i) => b > 0 && kids[b - 1].push(i));
+  const answer = boss.map(() => 0);
+  const stack = [[0, false]];
+  let seen = 0;
+  while (stack.length > 0) {
+    const [at, done] = stack.pop();
+    if (done) answer[at] += seen;
+    else {
+      answer[at] -= ++seen;
+      stack.push([at, true], ...kids[at].map((k) => [k, false]));
+    }
+  }
+  return answer;
+}
+const belowTest = (boss) => test(below(boss), boss.length, boss);
+
 export const tests = {
   "level-max"() {
     const r = random(73);
@@ -67,6 +86,17 @@ export const tests = {
       pathTest([[1, -1], [2, 4], [3, -1], [-1, -1], [-1, 5], [6, -1], [-1, -1]]),
       pathTest(list(500, (i) => (i < 499 ? [i + 1, -1] : [-1, -1]))),
       pathTest(tree(50000, (i) => r(i))),
+    ];
+  },
+  "subtree-size"() {
+    const r = random(233);
+    return [
+      belowTest([0, 1, 1, 2, 2, 3]),
+      belowTest([0]),
+      belowTest([0, 1, 1, 1]),
+      belowTest(list(30000, (i) => i)),
+      belowTest(list(30000, (i) => (i === 0 ? 0 : 1 + r(i)))),
+      belowTest(list(30000, (i) => (i + 1) >> 1)),
     ];
   },
 };

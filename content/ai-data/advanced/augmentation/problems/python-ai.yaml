@@ -1,0 +1,110 @@
+- id: 1
+  type: blank
+  title: 사진마다 따로 뒤집기
+  prompt: |
+    절반쯤의 확률로 사진을 좌우로 뒤집으세요. 묶음 전체가 아니라 **사진마다 따로** 정합니다.
+  code: |
+    import torch
+
+    def random_flip(x):
+        """x는 (장수, 채널, 높이, 너비)"""
+        coin = torch.⟦rand⟧(len(x), 1, 1, 1) < 0.5          # 사진마다 참 또는 거짓
+        return torch.⟦where⟧(coin, x.⟦flip⟧(⟦-1⟧), x)
+
+    torch.manual_seed(0)
+    x = torch.arange(6.0).reshape(1, 1, 2, 3).repeat(200, 1, 1, 1)
+    out = random_flip(x)
+    flipped = (out == x.flip(-1)).all(dim=(1, 2, 3))
+    kept = (out == x).all(dim=(1, 2, 3))
+    print(out.shape == x.shape, bool((flipped | kept).all()), 60 < int(flipped.sum()) < 140)
+  expected: "True True True"
+  hints:
+    - "0과 1 사이의 수를 고르게 뽑습니다. `randn`은 음수도 나오는 정규분포입니다."
+    - "조건이 참인 자리는 앞의 것, 거짓인 자리는 뒤의 것을 고르는 함수입니다."
+    - "너비는 마지막 방향입니다."
+  explain: "`coin`의 모양이 `(장수, 1, 1, 1)`이라 사진 한 장 전체에 브로드캐스팅됩니다. `torch.rand(1)`로 하나만 뽑으면 묶음이 통째로 뒤집힙니다."
+- id: 2
+  type: write
+  title: 무작위로 옮기기
+  prompt: |
+    `random_shift(x, pad)`를 만드세요. `x`는 `(장수, 채널, 높이, 너비)`입니다.
+
+    - 둘레에 0을 `pad`줄씩 붙인 다음, 원래 크기로 잘라 냅니다.
+    - 자르는 자리는 **사진마다 따로** 무작위로 정합니다. 가능한 자리가 모두 나올 수 있어야 합니다.
+    - 결과의 모양은 `x`와 같습니다.
+  code: |
+    import torch
+    from torch.nn import functional as F
+
+    def random_shift(x, pad):
+        # <solve> return x
+        n, _, h, w = x.shape
+        wide = F.pad(x, (pad, pad, pad, pad))
+        tops = torch.randint(0, 2 * pad + 1, (n,)).tolist()
+        lefts = torch.randint(0, 2 * pad + 1, (n,)).tolist()
+        return torch.stack([wide[i, :, t:t + h, l:l + w] for i, (t, l) in enumerate(zip(tops, lefts))])
+        # <end>
+  suffix: |
+    torch.manual_seed(0)
+    one = torch.arange(1.0, 25).reshape(1, 2, 3, 4)
+    x = one.repeat(600, 1, 1, 1)
+    for pad in (1, 2):
+        out = random_shift(x, pad)
+        wide = F.pad(one, (pad,) * 4)[0]
+        spots = [wide[:, t:t + 3, l:l + 4] for t in range(2 * pad + 1) for l in range(2 * pad + 1)]
+        counts = [int((out == s).all(dim=(1, 2, 3)).sum()) if out.shape == x.shape else 0 for s in spots]
+        print(tuple(out.shape), sum(counts), len(counts), min(counts) > 0)
+  expected: |
+    (600, 2, 3, 4) 600 9 True
+    (600, 2, 3, 4) 600 25 True
+  hints:
+    - "`F.pad(x, (왼쪽, 오른쪽, 위, 아래))`는 마지막 방향부터 적습니다."
+    - "자르기 시작할 수 있는 자리는 0부터 `2 × pad`까지입니다. `randint`는 끝을 포함하지 않습니다."
+    - "한 장씩 잘라 `torch.stack`으로 다시 묶습니다."
+  explain: "가운데(`pad`, `pad`)에서 자르면 원래 그대로입니다. `torchvision`의 `RandomCrop(크기, padding=pad)`과 같은 일입니다."
+- id: 3
+  type: fix
+  title: 볼 때마다 달라지는 점수
+  prompt: |
+    잡음을 넣는 층을 만들었습니다. 그런데 평가할 때마다 결과가 달라집니다. **학습할 때만** 잡음이 들어가게 고치세요.
+  buggy: |
+    import torch
+    from torch import nn
+
+    class AddNoise(nn.Module):
+        def forward(self, x):
+            return x + 0.1 * torch.randn_like(x)
+
+    torch.manual_seed(0)
+    model = nn.Sequential(AddNoise(), nn.Linear(4, 2))
+    x = torch.randn(3, 4)
+
+    model.eval()
+    print("평가할 때 같은가:", torch.equal(model(x), model(x)))
+    model.train()
+    print("학습할 때 같은가:", torch.equal(model(x), model(x)))
+  code: |
+    import torch
+    from torch import nn
+
+    class AddNoise(nn.Module):
+        def forward(self, x):
+            if not self.training:
+                return x
+            return x + 0.1 * torch.randn_like(x)
+
+    torch.manual_seed(0)
+    model = nn.Sequential(AddNoise(), nn.Linear(4, 2))
+    x = torch.randn(3, 4)
+
+    model.eval()
+    print("평가할 때 같은가:", torch.equal(model(x), model(x)))
+    model.train()
+    print("학습할 때 같은가:", torch.equal(model(x), model(x)))
+  expected: |
+    평가할 때 같은가: True
+    학습할 때 같은가: False
+  hints:
+    - "`model.eval()`과 `model.train()`이 모든 층에 바꿔 주는 값이 하나 있습니다."
+    - "층 안에서 `self.training`으로 지금 어느 쪽인지 알 수 있습니다."
+  explain: "`nn.Dropout`도 똑같이 `self.training`을 보고 동작합니다. 그래서 평가 전에 `model.eval()`을 잊으면 안 됩니다."

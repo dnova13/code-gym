@@ -32,6 +32,28 @@ const snackTest = (prices, target) => ({
   expected: snacks(prices, target).map((s) => s.join("+") + "\n").join(""),
 });
 
+/** (밟은 칸들, 지금 칸)마다 방법 수를 적어 가며 센다 */
+function walks(grid) {
+  const w = grid[0].length;
+  const open = [...grid.join("")].flatMap((c, i) => (c === "." ? [i] : []));
+  let now = new Map([[`1,0`, 1]]);
+  for (let step = 1; step < open.length; step++) {
+    const next = new Map();
+    for (const [key, ways] of now) {
+      const [seen, at] = key.split(",").map(Number);
+      const [y, x] = [Math.floor(at / w), at % w];
+      for (const to of open) {
+        if (Math.abs(Math.floor(to / w) - y) + Math.abs((to % w) - x) !== 1 || (seen >> to) & 1) continue;
+        const k = `${seen | (1 << to)},${to}`;
+        next.set(k, (next.get(k) ?? 0) + ways);
+      }
+    }
+    now = next;
+  }
+  return [...now.values()].reduce((a, b) => a + b, 0);
+}
+const walkTest = (...grid) => test(walks(grid), [grid.length, grid[0].length], ...grid);
+
 export const tests = {
   // 널리 알려진 값이다
   queens: () => [[4, 2], [1, 1], [2, 0], [3, 0], [6, 4], [8, 92], [9, 352]].map(([n, count]) => test(count, n)),
@@ -42,4 +64,18 @@ export const tests = {
     snackTest([2, 3, 4, 5, 6, 7, 8, 9], 24),
     snackTest([2, 3, 5, 7, 11, 13, 17, 19], 30),
   ],
+  "visit-all"() {
+    const full = (h, w) => list(h, () => ".".repeat(w));
+    return [
+      walkTest("...", "...", "..."),
+      walkTest("."),
+      walkTest(".#", "#."),
+      walkTest("..#", "...", "#.."),
+      walkTest("....."),
+      walkTest(".#.", "..."),
+      walkTest(...full(4, 5)),
+      walkTest(...full(5, 5)),
+      walkTest(".....", ".#...", ".....", "...#.", "....."),
+    ];
+  },
 };

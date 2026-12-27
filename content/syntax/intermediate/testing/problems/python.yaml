@@ -1,0 +1,94 @@
+- id: 1
+  type: blank
+  title: 확인 함수 만들기
+  prompt: "`check`를 완성하세요. 기댓값과 같으면 `ok`, 다르면 무엇이 달랐는지 출력합니다. 두 번째는 일부러 틀리게 적은 테스트입니다."
+  code: |
+    def half(n: int) -> int:
+        return n // 2
+
+    def check(name, expected, actual):
+        try:
+            ⟦assert⟧ actual == expected, f"expected {⟦expected⟧} but was {⟦actual⟧}"
+            print("ok", name)
+        except ⟦AssertionError⟧ as e:
+            print(f"fail {name}: {e}")
+
+    check("even", 4, half(8))
+    check("odd", 4, half(7))
+  expected: |
+    ok even
+    fail odd: expected 4 but was 3
+  hints:
+    - "조건이 거짓이면 에러를 내는 문장입니다. 쉼표 뒤에 메시지를 적습니다."
+    - "그때 나는 에러의 이름은 그 문장의 이름으로 시작합니다."
+  explain: "`pytest`에서는 `assert half(7) == 4`라고만 적어도 양쪽 값을 알아서 보여 줍니다. `python -O`로 실행하면 `assert`가 사라지므로 진짜 코드의 검사에는 쓰지 않습니다."
+- id: 2
+  type: fix
+  title: 테스트를 통과시키기
+  prompt: "입장료 규칙은 **13살 미만은 0원, 65살 이상도 0원, 나머지는 1000원**입니다. 아래 테스트 가운데 두 개가 실패합니다. 테스트는 그대로 두고 `fee`를 고치세요."
+  buggy: |
+    def fee(age: int) -> int:
+        return 0 if age <= 13 or age > 65 else 1000
+
+    def check(age: int, expected: int) -> None:
+        actual = fee(age)
+        print(f"ok {age}" if actual == expected else f"fail {age}: expected {expected} but was {actual}")
+
+    for age, want in [(12, 0), (13, 1000), (64, 1000), (65, 0)]:
+        check(age, want)
+  code: |
+    def fee(age: int) -> int:
+        return 0 if age < 13 or age >= 65 else 1000
+
+    def check(age: int, expected: int) -> None:
+        actual = fee(age)
+        print(f"ok {age}" if actual == expected else f"fail {age}: expected {expected} but was {actual}")
+
+    for age, want in [(12, 0), (13, 1000), (64, 1000), (65, 0)]:
+        check(age, want)
+  expected: |
+    ok 12
+    ok 13
+    ok 64
+    ok 65
+  requires:
+    - { pattern: '12, ?0[\s\S]*13, ?1000[\s\S]*64, ?1000[\s\S]*65, ?0', message: "테스트는 그대로 두세요." }
+  hints:
+    - "실패한 테스트의 나이를 보세요. 둘 다 **딱 경계인 값**입니다."
+    - "'미만'은 그 값을 빼고, '이상'은 그 값을 넣습니다."
+  explain: "`1000 if 13 <= age < 65 else 0`으로 써도 됩니다. `pytest`에서는 이 목록을 `@pytest.mark.parametrize`에 그대로 넣습니다."
+- id: 3
+  type: write
+  title: 버그를 잡는 테스트
+  prompt: |
+    이번에는 **테스트를 적는** 문제입니다. 윤년 함수가 셋 있습니다. 하나는 맞고 둘은 틀렸습니다. `cases`에 해와 기댓값을 더 넣어, 맞는 함수는 통과하고 틀린 둘은 걸리게 하세요.
+
+    윤년: 4로 나누어떨어지면 윤년. 단 100으로 나누어떨어지면 아니고, 그래도 400으로 나누어떨어지면 윤년.
+  code: |
+    def right(y): return y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+    def wrong1(y): return y % 4 == 0
+    def wrong2(y): return y % 4 == 0 and y % 100 != 0
+
+    cases = [
+        # <solve> (2024, True),
+        (2024, True),
+        (2023, False),
+        (1900, False),
+        (2000, True),
+        # <end>
+    ]
+
+    def run(leap) -> str:
+        return "pass" if all(leap(year) == want for year, want in cases) else "caught"
+
+    print("right:", run(right))
+    print("wrong1:", run(wrong1))
+    print("wrong2:", run(wrong2))
+  expected: |
+    right: pass
+    wrong1: caught
+    wrong2: caught
+  hints:
+    - "규칙마다 하나씩 넣습니다. 4의 배수, 100의 배수, 400의 배수"
+    - "1900년은 윤년이 아니고, 2000년은 윤년입니다."
+  explain: "2024년 하나만 넣은 테스트는 셋 다 통과합니다. 테스트가 통과했다는 것과 코드가 맞다는 것은 다릅니다."

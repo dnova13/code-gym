@@ -40,6 +40,31 @@ const lines = (values) => values.join("\n") + "\n";
 const saleTest = (a, events) => ({ stdin: test("", [a.length, events.length], a, ...events).stdin, expected: lines(sales(a, events)) });
 const seatTest = (n, ks) => ({ stdin: test("", [n, ks.length], ks).stdin, expected: lines(seats(n, ks)) });
 
+/** 100칸씩 묶어 묶음마다 가장 작은 값을 적어 둔다 */
+function minAnswers(start, queries) {
+  const a = start.slice();
+  const low = (l, r) => a.slice(l, r).reduce((x, y) => Math.min(x, y), Infinity);
+  const blocks = list(Math.ceil(a.length / 100), (i) => low(i * 100, i * 100 + 100));
+  const answers = [];
+  for (const [kind, x, y] of queries) {
+    if (kind === 1) {
+      a[x - 1] = y;
+      const b = Math.floor((x - 1) / 100);
+      blocks[b] = low(b * 100, b * 100 + 100);
+      continue;
+    }
+    let best = Infinity;
+    for (let i = x - 1; i < y; ) {
+      const whole = i % 100 === 0 && i + 100 <= y;
+      best = Math.min(best, whole ? blocks[i / 100] : a[i]);
+      i += whole ? 100 : 1;
+    }
+    answers.push(best);
+  }
+  return answers;
+}
+const minTest = (a, queries) => test(minAnswers(a, queries), [a.length, queries.length], a, ...queries);
+
 export const tests = {
   "live-sales"() {
     const r = random(199);
@@ -60,6 +85,21 @@ export const tests = {
       seatTest(6, [6, 5, 4, 3, 2, 1]),
       seatTest(50000, list(20000, (i) => 1 + r(50000 - i))),
       seatTest(20000, list(20000, () => 1)),
+    ];
+  },
+  "range-min"() {
+    const r = random(283);
+    const query = (n, top) => () => {
+      const [x, y] = [1 + r(n), 1 + r(n)];
+      return r(2) === 0 ? [1, x, 1 + r(top)] : [2, Math.min(x, y), Math.max(x, y)];
+    };
+    return [
+      minTest([5, 2, 8, 6], [[2, 1, 4], [1, 2, 9], [2, 1, 4], [2, 3, 3]]),
+      minTest([3], [[2, 1, 1], [1, 1, 1000000000], [2, 1, 1]]),
+      minTest([4, 4, 1], [[1, 3, 7], [2, 2, 3]]),
+      minTest(list(77, () => 1 + r(1000)), [...list(300, query(77, 1000)), [2, 1, 77]]),
+      minTest(list(30000, () => 1 + r(1000000000)), [...list(29999, query(30000, 1000000000)), [2, 1, 30000]]),
+      minTest(list(30000, (i) => i + 1), list(30000, (i) => [2, 1 + (i % 15000), 30000])),
     ];
   },
 };

@@ -1,0 +1,89 @@
+- id: 1
+  type: blank
+  title: 기울기 누적
+  prompt: |
+    메모리가 모자라 묶음을 8개씩 넷으로 나눴습니다. **32개를 한 번에 넣은 것과 같은 결과**가 되도록 채우세요.
+  code: |
+    import torch
+    from torch import nn
+
+    torch.manual_seed(0)
+    x, y = torch.randn(32, 5), torch.randn(32, 1)
+    loss_fn = nn.MSELoss()
+
+    def build():
+        torch.manual_seed(1)
+        model = nn.Linear(5, 1)
+        return model, torch.optim.SGD(model.parameters(), lr=0.1)
+
+    whole, optimizer = build()
+    for epoch in range(3):
+        optimizer.zero_grad()
+        loss_fn(whole(x), y).backward()
+        optimizer.step()
+
+    model, optimizer = build()
+    every = 4
+    for epoch in range(3):
+        for i, (part_x, part_y) in enumerate(zip(x.split(8), y.split(8)), start=1):
+            loss = loss_fn(model(part_x), part_y) / ⟦every⟧
+            loss.⟦backward⟧()
+            if i % every == 0:
+                optimizer.⟦step⟧()
+                optimizer.⟦zero_grad⟧()
+
+    print(torch.allclose(whole.weight, model.weight, atol=1e-6))
+  expected: "True"
+  hints:
+    - "손실은 8개의 평균입니다. 넷을 더하면 네 배가 되므로 나눠야 합니다."
+    - "기울기는 묶음마다 더하고, 가중치는 네 번에 한 번만 고칩니다. 고친 다음에는 기울기를 비웁니다."
+  explain: "BatchNorm이 있으면 완전히 같지는 않습니다. 평균을 8개로 내기 때문입니다."
+- id: 2
+  type: write
+  title: 학습에 필요한 메모리
+  prompt: |
+    `training_bytes(model)`을 만드세요. Adam으로 가르칠 때 가중치 때문에 필요한 메모리를 바이트로 돌려줍니다.
+
+    - 가중치 자신: 모든 가중치
+    - 기울기와, Adam이 기억하는 값 **두 벌**: **배우는 가중치만**. 얼린 것(`requires_grad=False`)에는 필요 없습니다.
+    - 가중치마다 자료형의 크기가 다를 수 있습니다.
+  code: |
+    import torch
+    from torch import nn
+
+    def training_bytes(model):
+        # <solve> return 0
+        total = 0
+        for p in model.parameters():
+            size = p.numel() * p.element_size()
+            total += size * (4 if p.requires_grad else 1)
+        return total
+        # <end>
+  suffix: |
+    model = nn.Sequential(nn.Linear(100, 50), nn.ReLU(), nn.Linear(50, 10))
+    print(training_bytes(model))
+    for p in model[0].parameters():
+        p.requires_grad = False
+    print(training_bytes(model))
+    model[0].to(torch.bfloat16)
+    print(training_bytes(model))
+  expected: |
+    88960
+    28360
+    18260
+  hints:
+    - "`p.numel()`은 숫자의 개수, `p.element_size()`는 하나의 바이트 수입니다."
+    - "배우는 가중치는 자신 + 기울기 + Adam 두 벌이므로 네 배입니다."
+  explain: "앞쪽 층을 얼리기만 해도 많이 줄어듭니다. 실제로는 여기에 층마다의 중간 결과가 더해지고, 그것은 묶음 크기에 비례합니다."
+- id: 3
+  type: quiz
+  title: 메모리가 모자랄 때
+  prompt: |
+    묶음 64개로 학습을 시작하자마자 `CUDA out of memory`가 났습니다. **모델과 학습 결과는 되도록 그대로** 두고 싶습니다. 무엇부터 해 볼까요?
+  choices:
+    - "묶음을 16개로 줄이고 기울기를 네 번 누적한다"
+    - "학습률을 4분의 1로 줄인다"
+    - "`DataLoader`의 `num_workers`를 늘린다"
+    - "에폭 수를 줄인다"
+  answer: 0
+  explain: "시작하자마자 넘쳤으므로 한 번에 올라가는 양이 문제입니다. 중간 결과는 묶음 크기에 비례합니다. 학습률과 에폭 수는 메모리와 상관이 없고, `num_workers`는 데이터를 읽는 속도에 관한 것입니다. 혼합 정밀도를 함께 써도 좋습니다."

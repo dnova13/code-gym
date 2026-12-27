@@ -71,8 +71,9 @@ export const languages: Record<string, LanguageSpec> = {
   cpp: {
     image: "code-gym-gcc",
     file: "main.cpp",
+    // <regex>를 쓰면 GCC가 표준 라이브러리 안을 두고 잘못된 경고를 길게 내서 그 경고만 끈다
     compile:
-      "g++ -std=c++20 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=undefined main.cpp -o app -pthread",
+      "g++ -std=c++20 -O1 -g -Wall -Wno-maybe-uninitialized -fsanitize=address,undefined -fno-sanitize-recover=undefined main.cpp -o app -pthread",
     run: "./app",
     memoryMb: 1024,
     compileTimeoutMs: 40_000,

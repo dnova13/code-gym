@@ -1,0 +1,98 @@
+- id: 1
+  type: blank
+  title: 전화번호 모양 확인
+  prompt: "`숫자 3개-숫자 4개-숫자 4개` 모양인지 확인하세요."
+  code: |
+    #include <iostream>
+    #include <⟦regex⟧>
+    #include <string>
+
+    bool is_phone(const std::string& s) {
+        static const std::⟦regex⟧ phone(⟦R⟧"(⟦\d{3}⟧-\d{4}-\d{4})");
+        return std::⟦regex_match⟧(s, phone);
+    }
+
+    int main() {
+        std::cout << std::boolalpha;
+        std::cout << is_phone("010-1234-5678") << "\n";
+        std::cout << is_phone("010-1234-56789") << "\n";
+        std::cout << is_phone("전화 010-1234-5678") << "\n";
+    }
+  expected: |
+    true
+    false
+    false
+  hints:
+    - "역슬래시를 그대로 두는 문자열은 따옴표 앞에 한 글자를 붙입니다."
+    - "전체가 맞는지는 match, 일부는 search입니다."
+  explain: "`static const`로 두면 처음 부를 때 한 번만 만듭니다. 정규식을 만드는 일이 꽤 비싸기 때문입니다."
+- id: 2
+  type: fix
+  title: 있는데 없다고 한다
+  prompt: "글 안에 숫자가 있으면 `true`여야 하는데 `room 101`에서 `false`가 나옵니다. 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <regex>
+    #include <string>
+
+    bool has_number(const std::string& s) {
+        static const std::regex number(R"(\d+)");
+        return std::regex_match(s, number);
+    }
+
+    int main() {
+        std::cout << std::boolalpha << has_number("room 101") << " " << has_number("roof") << "\n";
+    }
+  code: |
+    #include <iostream>
+    #include <regex>
+    #include <string>
+
+    bool has_number(const std::string& s) {
+        static const std::regex number(R"(\d+)");
+        return std::regex_search(s, number);
+    }
+
+    int main() {
+        std::cout << std::boolalpha << has_number("room 101") << " " << has_number("roof") << "\n";
+    }
+  expected: true false
+  requires:
+    - { pattern: 'regex_', message: "정규식으로 찾으세요." }
+  hints:
+    - "`regex_match`는 글 **전체**가 패턴과 같아야 참입니다."
+  explain: "입력값의 모양을 검사할 때는 `regex_match`, 글 속에서 찾을 때는 `regex_search`입니다."
+- id: 3
+  type: write
+  title: 해시태그 꺼내기
+  prompt: "`tags(text)`를 만드세요. `#` 뒤에 이어지는 글자(`\\w+`)를 `#` 없이 모두 돌려줍니다."
+  code: |
+    #include <iostream>
+    #include <regex>
+    #include <string>
+    #include <vector>
+
+    std::vector<std::string> tags(const std::string& text) {
+        // <solve> return {};
+        static const std::regex tag(R"(#(\w+))");
+        std::vector<std::string> out;
+        for (std::sregex_iterator it(text.begin(), text.end(), tag), end; it != end; ++it) {
+            out.push_back((*it)[1]);
+        }
+        return out;
+        // <end>
+    }
+
+    int main() {
+        for (const auto& t : tags("#go is fun #code_gym! # no #1")) std::cout << t << "\n";
+        std::cout << tags("none").size() << "\n";
+    }
+  expected: |
+    go
+    code_gym
+    1
+    0
+  hints:
+    - "`std::sregex_iterator`가 찾은 것을 하나씩 가리킵니다. 빈 반복자가 끝입니다."
+    - "`(*it)[0]`은 전체, `(*it)[1]`부터 묶음입니다."
+  explain: "`sregex_iterator`는 원본 문자열을 가리킵니다. 함수에 임시 문자열을 바로 넘겨 만들면 안 됩니다."

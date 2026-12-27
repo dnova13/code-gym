@@ -1,0 +1,74 @@
+- id: 1
+  type: blank
+  title: 읽고 바꾸고 다시 쓰기
+  prompt: "JSON 문자열을 읽어 나이를 하나 올리고, 한글이 그대로 보이게 다시 JSON으로 만드세요."
+  code: |
+    import ⟦json⟧
+
+    text = '{"name": "김", "age": 20, "memo": null}'
+    data = json.⟦loads⟧(text)
+    data["age"] += 1
+    print(data["memo"] is ⟦None⟧)
+    print(json.⟦dumps⟧(data, ⟦ensure_ascii⟧=False))
+  expected: |
+    True
+    {"name": "김", "age": 21, "memo": null}
+  hints:
+    - "끝의 s는 string입니다. 파일이면 s가 없는 `load`, `dump`를 씁니다."
+    - "아스키 글자만 쓰겠다는 설정을 끕니다."
+  explain: "`null`은 `None`, `true`는 `True`로 바뀝니다."
+- id: 2
+  type: fix
+  title: 받는 쪽에서 못 읽는다
+  prompt: "`{\"name\": \"kim\", \"ok\": true}`를 보내야 하는데 `{'name': 'kim', 'ok': True}`가 나갑니다. 고치세요."
+  buggy: |
+    import json
+
+    def body(data: dict) -> str:
+        return str(data)
+
+    text = body({"name": "kim", "ok": True})
+    print(text)
+  code: |
+    import json
+
+    def body(data: dict) -> str:
+        return json.dumps(data)
+
+    text = body({"name": "kim", "ok": True})
+    print(text)
+  expected: '{"name": "kim", "ok": true}'
+  requires:
+    - { pattern: 'json\.dumps', message: "`json.dumps`로 만드세요." }
+  hints:
+    - "`str`은 파이썬 사람이 볼 모양이지 JSON이 아닙니다."
+  explain: "모양이 비슷해서 눈으로는 놓치기 쉽습니다. 따옴표가 작은따옴표면 JSON이 아닙니다."
+- id: 3
+  type: write
+  title: 안전하게 꺼내기
+  prompt: "`city_of(text)`를 만드세요. `{\"address\": {\"city\": \"seoul\"}}`에서 `city`를 꺼냅니다. 주소나 도시가 없으면 `\"unknown\"`, JSON이 잘못됐으면 `\"bad json\"`을 돌려줍니다."
+  code: |
+    import json
+
+    def city_of(text: str) -> str:
+        # <solve> return ""
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError:
+            return "bad json"
+        return data.get("address", {}).get("city", "unknown")
+        # <end>
+
+    print(city_of('{"address": {"city": "seoul"}}'))
+    print(city_of('{"address": {}}'))
+    print(city_of('{"name": "kim"}'))
+    print(city_of("{'address': 1}"))
+  expected: |
+    seoul
+    unknown
+    unknown
+    bad json
+  hints:
+    - "`get(이름, 기본값)`은 없을 때 기본값을 돌려줍니다. 기본값을 `{}`로 주면 이어서 부를 수 있습니다."
+    - "잘못된 JSON은 `json.JSONDecodeError`입니다."
+  explain: "`\"address\": null`이면 `get`이 `None`을 돌려줘서 실패합니다. 그런 값도 온다면 `(data.get(\"address\") or {})`로 씁니다."

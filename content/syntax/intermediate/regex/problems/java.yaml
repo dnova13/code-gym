@@ -1,0 +1,89 @@
+- id: 1
+  type: blank
+  title: 전화번호 모양 확인
+  prompt: "`숫자 3개-숫자 4개-숫자 4개` 모양인지 확인하세요."
+  code: |
+    import java.util.regex.⟦Pattern⟧;
+
+    public class Main {
+        static final Pattern PHONE = Pattern.⟦compile⟧("⟦\\d{3}⟧-\\d{4}-\\d{4}");
+
+        static boolean isPhone(String s) {
+            return PHONE.⟦matcher⟧(s).matches();
+        }
+
+        public static void main(String[] args) {
+            System.out.println(isPhone("010-1234-5678"));
+            System.out.println(isPhone("010-1234-56789"));
+            System.out.println(isPhone("전화 010-1234-5678"));
+        }
+    }
+  expected: |
+    true
+    false
+    false
+  hints:
+    - "자바 문자열에서는 `\\`를 두 번 적어야 `\\` 하나가 됩니다."
+  explain: "`\"글\".matches(\"패턴\")`은 부를 때마다 패턴을 새로 만듭니다. 여러 번 쓰면 `Pattern`을 상수로 둡니다."
+- id: 2
+  type: fix
+  title: 있는데 없다고 한다
+  prompt: "글 안에 숫자가 있으면 `true`여야 하는데 `방 101호`에서 `false`가 나옵니다. 고치세요."
+  buggy: |
+    public class Main {
+        static boolean hasNumber(String s) {
+            return s.matches("\\d+");
+        }
+
+        public static void main(String[] args) {
+            System.out.println(hasNumber("방 101호"));
+            System.out.println(hasNumber("옥상"));
+        }
+    }
+  code: |
+    import java.util.regex.Pattern;
+
+    public class Main {
+        static boolean hasNumber(String s) {
+            return Pattern.compile("\\d+").matcher(s).find();
+        }
+
+        public static void main(String[] args) {
+            System.out.println(hasNumber("방 101호"));
+            System.out.println(hasNumber("옥상"));
+        }
+    }
+  expected: |
+    true
+    false
+  hints:
+    - "`matches`는 글 **전체**가 패턴과 같아야 참입니다."
+    - "일부를 찾는 메서드는 `Matcher`의 `find()`입니다."
+  explain: "`s.matches(\".*\\\\d.*\")`로 써도 되지만, 찾는다는 뜻은 `find()`가 더 잘 드러납니다."
+- id: 3
+  type: write
+  title: 해시태그 꺼내기
+  prompt: "`tags(text)`를 만드세요. `#` 뒤에 이어지는 글자(`\\w+`)를 `#` 없이 모두 돌려줍니다."
+  code: |
+    import java.util.*;
+    import java.util.regex.*;
+
+    public class Main {
+        static List<String> tags(String text) {
+            // <solve> return List.of();
+            return Pattern.compile("#(\\w+)").matcher(text).results().map(m -> m.group(1)).toList();
+            // <end>
+        }
+
+        public static void main(String[] args) {
+            System.out.println(tags("#go is fun #code_gym! # no #1"));
+            System.out.println(tags("none"));
+        }
+    }
+  expected: |
+    [go, code_gym, 1]
+    []
+  hints:
+    - "꺼내고 싶은 부분만 괄호로 묶고 `group(1)`로 꺼냅니다."
+    - "`while (m.find())`로 하나씩 찾아도 됩니다."
+  explain: "`results()`는 찾은 것을 차례로 주는 스트림입니다."

@@ -32,6 +32,21 @@ const wordTest = (words, asked) => ({
 });
 const xorTest = (a) => test(bestXor(a), a.length, a);
 
+/** 사전 순서로 놓으면 가장 많이 겹치는 단어가 바로 옆에 있다 */
+function typing(words) {
+  const sorted = words.slice().sort();
+  const same = (a = "", b = "") => {
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    return i;
+  };
+  return sorted.reduce(
+    (sum, w, i) => sum + Math.min(w.length, 1 + Math.max(same(w, sorted[i - 1]), same(w, sorted[i + 1]))),
+    0,
+  );
+}
+const typingTest = (words) => test(typing(words), words.length, words);
+
 export const tests = {
   autocomplete() {
     const r = random(193);
@@ -53,6 +68,22 @@ export const tests = {
       xorTest([8, 9, 10]),
       xorTest(list(20000, () => r(1073741824))),
       xorTest(list(20000, () => 536870912 + r(30000))),
+    ];
+  },
+  "shortest-prefix"() {
+    const r = random(281);
+    const many = (n, k) => {
+      const words = new Set();
+      while (words.size < n) words.add(list(1 + r(10), () => String.fromCharCode(97 + r(k))).join(""));
+      return [...words];
+    };
+    return [
+      typingTest(["tea", "ten", "to"]),
+      typingTest(["hello"]),
+      typingTest(["to", "tom", "t"]),
+      typingTest(["a", "b", "c"]),
+      typingTest(many(10000, 26)),
+      typingTest(many(10000, 3)),
     ];
   },
 };

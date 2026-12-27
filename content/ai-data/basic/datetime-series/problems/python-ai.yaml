@@ -1,0 +1,96 @@
+- id: 1
+  type: blank
+  title: 월별 매출 합계
+  prompt: 글자로 된 날짜를 진짜 날짜로 바꾸고, 월별 매출 합계를 구하세요.
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "date": ["2026-01-05", "2026-01-20", "2026-02-03", "2026-02-28", "2026-03-01"],
+        "sales": [10, 20, 30, 40, 50],
+    })
+
+    df["date"] = pd.⟦to_datetime⟧(df["date"])
+    monthly = df.⟦set_index⟧("date")["sales"].⟦resample⟧("MS").sum()
+
+    for month, total in zip(monthly.index.⟦month⟧, monthly):
+        print(month, total)
+  expected: |
+    1 30
+    2 70
+    3 50
+  hints:
+    - "시간으로 묶으려면 날짜가 인덱스에 있어야 합니다."
+    - "시간의 간격을 바꿔 묶는 메서드입니다. `groupby`의 시간 버전입니다."
+  explain: "`\"MS\"`는 달이 시작하는 날을 이름표로 씁니다. 인덱스에서는 `.dt` 없이 바로 `.month`를 씁니다."
+- id: 2
+  type: write
+  title: 어제보다 얼마나 늘었나
+  prompt: |
+    순서가 뒤섞인 하루 매출입니다. **날짜 순으로 정렬한** `result`를 만들고 두 열을 더하세요.
+
+    - `change`: 바로 앞 날보다 늘어난 양. 첫날은 `0`
+    - `avg3`: 그날을 포함한 최근 3일의 평균. 3일이 모이지 않으면 **있는 것만으로** 평균
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "date": pd.to_datetime(["2026-03-03", "2026-03-01", "2026-03-04", "2026-03-02"]),
+        "sales": [30, 10, 80, 40],
+    })
+
+    # <solve> result = df.assign(change=0, avg3=0)
+    result = df.sort_values("date")
+    result["change"] = result["sales"].diff().fillna(0)
+    result["avg3"] = result["sales"].rolling(3, min_periods=1).mean()
+    # <end>
+    display(result)
+  suffix: |
+    for row in result.itertuples(index=False):
+        print(row.date.day, float(row.change), float(row.avg3))
+  compare: float
+  expected: |
+    1 0 10
+    2 30 25
+    3 -10 26.6666667
+    4 50 50
+  hints:
+    - "앞과 비교하는 메서드는 시간이 아니라 **줄의 순서**를 봅니다. 정렬이 먼저입니다."
+    - "`.diff()`의 첫 줄은 빈 값입니다."
+    - "`rolling(3, min_periods=1)`은 하나만 있어도 평균을 냅니다."
+  explain: "`diff()`는 `값 - 값.shift(1)`과 같습니다."
+- id: 3
+  type: fix
+  title: 다른 매장의 어제
+  prompt: |
+    매장마다 **그 매장의** 바로 앞 날보다 얼마나 늘었는지 구하려고 합니다. 매장이 바뀌는 줄에서 이상한 값이 나옵니다. 고치세요.
+  buggy: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "store": ["A", "A", "A", "B", "B"],
+        "date": pd.to_datetime(["2026-05-01", "2026-05-02", "2026-05-03", "2026-05-01", "2026-05-02"]),
+        "sales": [10, 15, 12, 100, 130],
+    })
+
+    df = df.sort_values(["store", "date"])
+    df["change"] = (df["sales"] - df["sales"].shift(1)).fillna(0)
+    print(*df["change"])
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "store": ["A", "A", "A", "B", "B"],
+        "date": pd.to_datetime(["2026-05-01", "2026-05-02", "2026-05-03", "2026-05-01", "2026-05-02"]),
+        "sales": [10, 15, 12, 100, 130],
+    })
+
+    df = df.sort_values(["store", "date"])
+    df["change"] = (df["sales"] - df.groupby("store")["sales"].shift(1)).fillna(0)
+    print(*df["change"])
+  compare: float
+  expected: "0 5 -3 0 30"
+  hints:
+    - "B의 첫 줄이 88로 나옵니다. 100에서 무엇을 뺐을까요?"
+    - "매장별로 묶은 뒤에 밀어야 합니다."
+  explain: "`groupby(…).shift()`, `.diff()`, `.cumsum()`은 모두 묶음 안에서만 계산하고 줄 수는 그대로입니다."

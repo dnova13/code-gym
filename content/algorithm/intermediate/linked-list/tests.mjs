@@ -23,6 +23,17 @@ function loop(next) {
 const reverseTest = (a) => test([...a].reverse(), a.length, a);
 const loopTest = (a) => test(loop(a), a.length, a);
 
+/** 배열에서 바로 잘라 낸다 */
+function circle(n, k) {
+  const people = list(n, (i) => i + 1);
+  const out = [];
+  for (let at = 0; people.length > 0; ) {
+    at = (at + k - 1) % people.length;
+    out.push(...people.splice(at, 1));
+  }
+  return out;
+}
+
 export const tests = {
   reverse() {
     const r = random(67);
@@ -40,5 +51,8 @@ export const tests = {
       loopTest(list(100000, (i) => (i === 99999 ? -1 : i + 1))),
       loopTest(list(100000, () => r(100000))),
     ];
+  },
+  "circle-out"() {
+    return [[5, 2], [1, 1], [1, 9], [7, 3], [6, 1], [10, 37], [3000, 500], [3000, 7]].map(([n, k]) => test(circle(n, k), [n, k]));
   },
 };

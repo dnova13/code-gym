@@ -1,0 +1,96 @@
+- id: 1
+  type: blank
+  title: 사흘 뒤
+  prompt: 2026년 1월 30일의 사흘 뒤 날짜와 그날의 요일을 출력하세요.
+  code: |
+    #include <⟦chrono⟧>
+    #include <format>
+    #include <iostream>
+
+    int main() {
+        using namespace std::chrono;
+        year_month_day day = ⟦2026y⟧ / January / 30;
+        auto later = ⟦sys_days⟧{day} + ⟦days⟧{3};
+        std::cout << std::format("{:%Y-%m-%d}", later) << "\n";
+        std::cout << std::format("{:%A}", later) << "\n";
+    }
+  expected: |
+    2026-02-02
+    Monday
+  hints:
+    - "해를 뜻하는 숫자는 뒤에 y를 붙입니다."
+    - "날을 더하려면 '1970년부터 며칠째'인 타입으로 바꿉니다."
+  explain: "`2026y / January / 30`의 `/`는 나누기가 아니라 날짜를 만드는 연산자로 다시 정의된 것입니다."
+- id: 2
+  type: fix
+  title: 없는 날짜가 나온다
+  prompt: "1월 31일의 한 달 뒤는 2월의 마지막 날인 `2026-02-28`이어야 하는데 `2월 31일`이 됩니다. 고치세요."
+  buggy: |
+    #include <chrono>
+    #include <iostream>
+
+    using namespace std::chrono;
+
+    year_month_day next_month(year_month_day day) {
+        return day + months{1};
+    }
+
+    int main() {
+        for (auto day : {2026y / January / 31, 2026y / March / 5}) {
+            auto next = next_month(day);
+            std::cout << int(next.year()) << "-" << unsigned(next.month()) << "-" << unsigned(next.day()) << "\n";
+        }
+    }
+  code: |
+    #include <chrono>
+    #include <iostream>
+
+    using namespace std::chrono;
+
+    year_month_day next_month(year_month_day day) {
+        year_month_day next = day + months{1};
+        return next.ok() ? next : next.year() / next.month() / last;
+    }
+
+    int main() {
+        for (auto day : {2026y / January / 31, 2026y / March / 5}) {
+            auto next = next_month(day);
+            std::cout << int(next.year()) << "-" << unsigned(next.month()) << "-" << unsigned(next.day()) << "\n";
+        }
+    }
+  expected: |
+    2026-2-28
+    2026-4-5
+  hints:
+    - "`next.ok()`로 실제로 있는 날짜인지 확인합니다."
+    - "`해 / 달 / last`는 그달의 마지막 날입니다."
+  explain: "C++은 없는 날짜를 저절로 고치지 않습니다. 마지막 날로 맞출지, 다음 달로 넘길지 직접 정해야 합니다."
+- id: 3
+  type: write
+  title: 며칠 남았나
+  prompt: "`days_left(today, end)`를 만드세요. 두 날짜를 받아 며칠 남았는지 돌려줍니다. 지났으면 음수입니다."
+  code: |
+    #include <chrono>
+    #include <iostream>
+
+    using namespace std::chrono;
+
+    int days_left(year_month_day today, year_month_day end) {
+        // <solve> return -100;
+        return (sys_days{end} - sys_days{today}).count();
+        // <end>
+    }
+
+    int main() {
+        std::cout << days_left(2026y / February / 27, 2026y / March / 2) << "\n";
+        std::cout << days_left(2028y / February / 27, 2028y / March / 2) << "\n";
+        std::cout << days_left(2026y / January / 1, 2025y / December / 31) << "\n";
+    }
+  expected: |
+    3
+    4
+    -1
+  hints:
+    - "`year_month_day`끼리는 뺄 수 없습니다. `sys_days`로 바꿉니다."
+    - "기간에서 숫자를 꺼내는 메서드는 `count()`입니다."
+  explain: "단위가 타입에 들어 있어서, 날과 시간을 섞어 계산해도 알아서 맞춰 줍니다."

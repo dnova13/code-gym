@@ -1,0 +1,81 @@
+- id: 1
+  type: blank
+  title: 적고 다시 읽기
+  prompt: 파일에 두 줄을 적고, 줄 번호를 붙여 다시 읽으세요.
+  code: |
+    ⟦with⟧ open("memo.txt", ⟦"w"⟧, encoding="utf-8") as f:
+        f.write("milk\nbread\n")
+
+    with open("memo.txt", encoding="utf-8") ⟦as⟧ f:
+        for i, line in enumerate(⟦f⟧, start=1):
+            print(f"{i}: {line.rstrip()}")
+  expected: |
+    1: milk
+    2: bread
+  hints:
+    - "블록을 벗어나면 파일을 닫아 주는 문법입니다."
+    - "파일을 그대로 돌리면 한 줄씩 나옵니다."
+  explain: "읽은 줄에는 끝의 줄바꿈이 붙어 있어서 `rstrip()`으로 지웁니다."
+- id: 2
+  type: fix
+  title: 기록이 한 줄만 남는다
+  prompt: "`start`, `stop`이 모두 남아야 하는데 `stop`만 남습니다. 고치세요."
+  buggy: |
+    from pathlib import Path
+
+    LOG = Path("app.log")
+
+    def write(message: str) -> None:
+        with open(LOG, "w", encoding="utf-8") as f:
+            f.write(message + "\n")
+
+    LOG.unlink(missing_ok=True)
+    write("start")
+    write("stop")
+    print(LOG.read_text(encoding="utf-8"), end="")
+  code: |
+    from pathlib import Path
+
+    LOG = Path("app.log")
+
+    def write(message: str) -> None:
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(message + "\n")
+
+    LOG.unlink(missing_ok=True)
+    write("start")
+    write("stop")
+    print(LOG.read_text(encoding="utf-8"), end="")
+  expected: |
+    start
+    stop
+  hints:
+    - "`\"w\"`는 여는 순간 내용을 지웁니다."
+    - "덧붙인다는 뜻의 append에서 첫 글자를 씁니다."
+  explain: "`\"a\"`는 뒤에 붙이고, `\"x\"`는 이미 있으면 에러를 냅니다. 실수로 덮어쓰면 안 되는 파일에는 `\"x\"`가 좋습니다."
+- id: 3
+  type: write
+  title: 없으면 0
+  prompt: "`total(path)`를 만드세요. 한 줄에 정수가 하나씩 있는 파일의 합을 돌려줍니다. 파일이 없으면 `0`입니다."
+  code: |
+    from pathlib import Path
+
+    def total(path: str) -> int:
+        # <solve> return -1
+        try:
+            with open(path, encoding="utf-8") as f:
+                return sum(int(line) for line in f)
+        except FileNotFoundError:
+            return 0
+        # <end>
+
+    Path("score.txt").write_text("10\n20\n5\n", encoding="utf-8")
+    print(total("score.txt"))
+    print(total("none.txt"))
+  expected: |
+    35
+    0
+  hints:
+    - "`int(\"10\\n\")`은 앞뒤 공백과 줄바꿈을 알아서 무시합니다."
+    - "없는 파일을 열면 `FileNotFoundError`가 납니다."
+  explain: "`except:`로 모두 잡으면 숫자가 아닌 줄까지 0으로 숨깁니다. 예상한 에러만 잡습니다."

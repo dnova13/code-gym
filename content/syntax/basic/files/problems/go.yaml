@@ -1,0 +1,142 @@
+- id: 1
+  type: blank
+  title: 적고 다시 읽기
+  prompt: 파일에 두 줄을 적고, 줄 번호를 붙여 다시 읽으세요.
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"os"
+    	"strings"
+    )
+
+    func main() {
+    	err := os.⟦WriteFile⟧("memo.txt", ⟦[]byte⟧("milk\nbread\n"), 0o644)
+    	if err != nil {
+    		panic(err)
+    	}
+    	data, err := os.⟦ReadFile⟧("memo.txt")
+    	if err != nil {
+    		panic(err)
+    	}
+    	lines := strings.Split(strings.TrimSpace(⟦string⟧(data)), "\n")
+    	for i, line := range lines {
+    		fmt.Printf("%d: %s\n", i+1, line)
+    	}
+    }
+  expected: |
+    1: milk
+    2: bread
+  hints:
+    - "파일의 내용은 문자열이 아니라 바이트 슬라이스입니다. 서로 바꿔 줘야 합니다."
+  explain: "`0o644`는 '나는 읽고 쓰기, 남은 읽기만'이라는 파일 권한입니다."
+- id: 2
+  type: fix
+  title: 기록이 한 줄만 남는다
+  prompt: "`start`, `stop`이 모두 남아야 하는데 `stop`만 남습니다. 고치세요."
+  buggy: |
+    package main
+
+    import (
+    	"fmt"
+    	"os"
+    )
+
+    func write(message string) error {
+    	file, err := os.Create("app.log")
+    	if err != nil {
+    		return err
+    	}
+    	defer file.Close()
+    	_, err = fmt.Fprintln(file, message)
+    	return err
+    }
+
+    func main() {
+    	os.Remove("app.log")
+    	write("start")
+    	write("stop")
+    	data, _ := os.ReadFile("app.log")
+    	fmt.Print(string(data))
+    }
+  code: |
+    package main
+
+    import (
+    	"fmt"
+    	"os"
+    )
+
+    func write(message string) error {
+    	file, err := os.OpenFile("app.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+    	if err != nil {
+    		return err
+    	}
+    	defer file.Close()
+    	_, err = fmt.Fprintln(file, message)
+    	return err
+    }
+
+    func main() {
+    	os.Remove("app.log")
+    	write("start")
+    	write("stop")
+    	data, _ := os.ReadFile("app.log")
+    	fmt.Print(string(data))
+    }
+  expected: |
+    start
+    stop
+  hints:
+    - "`os.Create`는 있던 파일의 내용을 지웁니다."
+    - "`os.OpenFile`에 여는 방법을 `|`로 이어 적습니다. 이어 쓰기, 없으면 만들기, 쓰기 전용의 세 가지입니다."
+  explain: "`os.Create`는 `O_RDWR|O_CREATE|O_TRUNC`와 같습니다. `TRUNC`가 내용을 지웁니다."
+- id: 3
+  type: write
+  title: 없으면 0
+  prompt: "`total(path)`를 만드세요. 한 줄에 정수가 하나씩 있는 파일의 합을 돌려줍니다. 파일이 없으면 에러 없이 `0`입니다."
+  code: |
+    package main
+
+    import (
+    	"errors"
+    	"fmt"
+    	"os"
+    	"strconv"
+    	"strings"
+    )
+
+    func total(path string) (int, error) {
+    	// <solve> _, _, _ = errors.Is, strconv.Atoi, strings.Fields; return -1, nil
+    	data, err := os.ReadFile(path)
+    	if errors.Is(err, os.ErrNotExist) {
+    		return 0, nil
+    	}
+    	if err != nil {
+    		return 0, err
+    	}
+    	sum := 0
+    	for _, word := range strings.Fields(string(data)) {
+    		n, err := strconv.Atoi(word)
+    		if err != nil {
+    			return 0, err
+    		}
+    		sum += n
+    	}
+    	return sum, nil
+    	// <end>
+    }
+
+    func main() {
+    	os.WriteFile("score.txt", []byte("10\n20\n5\n"), 0o644)
+    	fmt.Println(total("score.txt"))
+    	fmt.Println(total("none.txt"))
+    }
+  expected: |
+    35 <nil>
+    0 <nil>
+  hints:
+    - "`errors.Is(err, os.ErrNotExist)`로 '없음'만 골라냅니다."
+    - "`strings.Fields`는 공백과 줄바꿈으로 나누고 빈 조각을 버립니다."
+  explain: "없는 것은 정상으로, 다른 에러는 그대로 돌려줍니다. 권한 문제까지 0으로 숨기면 원인을 찾기 어렵습니다."

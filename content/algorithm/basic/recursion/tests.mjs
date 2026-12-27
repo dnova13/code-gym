@@ -27,10 +27,20 @@ function unfold(s) {
   while (s.includes("[")) s = s.replace(/(\d+)\[([a-z]*)\]/g, (_, n, text) => text.repeat(Number(n)));
   return s;
 }
+/** 작은 크기부터 하나씩 쓸 수 있게 하며 방법 수를 더해 간다 */
+function splits(n, k) {
+  const ways = [1, ...list(n, () => 0)];
+  for (let size = 1; size <= k; size++) for (let i = size; i <= n; i++) ways[i] += ways[i - size];
+  return ways[n];
+}
+
 export const tests = {
   "move-tower": () => [2, 1, 3, 4, 14].map((n) => ({ stdin: `${n}\n`, expected: tower(n).join("\n") + "\n" })),
   unfold: () =>
     ["2[ab]c", "2[a3[b]]", "abc", "10[z]", "x2[y2[z]w]3[k]", "3[]a", "2[".repeat(12) + "ab" + "]".repeat(12), "99[10[abcdefghij]x]"].map((s) =>
       test(unfold(s), s),
     ),
+  "candy-split"() {
+    return [[4, 3], [1, 1], [5, 5], [3, 10], [10, 1], [30, 7], [40, 40]].map(([n, k]) => test(splits(n, k), [n, k]));
+  },
 };

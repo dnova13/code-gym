@@ -1,0 +1,72 @@
+- id: 1
+  type: blank
+  title: 이름을 묶기
+  prompt: "`total`을 `shop`이라는 이름 공간에 넣고, 밖에서 불러 쓰세요. `std::filesystem`에는 `fs`라는 별명을 붙입니다."
+  code: |
+    #include <filesystem>
+    #include <iostream>
+
+    ⟦namespace⟧ shop {
+    int total(int price, int count) { return price * count; }
+    }
+
+    namespace ⟦fs⟧ = std::filesystem;
+
+    int main() {
+        std::cout << ⟦shop::total⟧(500, 3) << "\n";
+        std::cout << fs::path("a/memo.txt").filename().string() << "\n";
+    }
+  expected: |
+    1500
+    memo.txt
+  hints:
+    - "이름 공간 안의 것은 `이름::함수`로 부릅니다."
+  explain: "다른 라이브러리에 `total`이 있어도 `shop::total`과 겹치지 않습니다. `std::`도 이런 이름 공간입니다."
+- id: 2
+  type: fix
+  title: 내 이름과 겹친다
+  prompt: "`reference to 'count' is ambiguous`라며 컴파일되지 않습니다. 고치세요. `count`라는 이름은 그대로 둡니다."
+  buggy: |
+    #include <algorithm>
+    #include <iostream>
+
+    using namespace std;
+
+    int count = 0;
+
+    int main() {
+        for (int n : {1, 2, 3}) {
+            if (n > 1) count++;
+        }
+        cout << count << "\n";
+    }
+  code: |
+    #include <algorithm>
+    #include <iostream>
+
+    int count = 0;
+
+    int main() {
+        for (int n : {1, 2, 3}) {
+            if (n > 1) count++;
+        }
+        std::cout << count << "\n";
+    }
+  expected: "2"
+  requires:
+    - { pattern: 'int\s+count', message: "`count`라는 이름은 그대로 두세요." }
+  hints:
+    - "`std`에도 `count`라는 함수가 있습니다."
+    - "`using namespace std;`를 지우고 필요한 곳에 `std::`를 붙입니다."
+  explain: "`using namespace std;`는 표준 라이브러리의 이름 수천 개를 한꺼번에 풀어놓습니다. 연습할 때는 편하지만 큰 코드에서는 쓰지 않습니다."
+- id: 3
+  type: quiz
+  title: 헤더에 둔 함수
+  prompt: "`util.h`에 `int twice(int n) { return n * 2; }`를 적고 `a.cpp`, `b.cpp`에서 불렀더니 합칠 때 `multiple definition` 에러가 납니다. `#pragma once`도 있습니다. 어떻게 고칠까요?"
+  choices:
+    - "`#pragma once`를 `#ifndef`로 바꾼다"
+    - "함수 앞에 `inline`을 붙인다"
+    - "함수 앞에 `extern`을 붙인다"
+    - "`b.cpp`에서 `#include`를 지운다"
+  answer: 1
+  explain: "`#pragma once`는 **한 파일 안에서** 두 번 붙는 것만 막습니다. 파일은 따로 컴파일되므로 함수가 두 벌 생깁니다. `inline`은 여러 벌이어도 같은 것이니 하나로 합치라는 뜻입니다."

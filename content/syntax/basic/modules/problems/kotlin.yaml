@@ -1,0 +1,60 @@
+- id: 1
+  type: blank
+  title: 가져와서 쓰기
+  prompt: 제곱근 함수를 가져오고, `LocalDate`는 `Day`라는 별명으로 가져오세요.
+  code: |
+    ⟦import⟧ kotlin.math.⟦sqrt⟧
+    import java.time.LocalDate ⟦as⟧ Day
+
+    fun main() {
+        println(sqrt(25.0))
+        println(⟦Day⟧.of(2026, 5, 1))
+    }
+  expected: |
+    5.0
+    2026-05-01
+  hints:
+    - "square root를 줄인 이름입니다."
+    - "'~로서'라는 뜻의 단어로 별명을 붙입니다."
+  explain: "Kotlin은 클래스뿐 아니라 함수도 바로 가져올 수 있습니다."
+- id: 2
+  type: fix
+  title: Date가 둘이다
+  prompt: "`java.util.Date`와 `java.sql.Date`를 함께 쓰려다 컴파일되지 않습니다. 고치세요."
+  buggy: |
+    import java.sql.Date
+    import java.util.Date
+
+    fun main() {
+        val start = Date(0)
+        val day = Date.valueOf("2026-01-30")
+        println(start.time)
+        println(day)
+    }
+  code: |
+    import java.sql.Date as SqlDate
+    import java.util.Date
+
+    fun main() {
+        val start = Date(0)
+        val day = SqlDate.valueOf("2026-01-30")
+        println(start.time)
+        println(day)
+    }
+  expected: |
+    0
+    2026-01-30
+  hints:
+    - "같은 이름 둘을 함께 가져올 수 없습니다. 하나에 별명을 붙입니다."
+  explain: "자바에는 별명이 없어서 한쪽은 `java.sql.Date`처럼 전체 이름을 써야 합니다."
+- id: 3
+  type: quiz
+  title: 어디까지 보일까
+  prompt: "`Price.kt` 파일의 맨 위에 `private fun round(n: Int)`를 만들었습니다. 이 함수를 부를 수 있는 곳은 어디일까요?"
+  choices:
+    - "같은 패키지의 모든 파일"
+    - "같은 모듈의 모든 파일"
+    - "`Price.kt` 안에서만"
+    - "어디서나"
+  answer: 2
+  explain: "클래스 밖의 `private`은 **그 파일 안**이라는 뜻입니다. 같은 모듈까지 보이게 하려면 `internal`을 씁니다."

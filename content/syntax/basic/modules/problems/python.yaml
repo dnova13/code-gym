@@ -1,0 +1,65 @@
+- id: 1
+  type: blank
+  title: 가져와서 쓰기
+  prompt: "`sqrt`는 이름만으로 쓰게, `datetime`은 `dt`라는 별명으로 가져오세요."
+  code: |
+    ⟦from⟧ math ⟦import⟧ sqrt
+    import datetime ⟦as⟧ dt
+
+    print(sqrt(25))
+    print(⟦dt⟧.date(2026, 5, 1))
+  expected: |
+    5.0
+    2026-05-01
+  hints:
+    - "'어디에서 무엇을 가져온다'의 순서로 적습니다."
+  explain: "`from math import *`는 어떤 이름이 들어왔는지 알 수 없어서 쓰지 않는 것이 좋습니다."
+- id: 2
+  type: fix
+  title: 가져오기만 했는데 실행된다
+  prompt: |
+    `greet.py`에서 함수만 가져왔는데 파일 안의 시험용 출력까지 나옵니다. `greet.py`의 내용을 고쳐서 `hi kim`만 나오게 하세요. 시험용 줄은 지우지 말고, 그 파일을 직접 실행할 때만 돌게 합니다.
+  buggy: |
+    from pathlib import Path
+
+    Path("greet.py").write_text('''
+    def greet(name):
+        return f"hi {name}"
+
+    print("test:", greet("test"))
+    ''')
+
+    from greet import greet
+    print(greet("kim"))
+  code: |
+    from pathlib import Path
+
+    Path("greet.py").write_text('''
+    def greet(name):
+        return f"hi {name}"
+
+    if __name__ == "__main__":
+        print("test:", greet("test"))
+    ''')
+
+    from greet import greet
+    print(greet("kim"))
+  expected: hi kim
+  requires:
+    - { pattern: '__name__', message: "시험용 줄은 남겨 두고 `__name__`으로 구분하세요." }
+  hints:
+    - "가져온 파일은 처음부터 끝까지 한 번 실행됩니다."
+    - "직접 실행한 파일의 `__name__`은 `\"__main__\"`이고, 가져온 파일은 파일 이름입니다."
+  explain: "거의 모든 파이썬 프로그램의 맨 아래에 있는 `if __name__ == \"__main__\":`이 바로 이것입니다."
+- id: 3
+  type: quiz
+  title: 이상한 에러
+  prompt: |
+    내 폴더에 연습용으로 `random.py`를 만들었습니다. 같은 폴더의 다른 파일에서 `import random` 다음 `random.randint(1, 6)`을 부르니 `AttributeError`가 납니다. 왜일까요?
+  choices:
+    - "`randint`는 없어진 함수라서"
+    - "표준 모듈 대신 내 `random.py`를 가져와서"
+    - "`random`은 설치해야 쓸 수 있어서"
+    - "`from random import randint`로만 쓸 수 있어서"
+  answer: 1
+  explain: "파이썬은 실행한 파일의 폴더를 가장 먼저 찾습니다. 파일 이름을 바꾸고 `__pycache__`도 지우면 해결됩니다."

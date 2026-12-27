@@ -61,6 +61,27 @@ function rulesFor(r, n, m, near = n) {
 const semesterTest = (n, rules) => test(semesters(n, rules), [n, rules.length], ...rules);
 const orderTest = (n, rules) => test(smallest(n, rules), [n, rules.length], ...rules);
 
+/** 바뀌는 것이 없을 때까지 시작 때를 늦춘다. 뒤에서부터 깊이 우선으로 순서를 정한다 */
+function finish(time, rules) {
+  const before = time.map(() => []);
+  for (const [a, b] of rules) before[b - 1].push(a - 1);
+  const end = time.map(() => -1);
+  time.forEach((_, start) => {
+    const stack = [start];
+    while (stack.length > 0) {
+      const at = stack.at(-1);
+      const wait = end[at] >= 0 ? [] : before[at].filter((x) => end[x] < 0);
+      if (wait.length > 0) stack.push(...wait);
+      else {
+        end[at] = time[at] + before[at].reduce((m, x) => Math.max(m, end[x]), 0);
+        stack.pop();
+      }
+    }
+  });
+  return end.reduce((a, b) => Math.max(a, b), 0);
+}
+const finishTest = (time, rules) => test(finish(time, rules), [time.length, rules.length], time, ...rules);
+
 export const tests = {
   semesters() {
     const r = random(181);
@@ -83,6 +104,27 @@ export const tests = {
       orderTest(4, [[3, 0], [3, 1]]),
       orderTest(10000, rulesFor(r, 10000, 50000)),
       orderTest(10000, rulesFor(r, 10000, 20000, 30)),
+    ];
+  },
+  "finish-time"() {
+    const r = random(277);
+    const times = (n) => list(n, () => 1 + r(100));
+    /** 섞은 번호에서 앞의 것이 뒤의 것보다 먼저 오게 한다 */
+    const rules = (n, m, gap) => {
+      const name = list(n, (i) => [r(1000000), i + 1]).sort((x, y) => x[0] - y[0]).map(([, x]) => x);
+      return list(m, () => {
+        const a = r(n - 1);
+        return [name[a], name[a + 1 + r(Math.min(gap, n - 1 - a))]];
+      });
+    };
+    return [
+      finishTest([3, 2, 5, 1], [[1, 3], [2, 3], [3, 4]]),
+      finishTest([4, 9], [[1, 2]]),
+      finishTest([2, 7, 3], [[1, 3], [1, 3]]),
+      finishTest([5, 1, 1], [[3, 2]]),
+      finishTest(times(20000), rules(20000, 50000, 20000)),
+      finishTest(times(20000), rules(20000, 50000, 3)),
+      finishTest(times(20000), list(19999, (i) => [i + 2, i + 1])),
     ];
   },
 };

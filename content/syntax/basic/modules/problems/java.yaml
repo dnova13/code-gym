@@ -1,0 +1,61 @@
+- id: 1
+  type: blank
+  title: 가져와서 쓰기
+  prompt: "`max`는 클래스 이름 없이, `List`는 짧은 이름으로 쓸 수 있게 가져오세요."
+  code: |
+    import ⟦static⟧ java.lang.Math.⟦max⟧;
+    ⟦import⟧ java.util.⟦List⟧;
+
+    public class Main {
+        public static void main(String[] args) {
+            List<Integer> scores = List.of(70, 95);
+            System.out.println(max(scores.get(0), scores.get(1)));
+        }
+    }
+  expected: "95"
+  hints:
+    - "객체 없이 부르는 메서드에 붙는 그 단어를 `import` 뒤에 씁니다."
+  explain: "`java.lang`의 클래스(`String`, `Math`)는 저절로 들어와 있습니다. 하지만 `max`를 이름만으로 쓰려면 `import static`이 필요합니다."
+- id: 2
+  type: fix
+  title: List가 둘이다
+  prompt: "두 패키지를 통째로 가져왔더니 `reference to List is ambiguous`라며 컴파일되지 않습니다. 고치세요."
+  buggy: |
+    import java.awt.*;
+    import java.util.*;
+
+    public class Main {
+        public static void main(String[] args) {
+            Point p = new Point(3, 4);
+            List<Integer> xs = new ArrayList<>(List.of(p.x, p.y));
+            System.out.println(xs);
+        }
+    }
+  code: |
+    import java.awt.Point;
+    import java.util.ArrayList;
+    import java.util.List;
+
+    public class Main {
+        public static void main(String[] args) {
+            Point p = new Point(3, 4);
+            List<Integer> xs = new ArrayList<>(List.of(p.x, p.y));
+            System.out.println(xs);
+        }
+    }
+  expected: "[3, 4]"
+  hints:
+    - "`java.awt`에도 `List`가 있습니다."
+    - "하나씩 정확히 적은 `import`가 `*`보다 먼저입니다. `import java.util.List;` 한 줄만 더해도 됩니다."
+  explain: "그래서 회사 코드에서는 `*`를 쓰지 않고 하나씩 적는 규칙이 많습니다. 편집기가 대신 적어 줍니다."
+- id: 3
+  type: quiz
+  title: 파일 이름
+  prompt: "`public class Order`를 만들고 맨 위에 `package shop.order;`라고 적었습니다. 이 파일은 어디에 있어야 할까요?"
+  choices:
+    - "`shop.order/Order.java`"
+    - "`shop/order/Order.java`"
+    - "`Order/shop/order.java`"
+    - "어디에 두어도 된다"
+  answer: 1
+  explain: "패키지의 점 하나가 폴더 하나입니다. 공개 클래스의 이름은 파일 이름과 같아야 합니다."

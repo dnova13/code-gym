@@ -37,6 +37,21 @@ function jumps(reach) {
 const meetingTest = (rows) => test(meetings(rows), rows.length, ...rows);
 const jumpTest = (a) => test(jumps(a), a.length, a);
 
+/** 답을 정해 놓고 되는지 본다: 적게 바라는 k명과 가장 큰 과자 k개를 짝짓는다 */
+function happy(want, size) {
+  const w = want.slice().sort((a, b) => a - b);
+  const s = size.slice().sort((a, b) => a - b);
+  const ok = (k) => k <= s.length && list(k, (i) => s[s.length - k + i] >= w[i]).every(Boolean);
+  let [low, high] = [0, w.length];
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (ok(mid)) low = mid;
+    else high = mid - 1;
+  }
+  return low;
+}
+const cookieTest = (want, size) => test(happy(want, size), [want.length, size.length], want, size);
+
 export const tests = {
   meetings() {
     const r = random(101);
@@ -63,6 +78,18 @@ export const tests = {
       jumpTest(list(100000, () => 1 + r(10))),
       jumpTest(list(100000, () => 1)),
       jumpTest(list(100000, (i) => Math.max(0, 50000 - i))),
+    ];
+  },
+  "cookie-share"() {
+    const r = random(239);
+    return [
+      cookieTest([3, 1, 2], [1, 1, 3]),
+      cookieTest([5], [4]),
+      cookieTest([5], [5]),
+      cookieTest([10, 9, 8], [9, 100, 10]),
+      cookieTest([2, 2], [1, 2, 3, 4]),
+      cookieTest(list(100000, () => 1 + r(1000000000)), list(100000, () => 1 + r(1000000000))),
+      cookieTest(list(100000, () => 1 + r(1000)), list(500, () => 1 + r(1000))),
     ];
   },
 };

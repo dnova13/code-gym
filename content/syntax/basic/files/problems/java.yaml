@@ -1,0 +1,105 @@
+- id: 1
+  type: blank
+  title: 적고 다시 읽기
+  prompt: 파일에 두 줄을 적고, 줄 번호를 붙여 다시 읽으세요.
+  code: |
+    import java.io.IOException;
+    import java.nio.file.*;
+    import java.util.List;
+
+    public class Main {
+        public static void main(String[] args) throws ⟦IOException⟧ {
+            Path file = Path.⟦of⟧("memo.txt");
+            Files.⟦writeString⟧(file, "milk\nbread\n");
+            List<String> lines = Files.⟦readAllLines⟧(file);
+            for (int i = 0; i < lines.size(); i++) {
+                System.out.println((i + 1) + ": " + lines.get(i));
+            }
+        }
+    }
+  expected: |
+    1: milk
+    2: bread
+  hints:
+    - "파일을 다루는 메서드는 확인된 예외를 던집니다. 입력과 출력(IO)의 예외입니다."
+    - "모든 줄을 읽는다: read + All + Lines"
+  explain: "예전 방식인 `FileReader`, `BufferedReader`보다 `java.nio.file.Files`가 짧고 안전합니다."
+- id: 2
+  type: fix
+  title: 기록이 한 줄만 남는다
+  prompt: "`start`, `stop`이 모두 남아야 하는데 `stop`만 남습니다. 고치세요."
+  buggy: |
+    import java.io.IOException;
+    import java.nio.file.*;
+
+    public class Main {
+        static final Path LOG = Path.of("app.log");
+
+        static void write(String message) throws IOException {
+            Files.writeString(LOG, message + "\n");
+        }
+
+        public static void main(String[] args) throws IOException {
+            Files.deleteIfExists(LOG);
+            write("start");
+            write("stop");
+            System.out.print(Files.readString(LOG));
+        }
+    }
+  code: |
+    import java.io.IOException;
+    import java.nio.file.*;
+
+    public class Main {
+        static final Path LOG = Path.of("app.log");
+
+        static void write(String message) throws IOException {
+            Files.writeString(LOG, message + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        }
+
+        public static void main(String[] args) throws IOException {
+            Files.deleteIfExists(LOG);
+            write("start");
+            write("stop");
+            System.out.print(Files.readString(LOG));
+        }
+    }
+  expected: |
+    start
+    stop
+  hints:
+    - "옵션이 없으면 지우고 새로 씁니다. 여는 방법은 `StandardOpenOption`에 있습니다."
+    - "`APPEND`만 주면 파일이 없을 때 실패합니다."
+  explain: "`CREATE`는 없으면 만들기, `APPEND`는 뒤에 붙이기입니다. 둘을 함께 적습니다."
+- id: 3
+  type: write
+  title: 없으면 0
+  prompt: "`total(path)`를 만드세요. 한 줄에 정수가 하나씩 있는 파일의 합을 돌려줍니다. 파일이 없으면 `0`입니다."
+  code: |
+    import java.io.IOException;
+    import java.nio.file.*;
+
+    public class Main {
+        static int total(String path) throws IOException {
+            // <solve> return -1;
+            try (var lines = Files.lines(Path.of(path))) {
+                return lines.mapToInt(Integer::parseInt).sum();
+            } catch (NoSuchFileException e) {
+                return 0;
+            }
+            // <end>
+        }
+
+        public static void main(String[] args) throws IOException {
+            Files.writeString(Path.of("score.txt"), "10\n20\n5\n");
+            System.out.println(total("score.txt"));
+            System.out.println(total("none.txt"));
+        }
+    }
+  expected: |
+    35
+    0
+  hints:
+    - "`Files.lines`로 읽을 때는 `try (…)`로 감싸 닫습니다."
+    - "없는 파일을 열면 `NoSuchFileException`이 납니다."
+  explain: "`NoSuchFileException`만 잡고 나머지 `IOException`은 위로 보냅니다. 다른 문제까지 0으로 숨기지 않기 위해서입니다."

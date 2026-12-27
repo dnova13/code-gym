@@ -1,0 +1,72 @@
+- id: 1
+  type: blank
+  title: 적고 다시 읽기
+  prompt: 파일에 두 줄을 적고, 줄 번호를 붙여 다시 읽으세요.
+  code: |
+    import { readFileSync, ⟦writeFileSync⟧ } from ⟦"node:fs"⟧;
+
+    writeFileSync("memo.txt", "milk\nbread\n");
+    const lines = ⟦readFileSync⟧("memo.txt", "utf8").trim().⟦split⟧("\n");
+    lines.forEach((line, i) => console.log(`${i + 1}: ${line}`));
+  expected: |
+    1: milk
+    2: bread
+  hints:
+    - "fs는 file system의 줄임말입니다."
+    - "줄바꿈으로 나눠 배열로 만듭니다."
+  explain: "마지막 줄바꿈 때문에 빈 줄이 하나 더 생기지 않게 `trim()`을 먼저 합니다."
+- id: 2
+  type: fix
+  title: 숫자가 잔뜩 나온다
+  prompt: "`hello`가 나와야 하는데 `<Buffer 68 65 …>`가 나옵니다. 고치세요."
+  buggy: |
+    import { readFileSync, writeFileSync } from "node:fs";
+
+    writeFileSync("hi.txt", "hello");
+    const text = readFileSync("hi.txt");
+    console.log(text);
+  code: |
+    import { readFileSync, writeFileSync } from "node:fs";
+
+    writeFileSync("hi.txt", "hello");
+    const text = readFileSync("hi.txt", "utf8");
+    console.log(text);
+  expected: hello
+  hints:
+    - "사진 같은 파일도 있어서, 말해 주지 않으면 바이트 그대로 줍니다."
+  explain: "`Buffer`는 바이트 묶음입니다. `text.toString()`으로 바꿔도 되지만, 읽을 때 `\"utf8\"`을 적는 것이 보통입니다."
+- id: 3
+  type: write
+  title: 없으면 0
+  prompt: "`total(path)`를 만드세요. 한 줄에 정수가 하나씩 있는 파일의 합을 돌려줍니다. 파일이 없으면 `0`이고, 다른 에러는 그대로 던집니다."
+  code: |
+    import { readFileSync, writeFileSync } from "node:fs";
+
+    function total(path) {
+      // <solve> return -1;
+      try {
+        const lines = readFileSync(path, "utf8").trim().split("\n");
+        return lines.reduce((sum, line) => sum + Number(line), 0);
+      } catch (e) {
+        if (e.code === "ENOENT") return 0;
+        throw e;
+      }
+      // <end>
+    }
+
+    writeFileSync("score.txt", "10\n20\n5\n");
+    console.log(total("score.txt"));
+    console.log(total("none.txt"));
+    try {
+      total(".");
+    } catch (e) {
+      console.log(e.code);
+    }
+  expected: |
+    35
+    0
+    EISDIR
+  hints:
+    - "에러의 종류는 `e.code`에 문자열로 들어 있습니다."
+    - "없는 파일은 `\"ENOENT\"`입니다. 나머지는 `throw e`로 다시 던집니다."
+  explain: "폴더를 읽으려 하면 `EISDIR`입니다. 이것까지 0으로 돌려주면 잘못된 경로를 알아채지 못합니다."

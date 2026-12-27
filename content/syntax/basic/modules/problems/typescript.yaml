@@ -1,0 +1,52 @@
+- id: 1
+  type: blank
+  title: 가져와서 쓰기
+  prompt: "`basename`은 이름으로, `join`은 `joinPath`라는 별명으로, `Stats`는 타입만 가져오세요."
+  code: |
+    import { ⟦basename⟧, join ⟦as⟧ joinPath } ⟦from⟧ "node:path";
+    import ⟦type⟧ { Stats } from "node:fs";
+
+    const isEmpty = (file: Pick<Stats, "size">): boolean => file.size === 0;
+    console.log(basename("/tmp/memo.txt"));
+    console.log(joinPath("a", "b"));
+    console.log(isEmpty({ size: 0 }));
+  expected: |
+    memo.txt
+    a/b
+    true
+  hints:
+    - "타입만 가져온다는 표시는 `import` 바로 뒤에 붙습니다."
+  explain: "`import type`은 자바스크립트로 바뀔 때 사라집니다. 타입 때문에 파일을 실제로 불러오지 않게 해 줍니다."
+- id: 2
+  type: fix
+  title: 함수가 아니라고 한다
+  prompt: "`false`가 나와야 하는데 컴파일되지 않습니다. 가져오는 방법을 고치세요."
+  buggy: |
+    import existsSync from "node:fs";
+
+    console.log(existsSync("none.txt"));
+  code: |
+    import { existsSync } from "node:fs";
+
+    console.log(existsSync("none.txt"));
+  expected: "false"
+  hints:
+    - "중괄호가 없으면 그 모듈의 **기본값**(`export default`)을 가져옵니다."
+  explain: "기본값은 이름을 마음대로 붙일 수 있습니다. 그래서 지금은 `fs` 전체에 `existsSync`라는 이름을 붙인 셈입니다."
+- id: 3
+  type: quiz
+  title: 내보낸 것 가져오기
+  prompt: |
+    `price.ts`가 이렇습니다. `total`을 가져오는 올바른 문장은 무엇일까요?
+
+    ```ts
+    export const RATE = 0.1;
+    export default function total(won: number) { return won * (1 + RATE); }
+    ```
+  choices:
+    - "`import { total } from \"./price.js\"`"
+    - "`import total from \"./price.js\"`"
+    - "`import { default } from \"./price.js\"`"
+    - "`import total from \"price\"`"
+  answer: 1
+  explain: "`export default`는 중괄호 없이 가져옵니다. 내 파일은 `./`로 시작해야 하고, `\"price\"`는 설치한 패키지를 찾습니다. `RATE`까지 가져오려면 `import total, { RATE } from`입니다."

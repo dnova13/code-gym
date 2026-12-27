@@ -1,0 +1,158 @@
+- id: 1
+  type: write
+  title: "1단계: 지저분한 표 정리하기"
+  prompt: |
+    회원 표를 정리하는 `clean(df)`를 만드세요.
+
+    1. `quit`이 비어 있는 줄은 버린다. 정답을 모르면 가르칠 수 없다.
+    2. `id`가 같은 줄이 여럿이면 **마지막 것만** 남긴다.
+    3. `plan`은 앞뒤 공백을 떼고 소문자로 바꾼다.
+    4. `visits`는 숫자로 바꾼다. 숫자가 아닌 것은 빈 값으로 둔다.
+
+    받은 `df`는 바꾸지 마세요.
+  code: |
+    import io
+    import pandas as pd
+
+    raw = pd.read_csv(io.StringIO("""id,visits,plan,quit
+    1,3,Basic ,1
+    2,모름,pro,0
+    3,12,PRO,0
+    1,5, basic,1
+    4,7,pro,
+    5,,Basic,0
+    """))
+
+    def clean(df):
+        # <solve> return df
+        df = df.dropna(subset="quit").drop_duplicates(subset="id", keep="last").copy()
+        df["plan"] = df["plan"].str.strip().str.lower()
+        df["visits"] = pd.to_numeric(df["visits"], errors="coerce")
+        return df
+        # <end>
+  suffix: |
+    before = raw.copy()
+    done = clean(raw).sort_values("id")
+    display(done)
+    for row in done.itertuples(index=False):
+        print(int(row.id), "-" if pd.isna(row.visits) else float(row.visits), row.plan, int(row.quit))
+    print(pd.api.types.is_numeric_dtype(done["visits"]), raw.equals(before))
+  expected: |
+    1 5.0 basic 1
+    2 - pro 0
+    3 12.0 pro 0
+    5 - basic 0
+    True True
+  hints:
+    - "`dropna(subset=…)`와 `drop_duplicates(subset=…, keep=…)`를 씁니다."
+    - "글자 열은 `.str.strip().str.lower()`처럼 이어 부릅니다."
+    - "`pd.to_numeric(열, errors=\"coerce\")`는 바꿀 수 없는 것을 빈 값으로 만듭니다."
+  explain: "빈 `visits`는 여기서 채우지 않습니다. 중앙값은 다른 줄을 봐야 알 수 있으므로, 나눈 뒤 학습 데이터에서만 배워야 합니다."
+- id: 2
+  type: write
+  title: "2단계: 전처리와 모델 잇기"
+  prompt: |
+    `build()`를 만드세요. 아직 배우지 않은 파이프라인을 돌려줍니다.
+
+    - 숫자 열 `visits`, `months`: 빈 값을 **중앙값**으로 채우고 크기를 맞춘다.
+    - 글자 열 `plan`: 원-핫으로 바꾼다. 배울 때 없던 요금제가 와도 **오류가 나지 않아야** 한다.
+    - 모델: `LogisticRegression`
+  code: |
+    import numpy as np
+    import pandas as pd
+    from sklearn.compose import ColumnTransformer
+    from sklearn.impute import SimpleImputer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import cross_val_score, train_test_split
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+    def build():
+        # <solve> return LogisticRegression()
+        prepare = ColumnTransformer([
+            ("numbers", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), ["visits", "months"]),
+            ("words", OneHotEncoder(handle_unknown="ignore"), ["plan"]),
+        ])
+        return make_pipeline(prepare, LogisticRegression())
+        # <end>
+  suffix: |
+    rng = np.random.default_rng(0)
+    n = 600
+    X = pd.DataFrame({
+        "visits": rng.integers(0, 20, n).astype(float),
+        "months": rng.integers(1, 48, n),
+        "plan": rng.choice(["basic", "pro"], n),
+    })
+    y = (X["visits"] + 0.1 * X["months"] + 3 * (X["plan"] == "pro") + rng.normal(0, 1, n) < 11).astype(int)
+    X.loc[rng.random(n) < 0.05, "visits"] = np.nan
+    X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0, stratify=y)
+
+    print("교차 검증", cross_val_score(build(), X_train, y_train).mean() > 0.88)
+    model = build().fit(X_train, y_train)
+    print("테스트", model.score(X_test, y_test) > 0.88, "기준", round(max(y_test.mean(), 1 - y_test.mean()), 1))
+    new = pd.DataFrame({"visits": [np.nan, 0], "months": [10, 1], "plan": ["family", "basic"]})
+    chance = model.predict_proba(new)[:, 1]
+    print("새 요금제", chance.shape, chance[1] > 0.9)
+    imputer = next(s for name, t, _ in model[0].transformers_ if hasattr(t, "steps") for _, s in t.steps if isinstance(s, SimpleImputer))
+    print("중앙값", imputer.statistics_[0] == X_train["visits"].median())
+  expected: |
+    교차 검증 True
+    테스트 True 기준 0.7
+    새 요금제 (2,) True
+    중앙값 True
+  hints:
+    - "열마다 다르게 처리하려면 `ColumnTransformer([(이름, 도구, 열 목록), …])`를 씁니다."
+    - "두 도구를 이으려면 `make_pipeline(SimpleImputer(…), StandardScaler())`"
+    - "`OneHotEncoder`에 모르는 값을 만나면 어떻게 할지 정하는 인자 `handle_unknown`이 있습니다."
+  explain: "전처리가 파이프라인 안에 있으므로 교차 검증을 할 때도 나뉜 학습 부분에서만 중앙값을 다시 배웁니다."
+- id: 3
+  type: fix
+  title: "3단계: 모두 같은 답을 하는 서비스"
+  prompt: |
+    모델을 저장하고 불러와 새 회원을 한 명씩 맞혀 보았더니, **누구를 넣어도 같은 확률**이 나옵니다. 고치세요.
+
+    저장하는 쪽과 불러오는 쪽을 모두 고쳐야 합니다.
+  buggy: |
+    import joblib
+    import numpy as np
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    # 한 달에 온 횟수, 다닌 달 수 → 그만두었나
+    X = np.array([[0, 1], [1, 3], [2, 2], [3, 6], [12, 20], [15, 30], [10, 24], [18, 12]], dtype=float)
+    y = np.array([1, 1, 1, 1, 0, 0, 0, 0])
+
+    model = LogisticRegression().fit(StandardScaler().fit_transform(X), y)
+    joblib.dump(model, "model.joblib")
+
+    def predict(visits, months):
+        model = joblib.load("model.joblib")
+        row = StandardScaler().fit_transform([[visits, months]])
+        return model.predict_proba(row)[0, 1]
+
+    print(predict(1, 1) > 0.8, predict(16, 25) < 0.2)
+  code: |
+    import joblib
+    import numpy as np
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    # 한 달에 온 횟수, 다닌 달 수 → 그만두었나
+    X = np.array([[0, 1], [1, 3], [2, 2], [3, 6], [12, 20], [15, 30], [10, 24], [18, 12]], dtype=float)
+    y = np.array([1, 1, 1, 1, 0, 0, 0, 0])
+
+    model = make_pipeline(StandardScaler(), LogisticRegression()).fit(X, y)
+    joblib.dump(model, "model.joblib")
+
+    def predict(visits, months):
+        model = joblib.load("model.joblib")
+        return model.predict_proba([[visits, months]])[0, 1]
+
+    print(predict(1, 1) > 0.8, predict(16, 25) < 0.2)
+  expected: "True True"
+  hints:
+    - "한 줄만으로 평균과 표준편차를 새로 배우면, 그 줄에서 평균을 뺀 값은 언제나 0입니다."
+    - "학습할 때 배운 평균과 표준편차도 모델과 **함께** 저장해야 합니다."
+  explain: "오류가 나지 않아서 알아채기 어려운 실수입니다. 전처리와 모델을 `Pipeline` 하나로 묶어 저장하면 생기지 않습니다."

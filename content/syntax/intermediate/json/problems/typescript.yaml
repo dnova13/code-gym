@@ -1,0 +1,81 @@
+- id: 1
+  type: blank
+  title: 글자로, 다시 객체로
+  prompt: "객체를 JSON으로 바꿨다가 다시 객체로 읽으세요."
+  code: |
+    type User = { name: string; tags: string[] };
+
+    const user: User = { name: "kim", tags: ["a", "b"] };
+    const text: ⟦string⟧ = JSON.⟦stringify⟧(user);
+    console.log(text);
+
+    const back = JSON.⟦parse⟧(text) ⟦as⟧ User;
+    console.log(back.tags.length, back === user);
+  expected: |
+    {"name":"kim","tags":["a","b"]}
+    2 false
+  hints:
+    - "문자열로 만드는 것은 string에서 온 이름입니다."
+    - "'이 타입으로 보겠다'는 표시입니다."
+  explain: "다시 읽으면 새 객체라서 `===`는 거짓입니다. `as User`는 검사하지 않으므로 내가 만든 JSON에만 씁니다."
+- id: 2
+  type: fix
+  title: 날짜가 날짜가 아니다
+  prompt: "JSON으로 저장했다 읽으니 `getUTCFullYear is not a function` 에러가 납니다. 읽을 때 날짜로 되돌리세요."
+  buggy: |
+    type Memo = { text: string; at: Date };
+
+    function load(json: string): Memo {
+      return JSON.parse(json) as Memo;
+    }
+
+    const saved = JSON.stringify({ text: "hi", at: new Date("2026-01-30T00:00:00Z") });
+    console.log(load(saved).at.getUTCFullYear());
+  code: |
+    type Memo = { text: string; at: Date };
+
+    function load(json: string): Memo {
+      const raw = JSON.parse(json) as { text: string; at: string };
+      return { ...raw, at: new Date(raw.at) };
+    }
+
+    const saved = JSON.stringify({ text: "hi", at: new Date("2026-01-30T00:00:00Z") });
+    console.log(load(saved).at.getUTCFullYear());
+  expected: "2026"
+  hints:
+    - "JSON에는 날짜가 없어서 문자열이 됩니다."
+    - "읽은 뒤 `new Date(문자열)`로 바꿔 줍니다."
+  explain: "`as Memo`가 컴파일러를 속인 셈입니다. JSON으로 받은 모양은 실제 모양(`at: string`)으로 적는 것이 안전합니다."
+- id: 3
+  type: write
+  title: 확인하고 쓰기
+  prompt: "`readAge(json)`을 만드세요. `age`가 숫자면 그 값을, 아니거나 JSON이 잘못됐으면 `null`을 돌려줍니다."
+  code: |
+    function readAge(json: string): number | null {
+      // <solve> return -1;
+      try {
+        const data: unknown = JSON.parse(json);
+        if (typeof data === "object" && data !== null && "age" in data && typeof data.age === "number") {
+          return data.age;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+      // <end>
+    }
+
+    console.log(readAge('{"age":20}'));
+    console.log(readAge('{"age":"20"}'));
+    console.log(readAge("null"));
+    console.log(readAge("{age:20}"));
+  expected: |
+    20
+    null
+    null
+    null
+  hints:
+    - "`JSON.parse`의 결과를 `unknown`으로 받으면 확인하기 전에는 쓸 수 없습니다."
+    - "`typeof null`도 `\"object\"`라서 `null`인지 따로 봅니다."
+    - "`\"age\" in data` 다음에는 `data.age`를 볼 수 있습니다."
+  explain: "확인할 것이 많으면 `zod` 같은 라이브러리로 모양을 한 번만 적습니다."

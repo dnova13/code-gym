@@ -1,0 +1,51 @@
+- id: 1
+  type: blank
+  title: 전화번호 모양 확인
+  prompt: "`숫자 3개-숫자 4개-숫자 4개` 모양인지 확인하세요."
+  code: |
+    const PHONE: ⟦RegExp⟧ = /⟦^⟧⟦\d{3}⟧-\d{4}-\d{4}⟦$⟧/;
+
+    console.log(PHONE.⟦test⟧("010-1234-5678"));
+    console.log(PHONE.test("010-1234-56789"));
+    console.log(PHONE.test("전화 010-1234-5678"));
+  expected: |
+    true
+    false
+    false
+  hints:
+    - "일부만 맞아도 참이므로 처음과 끝을 나타내는 기호로 감쌉니다."
+  explain: "문자열로 패턴을 만들 때는 `new RegExp(\"^\\\\d+$\")`처럼 역슬래시를 두 번 적습니다."
+- id: 2
+  type: fix
+  title: 처음 하나만 바뀐다
+  prompt: "`010 1234 5678`이 나와야 하는데 `010 1234-5678`이 나옵니다. 정규식을 고치세요."
+  buggy: |
+    const phone = "010-1234-5678";
+    console.log(phone.replace(/-/, " "));
+  code: |
+    const phone = "010-1234-5678";
+    console.log(phone.replace(/-/g, " "));
+  expected: 010 1234 5678
+  hints:
+    - "모두(global)를 뜻하는 표시를 정규식 뒤에 붙입니다."
+  explain: "`replaceAll`을 정규식과 쓸 때도 `g`가 있어야 합니다. 없으면 에러가 납니다."
+- id: 3
+  type: write
+  title: 해시태그 꺼내기
+  prompt: "`tags(text)`를 만드세요. `#` 뒤에 이어지는 글자(`\\w+`)를 `#` 없이 모두 돌려줍니다."
+  code: |
+    function tags(text: string): string[] {
+      // <solve> return [];
+      return [...text.matchAll(/#(\w+)/g)].map((m) => m[1] ?? "");
+      // <end>
+    }
+
+    console.log(tags("#go is fun #code_gym! # no #1").join(","));
+    console.log(tags("none").length);
+  expected: |
+    go,code_gym,1
+    0
+  hints:
+    - "꺼내고 싶은 부분만 괄호로 묶습니다. `m[0]`은 전체, `m[1]`부터 묶음입니다."
+    - "`matchAll`의 결과를 배열로 펼칩니다."
+  explain: "`text.match(/#\\w+/g)`는 전체만 주고 묶음은 버립니다. 묶음이 필요하면 `matchAll`입니다."

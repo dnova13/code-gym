@@ -1,0 +1,119 @@
+- id: 1
+  type: blank
+  title: 확인 함수 만들기
+  prompt: "`check`를 완성하세요. 기댓값과 같으면 `ok`, 다르면 무엇이 달랐는지 출력합니다. 두 번째는 일부러 틀리게 적은 테스트입니다."
+  code: |
+    #include <iostream>
+    #include <string>
+
+    int half(int n) { return n / 2; }
+
+    template <⟦typename⟧ T>
+    void check(const std::string& name, const ⟦T⟧& expected, const T& actual) {
+        if (⟦expected == actual⟧) std::cout << "ok " << name << "\n";
+        else std::cout << "fail " << name << ": expected " << expected << " but was " << ⟦actual⟧ << "\n";
+    }
+
+    int main() {
+        check("even", 4, half(8));
+        check("odd", 4, half(7));
+    }
+  expected: |
+    ok even
+    fail odd: expected 4 but was 3
+  hints:
+    - "어떤 타입이든 받게 틀(템플릿)로 만듭니다."
+    - "다를 때 보여 줄 값은 실제로 나온 값입니다."
+  explain: "GoogleTest의 `EXPECT_EQ(actual, expected)`는 실패해도 계속하고, `ASSERT_EQ`는 그 테스트를 바로 끝냅니다."
+- id: 2
+  type: fix
+  title: 테스트를 통과시키기
+  prompt: "입장료 규칙은 **13살 미만은 0원, 65살 이상도 0원, 나머지는 1000원**입니다. 아래 테스트 가운데 두 개가 실패합니다. 테스트는 그대로 두고 `fee`를 고치세요."
+  buggy: |
+    #include <iostream>
+    #include <utility>
+
+    int fee(int age) {
+        return age <= 13 || age > 65 ? 0 : 1000;
+    }
+
+    int main() {
+        for (auto [age, want] : {std::pair{12, 0}, {13, 1000}, {64, 1000}, {65, 0}}) {
+            int actual = fee(age);
+            if (actual == want) std::cout << "ok " << age << "\n";
+            else std::cout << "fail " << age << ": expected " << want << " but was " << actual << "\n";
+        }
+    }
+  code: |
+    #include <iostream>
+    #include <utility>
+
+    int fee(int age) {
+        return age < 13 || age >= 65 ? 0 : 1000;
+    }
+
+    int main() {
+        for (auto [age, want] : {std::pair{12, 0}, {13, 1000}, {64, 1000}, {65, 0}}) {
+            int actual = fee(age);
+            if (actual == want) std::cout << "ok " << age << "\n";
+            else std::cout << "fail " << age << ": expected " << want << " but was " << actual << "\n";
+        }
+    }
+  expected: |
+    ok 12
+    ok 13
+    ok 64
+    ok 65
+  requires:
+    - { pattern: '12, ?0[\s\S]*13, ?1000[\s\S]*64, ?1000[\s\S]*65, ?0', message: "테스트는 그대로 두세요." }
+  hints:
+    - "실패한 테스트의 나이를 보세요. 둘 다 **딱 경계인 값**입니다."
+    - "'미만'은 그 값을 빼고, '이상'은 그 값을 넣습니다."
+  explain: "표로 적어 두면 경계값을 한 줄로 더할 수 있습니다. 첫 값만 `std::pair{…}`로 적으면 나머지는 같은 타입으로 맞춰집니다."
+- id: 3
+  type: write
+  title: 버그를 잡는 테스트
+  prompt: |
+    이번에는 **테스트를 적는** 문제입니다. 윤년 함수가 셋 있습니다. 하나는 맞고 둘은 틀렸습니다. `cases`에 해와 기댓값을 더 넣어, 맞는 함수는 통과하고 틀린 둘은 걸리게 하세요.
+
+    윤년: 4로 나누어떨어지면 윤년. 단 100으로 나누어떨어지면 아니고, 그래도 400으로 나누어떨어지면 윤년.
+  code: |
+    #include <iostream>
+    #include <string>
+    #include <utility>
+    #include <vector>
+
+    bool right(int y) { return y % 4 == 0 && (y % 100 != 0 || y % 400 == 0); }
+    bool wrong1(int y) { return y % 4 == 0; }
+    bool wrong2(int y) { return y % 4 == 0 && y % 100 != 0; }
+
+    const std::vector<std::pair<int, bool>> cases = {
+        // <solve> {2024, true},
+        {2024, true},
+        {2023, false},
+        {1900, false},
+        {2000, true},
+        // <end>
+    };
+
+    template <typename F>
+    std::string run(F leap) {
+        for (auto [year, want] : cases) {
+            if (leap(year) != want) return "caught";
+        }
+        return "pass";
+    }
+
+    int main() {
+        std::cout << "right: " << run(right) << "\n";
+        std::cout << "wrong1: " << run(wrong1) << "\n";
+        std::cout << "wrong2: " << run(wrong2) << "\n";
+    }
+  expected: |
+    right: pass
+    wrong1: caught
+    wrong2: caught
+  hints:
+    - "규칙마다 하나씩 넣습니다. 4의 배수, 100의 배수, 400의 배수"
+    - "1900년은 윤년이 아니고, 2000년은 윤년입니다."
+  explain: "2024년 하나만 넣은 테스트는 셋 다 통과합니다. 테스트가 통과했다는 것과 코드가 맞다는 것은 다릅니다."

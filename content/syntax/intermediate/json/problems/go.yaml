@@ -1,0 +1,134 @@
+- id: 1
+  type: blank
+  title: 구조체로 받기
+  prompt: "JSON을 구조체로 바꾸세요. JSON의 `user_name`은 `Name`에 담습니다."
+  code: |
+    package main
+
+    import (
+    	⟦"encoding/json"⟧
+    	"fmt"
+    )
+
+    type User struct {
+    	Name string ⟦`json:"user_name"`⟧
+    	Age  int    `json:"age"`
+    }
+
+    func main() {
+    	text := `{"user_name":"kim","age":20}`
+    	var u User
+    	if err := json.⟦Unmarshal⟧([]byte(text), ⟦&u⟧); err != nil {
+    		fmt.Println("잘못된 JSON:", err)
+    		return
+    	}
+    	fmt.Println(u.Name, u.Age)
+    }
+  expected: kim 20
+  hints:
+    - "이름표는 타입 뒤에 백틱으로 적습니다. `json:\"이름\"`"
+    - "함수가 값을 채워 넣어야 하므로 주소를 넘깁니다."
+  explain: "`&u`를 빼면 에러를 돌려줍니다. 에러를 확인하지 않으면 빈 구조체로 조용히 넘어갑니다."
+- id: 2
+  type: fix
+  title: 0인지 없는지 모른다
+  prompt: "`score`가 `0`으로 온 것과 아예 없는 것을 구분해야 합니다. 두 번째 줄이 `none`이 나오게 고치세요."
+  buggy: |
+    package main
+
+    import (
+    	"encoding/json"
+    	"fmt"
+    )
+
+    type Result struct {
+    	Score int `json:"score"`
+    }
+
+    func show(text string) {
+    	var r Result
+    	if err := json.Unmarshal([]byte(text), &r); err != nil {
+    		panic(err)
+    	}
+    	fmt.Println(r.Score)
+    }
+
+    func main() {
+    	show(`{"score":0}`)
+    	show(`{}`)
+    }
+  code: |
+    package main
+
+    import (
+    	"encoding/json"
+    	"fmt"
+    )
+
+    type Result struct {
+    	Score *int `json:"score"`
+    }
+
+    func show(text string) {
+    	var r Result
+    	if err := json.Unmarshal([]byte(text), &r); err != nil {
+    		panic(err)
+    	}
+    	if r.Score == nil {
+    		fmt.Println("none")
+    		return
+    	}
+    	fmt.Println(*r.Score)
+    }
+
+    func main() {
+    	show(`{"score":0}`)
+    	show(`{}`)
+    }
+  expected: |
+    0
+    none
+  requires:
+    - { pattern: 'json\.Unmarshal', message: "`json.Unmarshal`로 읽으세요." }
+  hints:
+    - "`int`는 비어 있을 수 없어서 0이 됩니다. 비어 있을 수 있는 타입으로 바꿉니다."
+    - "`*int`로 두면 없을 때 `nil`입니다."
+  explain: "`null`로 온 것도 `nil`이 됩니다. 꼭 있어야 하는 값인지 확인할 때 이 방법을 씁니다."
+- id: 3
+  type: write
+  title: 목록을 JSON으로
+  prompt: "`toJSON(items)`를 만드세요. `Item`의 목록을 JSON 문자열로 바꿉니다. 빈 목록은 `null`이 아니라 `[]`이어야 합니다."
+  code: |
+    package main
+
+    import (
+    	"encoding/json"
+    	"fmt"
+    )
+
+    type Item struct {
+    	Name  string `json:"name"`
+    	Price int    `json:"price"`
+    }
+
+    func toJSON(items []Item) (string, error) {
+    	// <solve> data, err := json.Marshal(items); return string(data), err
+    	if items == nil {
+    		items = []Item{}
+    	}
+    	data, err := json.Marshal(items)
+    	return string(data), err
+    	// <end>
+    }
+
+    func main() {
+    	fmt.Println(toJSON([]Item{{"milk", 2500}, {"bread", 1800}}))
+    	fmt.Println(toJSON(nil))
+    }
+  expected: |
+    [{"name":"milk","price":2500},{"name":"bread","price":1800}] <nil>
+    [] <nil>
+  hints:
+    - "`nil` 슬라이스는 JSON에서 `null`이 됩니다."
+    - "비어 있으면 `[]Item{}`로 바꿔 줍니다."
+  explain: "받는 쪽이 자바스크립트라면 `null.map(…)`에서 멈춥니다. API를 만들 때 자주 겪는 문제입니다."

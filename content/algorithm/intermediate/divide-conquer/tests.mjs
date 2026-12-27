@@ -40,6 +40,8 @@ function papers(g) {
 const inversionTest = (a) => test(inversions(a), a.length, a);
 const paperTest = (g) => test(papers(g), g.length, ...g);
 
+const kthTest = (k, a) => test(a.slice().sort((x, y) => x - y)[k - 1], [a.length, k], a);
+
 export const tests = {
   inversions() {
     const r = random(107);
@@ -60,6 +62,20 @@ export const tests = {
       paperTest([[0, 0], [0, 0]]),
       paperTest(list(256, () => list(256, () => r(2)))),
       paperTest(list(256, (y) => list(256, (x) => (x * x + y * y < 200 * 200 ? 1 : 0)))),
+    ];
+  },
+  "kth-number"() {
+    const r = random(241);
+    const big = list(200000, () => r(2000000001) - 1000000000);
+    return [
+      kthTest(3, [7, -2, 9, 4, 4]),
+      kthTest(1, [5]),
+      kthTest(2, [3, 3, 3]),
+      kthTest(1, [2, 1]),
+      kthTest(100000, big),
+      kthTest(200000, big),
+      kthTest(777, list(200000, (i) => i)),
+      kthTest(150000, list(200000, () => r(3))),
     ];
   },
 };

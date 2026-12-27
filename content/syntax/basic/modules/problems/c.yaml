@@ -1,0 +1,79 @@
+- id: 1
+  type: blank
+  title: 선언과 정의
+  prompt: "`main`이 아래에 있는 함수를 부를 수 있게 위에 **선언**하고, `RATE`는 이 파일에서만 보이게 하세요."
+  code: |
+    ⟦#include⟧ <stdio.h>
+
+    ⟦int add_tax(int won);⟧
+
+    int main(void) {
+        printf("%d\n", add_tax(1000));
+        return 0;
+    }
+
+    ⟦static⟧ const int RATE = 10;
+
+    int add_tax(int won) { return won + won * RATE / 100; }
+  expected: "1100"
+  hints:
+    - "선언은 함수의 첫 줄에서 `{ }`만 빼고 `;`를 붙인 것입니다."
+    - "파일 밖으로 이름이 나가지 않게 하는 단어입니다."
+  explain: "여러 파일로 나눌 때는 이 선언 한 줄을 헤더 파일(`.h`)에 두고, 쓰는 쪽에서 `#include`합니다."
+- id: 2
+  type: fix
+  title: 두 번 붙은 헤더
+  prompt: "`point.h`를 두 번 `#include`하면 아래처럼 같은 내용이 두 번 붙어 컴파일되지 않습니다. 두 번 붙어도 한 번만 들어가게 **두 곳 모두** 같은 방법으로 감싸세요. 내용을 지우지는 마세요."
+  buggy: |
+    #include <stdio.h>
+
+    /* 첫 번째 #include "point.h" */
+    struct Point { int x, y; };
+
+    /* 두 번째 #include "point.h" */
+    struct Point { int x, y; };
+
+    int main(void) {
+        struct Point p = {3, 4};
+        printf("%d\n", p.x + p.y);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    /* 첫 번째 #include "point.h" */
+    #ifndef POINT_H
+    #define POINT_H
+    struct Point { int x, y; };
+    #endif
+
+    /* 두 번째 #include "point.h" */
+    #ifndef POINT_H
+    #define POINT_H
+    struct Point { int x, y; };
+    #endif
+
+    int main(void) {
+        struct Point p = {3, 4};
+        printf("%d\n", p.x + p.y);
+        return 0;
+    }
+  expected: "7"
+  requires:
+    - { pattern: '#ifndef[\s\S]*#ifndef', message: "두 곳 모두 `#ifndef`로 감싸세요." }
+    - { pattern: 'struct Point \{[\s\S]*struct Point \{', message: "내용은 지우지 말고 감싸기만 하세요." }
+  hints:
+    - "'아직 정의되지 않았다면'은 `#ifndef 이름`입니다. 들어가자마자 `#define 이름`을 합니다."
+    - "끝은 `#endif`입니다."
+  explain: "두 번째에는 `POINT_H`가 이미 있으므로 통째로 건너뜁니다. 진짜 헤더에는 이 네 줄이 한 번만 들어 있습니다. 요즘은 `#pragma once` 한 줄로도 씁니다."
+- id: 3
+  type: quiz
+  title: 헤더에 무엇을 둘까
+  prompt: "여러 `.c` 파일이 함께 쓸 `price.h`에 두면 **안 되는** 것은 무엇일까요?"
+  choices:
+    - "`int with_tax(int won);`"
+    - "`typedef struct { int won; } Price;`"
+    - "`int total = 0;`"
+    - "`#define MAX_ITEMS 100`"
+  answer: 2
+  explain: "헤더는 부르는 파일마다 그대로 붙습니다. 변수를 정의하면 파일마다 `total`이 생겨 합칠 때 `multiple definition` 에러가 납니다. 헤더에는 `extern int total;`만 두고 `.c` 하나에서 정의합니다."

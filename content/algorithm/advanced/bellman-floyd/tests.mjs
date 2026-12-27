@@ -40,6 +40,22 @@ function meeting(n, roads) {
 const loopTest = (n, roads) => test(hasLoop(n, roads), [n, roads.length], ...roads);
 const townTest = (n, roads) => test(meeting(n, roads), [n, roads.length], ...roads);
 
+/** 탄 횟수마다 닿은 도시만 넓혀 간다 */
+function cheapest(n, k, flights) {
+  const out = list(n + 1, () => []);
+  for (const [a, b, c] of flights) out[a].push([b, c]);
+  let now = new Map([[1, 0]]);
+  let best = Infinity;
+  for (let taken = 1; taken <= k + 1; taken++) {
+    const next = new Map();
+    for (const [at, d] of now) for (const [to, c] of out[at]) next.set(to, Math.min(next.get(to) ?? Infinity, d + c));
+    best = Math.min(best, next.get(n) ?? Infinity);
+    now = next;
+  }
+  return best === Infinity ? -1 : best;
+}
+const stopTest = (n, k, flights) => test(cheapest(n, k, flights), [n, flights.length, k], ...flights);
+
 export const tests = {
   "refund-loop"() {
     const r = random(151);
@@ -70,6 +86,23 @@ export const tests = {
       townTest(120, any(120, 5000, 1000)),
       townTest(120, any(120, 130, 1000)),
       townTest(120, any(120, 119, 3)),
+    ];
+  },
+  "k-stops"() {
+    const r = random(263);
+    const flight = (n) => () => {
+      const a = 1 + r(n);
+      return [a, 1 + ((a + r(n - 1)) % n), 1 + r(10000)];
+    };
+    const chain = list(499, (i) => [i + 1, i + 2, 1]);
+    return [
+      stopTest(4, 1, [[1, 2, 1], [2, 3, 1], [3, 4, 1], [1, 3, 5], [1, 4, 9]]),
+      stopTest(2, 0, [[1, 2, 7]]),
+      stopTest(3, 0, [[1, 2, 1], [2, 3, 1]]),
+      stopTest(3, 5, [[3, 1, 1], [1, 2, 4]]),
+      stopTest(500, 50, list(5000, flight(500))),
+      stopTest(500, 2, list(5000, flight(500))),
+      stopTest(500, 50, [...chain, [1, 460, 500]]),
     ];
   },
 };

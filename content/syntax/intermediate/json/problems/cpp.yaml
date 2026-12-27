@@ -1,0 +1,106 @@
+- id: 1
+  type: blank
+  title: 객체를 JSON으로
+  prompt: "라이브러리 없이 `{\"name\":\"kim\",\"active\":true}`를 만드세요."
+  code: |
+    #include <format>
+    #include <iostream>
+    #include <string>
+
+    struct User {
+        std::string name;
+        bool active;
+    };
+
+    std::string to_json(const User& u) {
+        return std::⟦format⟧(⟦R⟧"⟦({{⟧"name":"{}","active":⟦{}⟧}})", u.name, u.active);
+    }
+
+    int main() {
+        std::cout << to_json({"kim", true}) << "\n";
+        std::cout << to_json({"lee", false}) << "\n";
+    }
+  expected: |
+    {"name":"kim","active":true}
+    {"name":"lee","active":false}
+  hints:
+    - "`R\"( … )\"` 안에서는 따옴표를 그대로 적을 수 있습니다."
+    - "`std::format`에서 중괄호 글자 자체는 두 번 적습니다. 자리는 `{}`입니다."
+  explain: "`std::format`은 `bool`을 `true`, `false`로 바꿔 줍니다. `std::cout`에 바로 넣으면 `1`이 나와 JSON이 틀립니다."
+- id: 2
+  type: fix
+  title: 따옴표에서 깨진다
+  prompt: "이름에 `\"`가 들어 있으면 JSON이 깨집니다. `{\"name\":\"kim \\\"K\\\"\"}`가 나오게 `quote`를 고치세요. 역슬래시도 두 개로 바꿔야 합니다."
+  buggy: |
+    #include <iostream>
+    #include <string>
+
+    std::string quote(const std::string& s) {
+        return "\"" + s + "\"";
+    }
+
+    int main() {
+        std::cout << "{\"name\":" << quote("kim \"K\"") << "}\n";
+        std::cout << "{\"path\":" << quote("C:\\tmp") << "}\n";
+    }
+  code: |
+    #include <iostream>
+    #include <string>
+
+    std::string quote(const std::string& s) {
+        std::string out = "\"";
+        for (char c : s) {
+            if (c == '"' || c == '\\') out += '\\';
+            out += c;
+        }
+        return out + "\"";
+    }
+
+    int main() {
+        std::cout << "{\"name\":" << quote("kim \"K\"") << "}\n";
+        std::cout << "{\"path\":" << quote("C:\\tmp") << "}\n";
+    }
+  expected: |
+    {"name":"kim \"K\""}
+    {"path":"C:\\tmp"}
+  hints:
+    - "한 글자씩 옮기면서, 특별한 글자면 앞에 `\\`를 먼저 넣습니다."
+  explain: "`<iomanip>`의 `std::quoted(s)`도 같은 일을 하지만 줄바꿈은 바꾸지 않아서 JSON에는 모자랍니다."
+- id: 3
+  type: write
+  title: 숫자 배열 읽기
+  prompt: "`parse_array(text)`를 만드세요. `[1, 2, 3]`처럼 정수만 든 JSON 배열을 `std::vector<int>`로 바꿉니다. `[]`이면 빈 벡터입니다."
+  code: |
+    #include <iostream>
+    #include <sstream>
+    #include <string>
+    #include <vector>
+
+    std::vector<int> parse_array(const std::string& text) {
+        // <solve> return {-1};
+        std::istringstream in(text);
+        std::vector<int> out;
+        char mark;
+        in >> mark; // [
+        int n;
+        while (in >> n) {
+            out.push_back(n);
+            in >> mark; // , 나 ]
+        }
+        return out;
+        // <end>
+    }
+
+    int main() {
+        for (int n : parse_array("[1, 22,-3]")) std::cout << n << "\n";
+        std::cout << parse_array("[]").size() << "\n";
+    }
+  expected: |
+    1
+    22
+    -3
+    0
+  hints:
+    - "`std::istringstream`을 쓰면 문자열을 `std::cin`처럼 읽을 수 있습니다."
+    - "`char` 하나를 읽으면 대괄호와 쉼표를 건너뛸 수 있습니다. 공백은 저절로 넘어갑니다."
+  explain: "배열 안에 문자열이나 배열이 들어가면 이 방법으로는 안 됩니다. 진짜 해석기는 값의 종류마다 함수를 두고 서로 부릅니다(재귀)."

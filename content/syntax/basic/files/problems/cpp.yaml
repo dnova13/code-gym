@@ -1,0 +1,107 @@
+- id: 1
+  type: blank
+  title: 적고 다시 읽기
+  prompt: 파일에 두 줄을 적고, 줄 번호를 붙여 다시 읽으세요.
+  code: |
+    #include <⟦fstream⟧>
+    #include <iostream>
+    #include <string>
+
+    int main() {
+        {
+            std::⟦ofstream⟧ out("memo.txt");
+            out << "milk\nbread\n";
+        }
+        std::⟦ifstream⟧ in("memo.txt");
+        std::string line;
+        for (int i = 1; std::⟦getline⟧(in, line); i++) {
+            std::cout << i << ": " << line << "\n";
+        }
+    }
+  expected: |
+    1: milk
+    2: bread
+  hints:
+    - "file stream을 줄인 이름입니다. 앞에 o(내보내기)와 i(들여오기)를 붙입니다."
+  explain: "중괄호로 감싼 이유는 `out`을 거기서 닫기 위해서입니다. 닫아야 내용이 모두 파일에 적힙니다."
+- id: 2
+  type: fix
+  title: 기록이 한 줄만 남는다
+  prompt: "`start`, `stop`이 모두 남아야 하는데 `stop`만 남습니다. 고치세요."
+  buggy: |
+    #include <cstdio>
+    #include <fstream>
+    #include <iostream>
+    #include <string>
+
+    void write(const std::string& message) {
+        std::ofstream out("app.log");
+        out << message << "\n";
+    }
+
+    int main() {
+        std::remove("app.log");
+        write("start");
+        write("stop");
+        std::ifstream in("app.log");
+        std::cout << in.rdbuf();
+    }
+  code: |
+    #include <cstdio>
+    #include <fstream>
+    #include <iostream>
+    #include <string>
+
+    void write(const std::string& message) {
+        std::ofstream out("app.log", std::ios::app);
+        out << message << "\n";
+    }
+
+    int main() {
+        std::remove("app.log");
+        write("start");
+        write("stop");
+        std::ifstream in("app.log");
+        std::cout << in.rdbuf();
+    }
+  expected: |
+    start
+    stop
+  hints:
+    - "`ofstream`은 기본으로 내용을 지우고 엽니다."
+    - "두 번째 인자로 여는 방법을 줍니다. append를 줄인 이름입니다."
+  explain: "`std::cout << in.rdbuf()`는 파일 전체를 그대로 화면으로 보내는 가장 짧은 방법입니다."
+- id: 3
+  type: write
+  title: 없으면 0
+  prompt: "`total(path)`를 만드세요. 한 줄에 정수가 하나씩 있는 파일의 합을 돌려줍니다. 파일이 없으면 `0`입니다."
+  code: |
+    #include <fstream>
+    #include <iostream>
+    #include <string>
+
+    int total(const std::string& path) {
+        // <solve> return -1;
+        std::ifstream in(path);
+        if (!in) return 0;
+        int n, sum = 0;
+        while (in >> n) sum += n;
+        return sum;
+        // <end>
+    }
+
+    int main() {
+        {
+            std::ofstream out("score.txt");
+            out << "10\n20\n5\n";
+        }
+        std::cout << total("score.txt") << "\n";
+        std::cout << total("none.txt") << "\n";
+    }
+  expected: |
+    35
+    0
+  hints:
+    - "`std::cin`에서 읽듯이 `in >> n`으로 읽습니다."
+    - "스트림을 조건에 그대로 쓰면 잘 열렸는지 알 수 있습니다."
+  explain: "`ifstream`은 함수가 끝날 때 저절로 닫힙니다. 파일이 없어도 예외가 나지 않으니 직접 확인해야 합니다."

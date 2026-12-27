@@ -1,0 +1,62 @@
+- id: 1
+  type: blank
+  title: 전화번호 모양 확인
+  prompt: "`숫자 3개-숫자 4개-숫자 4개` 모양인지 확인하세요."
+  code: |
+    val PHONE = ⟦Regex⟧("""⟦\d{3}⟧-\d{4}-⟦\d{4}⟧""")
+
+    fun main() {
+        println(PHONE.⟦matches⟧("010-1234-5678"))
+        println(PHONE.matches("010-1234-56789"))
+        println(PHONE.matches("전화 010-1234-5678"))
+    }
+  expected: |
+    true
+    false
+    false
+  hints:
+    - "숫자 하나는 `\\d`, 세 번은 `{3}`입니다."
+    - "전체가 맞아야 참인 메서드를 고릅니다."
+  explain: "`matches`가 전체를 보므로 `^`와 `$`가 필요 없습니다. 따옴표 세 개 안에서는 역슬래시를 한 번만 적습니다."
+- id: 2
+  type: fix
+  title: 점이 아무 글자나 된다
+  prompt: "`.jpg`로 끝나는 파일만 골라야 하는데 `photoxjpg`까지 나옵니다. 고치세요."
+  buggy: |
+    fun main() {
+        val files = listOf("a.jpg", "photoxjpg", "b.png", "c.jpg.txt")
+        println(files.filter { Regex(""".jpg$""").containsMatchIn(it) })
+    }
+  code: |
+    fun main() {
+        val files = listOf("a.jpg", "photoxjpg", "b.png", "c.jpg.txt")
+        println(files.filter { Regex("""\.jpg$""").containsMatchIn(it) })
+    }
+  expected: "[a.jpg]"
+  requires:
+    - { pattern: 'Regex\(', message: "정규식으로 고치세요." }
+  hints:
+    - "`.`은 아무 글자 하나라는 뜻입니다."
+  explain: "글자 그대로의 점은 `\\.`입니다. 밖에서 받은 글을 패턴에 넣을 때는 `Regex.escape(글)`로 감쌉니다."
+- id: 3
+  type: write
+  title: 해시태그 꺼내기
+  prompt: "`tags(text)`를 만드세요. `#` 뒤에 이어지는 글자(`\\w+`)를 `#` 없이 모두 돌려줍니다."
+  code: |
+    fun tags(text: String): List<String> {
+        // <solve> return emptyList()
+        return Regex("""#(\w+)""").findAll(text).map { it.groupValues[1] }.toList()
+        // <end>
+    }
+
+    fun main() {
+        println(tags("#go is fun #code_gym! # no #1"))
+        println(tags("none"))
+    }
+  expected: |
+    [go, code_gym, 1]
+    []
+  hints:
+    - "꺼내고 싶은 부분만 괄호로 묶습니다."
+    - "`groupValues[0]`은 전체, `[1]`부터 묶음입니다."
+  explain: "`findAll`은 지연 처리되는 시퀀스라서 마지막에 `toList()`가 필요합니다."

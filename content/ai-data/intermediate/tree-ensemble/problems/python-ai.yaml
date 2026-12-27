@@ -1,0 +1,84 @@
+- id: 1
+  type: blank
+  title: 랜덤 포레스트 학습하기
+  prompt: 랜덤 포레스트를 가르치고, 테스트 점수와 가장 중요한 열의 이름을 출력하세요.
+  code: |
+    import numpy as np
+    from sklearn.ensemble import ⟦RandomForestClassifier⟧
+    from sklearn.model_selection import train_test_split
+
+    rng = np.random.default_rng(0)
+    names = ["height", "age", "luck"]
+    X = rng.uniform(0, 10, (300, 3))
+    y = (X[:, 1] > 5).astype(int)  # 정답은 age에만 달려 있다
+    X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=0)
+
+    model = ⟦RandomForestClassifier⟧(n_estimators=30, random_state=0)
+    model.⟦fit⟧(X_train, y_train)
+    print(model.⟦score⟧(X_test, y_test) > 0.95)
+    print(names[model.⟦feature_importances_⟧.argmax()])
+  expected: |
+    True
+    age
+  hints:
+    - "종류를 맞히므로 `Classifier`로 끝나는 이름입니다."
+    - "배운 값의 이름은 `_`로 끝납니다. '열의 중요한 정도'를 영어로 떠올려 보세요."
+  explain: "scikit-learn 모델은 모두 `fit`, `predict`, `score`를 씁니다. 모델 이름만 바꾸면 다른 모델과 비교할 수 있습니다."
+- id: 2
+  type: write
+  title: 가장 좋은 질문 찾기
+  prompt: |
+    결정 트리가 질문을 고르는 과정을 직접 만드세요. `best_split(x, y)`는 숫자 열 `x`와 0 또는 1인 정답 `y`를 받아 `(기준값, 섞인 정도)`를 돌려줍니다.
+
+    - 후보 기준은 `x`를 정렬했을 때 **이웃한 서로 다른 두 값의 가운데**입니다.
+    - `x <= 기준`이면 왼쪽, 아니면 오른쪽입니다.
+    - 섞인 정도는 양쪽의 지니를 **개수로 가중 평균**한 것입니다.
+    - 섞인 정도가 가장 작은 기준을 고릅니다. 같으면 더 작은 기준입니다.
+  code: |
+    import numpy as np
+
+    def gini(y):
+        p = y.mean()
+        return 1 - p**2 - (1 - p) ** 2
+
+    def best_split(x, y):
+        # <solve> return 0.0, 1.0
+        values = np.unique(x)
+        best = (0.0, np.inf)
+        for cut in (values[:-1] + values[1:]) / 2:
+            left, right = y[x <= cut], y[x > cut]
+            mixed = (len(left) * gini(left) + len(right) * gini(right)) / len(y)
+            if mixed < best[1]:
+                best = (cut, mixed)
+        return best
+        # <end>
+  suffix: |
+    for x, y in [
+        ([1, 2, 8, 9], [0, 0, 1, 1]),
+        ([3, 1, 2, 4], [1, 0, 1, 1]),
+        ([5, 1, 3, 3, 4, 2], [1, 0, 1, 0, 0, 0]),
+    ]:
+        cut, mixed = best_split(np.array(x, dtype=float), np.array(y))
+        print(float(cut), round(float(mixed), 6))
+  compare: float
+  expected: |
+    5 0
+    1.5 0
+    4.5 0.266667
+  hints:
+    - "`np.unique(x)`는 정렬된 서로 다른 값을 줍니다."
+    - "이웃한 값의 가운데는 `(values[:-1] + values[1:]) / 2`로 한꺼번에 구합니다."
+    - "가중 평균: `(왼쪽 개수 × 왼쪽 지니 + 오른쪽 개수 × 오른쪽 지니) / 전체 개수`"
+  explain: "실제 트리는 이 일을 모든 열에 대해 하고, 나뉜 양쪽에서 다시 되풀이합니다."
+- id: 3
+  type: quiz
+  title: 본 적 없는 넓이
+  prompt: |
+    넓이 20~100㎡인 집으로 랜덤 포레스트 회귀 모델을 가르쳤습니다. 넓이가 커질수록 값도 꾸준히 올랐습니다. **300㎡인 집**의 값을 물으면 어떤 답이 나올까요?
+  choices:
+    - "100㎡쯤 되는 집의 값과 비슷하게 나온다"
+    - "오르던 만큼 이어서 세 배쯤 비싸게 나온다"
+    - "범위를 벗어나서 오류가 난다"
+    - "모든 집값의 평균이 나온다"
+  answer: 0
+  explain: "나무는 `넓이 > 95` 같은 질문을 따라가 끝에 모인 집들의 평균으로 답합니다. 300㎡도 가장 큰 집들과 같은 자리에 도착합니다. 범위 밖을 물어야 한다면 선형 모델을 함께 생각해 봅니다."

@@ -1,0 +1,93 @@
+- id: 1
+  type: blank
+  title: 전화번호 모양 확인
+  prompt: "`숫자 3개-숫자 4개-숫자 4개` 모양인지 확인하세요."
+  code: |
+    #include <⟦regex.h⟧>
+    #include <stdio.h>
+
+    int main(void) {
+        regex_t phone;
+        if (⟦regcomp⟧(&phone, "^⟦[0-9]⟧{3}-[0-9]{4}-[0-9]{4}$", ⟦REG_EXTENDED⟧) != 0) return 1;
+        const char *texts[] = {"010-1234-5678", "010-1234-56789", "call 010-1234-5678"};
+        for (int i = 0; i < 3; i++) {
+            printf("%s\n", regexec(&phone, texts[i], 0, NULL, 0) == ⟦0⟧ ? "yes" : "no");
+        }
+        ⟦regfree⟧(&phone);
+        return 0;
+    }
+  expected: |
+    yes
+    no
+    no
+  hints:
+    - "C에는 `\\d`가 없어서 범위로 적습니다."
+    - "찾으면 0을 돌려줍니다. 참이 0인 셈이라 헷갈리기 쉽습니다."
+  explain: "`<regex.h>`는 C 표준이 아니라 POSIX의 것입니다. 만들기(`regcomp`), 쓰기(`regexec`), 풀기(`regfree`)의 세 단계입니다."
+- id: 2
+  type: fix
+  title: 숫자를 못 찾는다
+  prompt: "`found`가 나와야 하는데 `not found`가 나옵니다. 고치세요."
+  buggy: |
+    #include <regex.h>
+    #include <stdio.h>
+
+    int main(void) {
+        regex_t r;
+        if (regcomp(&r, "[0-9]+ (won|usd)", 0) != 0) return 1;
+        printf("%s\n", regexec(&r, "price 500 won", 0, NULL, 0) == 0 ? "found" : "not found");
+        regfree(&r);
+        return 0;
+    }
+  code: |
+    #include <regex.h>
+    #include <stdio.h>
+
+    int main(void) {
+        regex_t r;
+        if (regcomp(&r, "[0-9]+ (won|usd)", REG_EXTENDED) != 0) return 1;
+        printf("%s\n", regexec(&r, "price 500 won", 0, NULL, 0) == 0 ? "found" : "not found");
+        regfree(&r);
+        return 0;
+    }
+  expected: found
+  requires:
+    - { pattern: 'regexec', message: "정규식으로 찾으세요." }
+  hints:
+    - "마지막 인자가 0이면 옛날 문법이라 `+`, `( )`, `|`가 보통 글자입니다."
+  explain: "`REG_EXTENDED`를 주면 다른 언어에서 쓰는 기호와 거의 같아집니다. `REG_ICASE`는 대소문자를 무시합니다."
+- id: 3
+  type: write
+  title: 해시태그 꺼내기
+  prompt: "`print_tags(text)`를 만드세요. `#` 뒤에 이어지는 글자(`[A-Za-z0-9_]+`)를 `#` 없이 한 줄에 하나씩 출력합니다."
+  code: |
+    #include <regex.h>
+    #include <stdio.h>
+
+    void print_tags(const char *text) {
+        // <solve> (void)text;
+        regex_t tag;
+        if (regcomp(&tag, "#([A-Za-z0-9_]+)", REG_EXTENDED) != 0) return;
+        regmatch_t m[2];
+        while (regexec(&tag, text, 2, m, 0) == 0) {
+            printf("%.*s\n", (int)(m[1].rm_eo - m[1].rm_so), text + m[1].rm_so);
+            text += m[0].rm_eo;
+        }
+        regfree(&tag);
+        // <end>
+    }
+
+    int main(void) {
+        print_tags("#go is fun #code_gym! # no #1");
+        print_tags("none");
+        return 0;
+    }
+  expected: |
+    go
+    code_gym
+    1
+  hints:
+    - "`regmatch_t m[2]`에 전체와 첫 묶음의 시작(`rm_so`), 끝(`rm_eo`)이 들어옵니다."
+    - "찾은 다음에는 `text`를 `m[0].rm_eo`만큼 옮겨 이어서 찾습니다."
+    - "길이를 정해 출력하는 형식은 `%.*s`입니다."
+  explain: "한 번에 하나만 찾아 주기 때문에 시작 위치를 옮기며 반복합니다. 이 정도면 `strchr`로 직접 찾는 편이 짧을 때도 많습니다."

@@ -22,6 +22,8 @@ const ranking = (rows) =>
 const swapTest = (a) => test(inversions(a), a.length, a);
 const rankTest = (rows) => test(ranking(rows), rows.length, ...rows);
 
+const countTest = (a) => test(a.slice().sort((x, y) => x - y), a.length, a);
+
 export const tests = {
   "bubble-swaps"() {
     const r = random(37);
@@ -40,6 +42,16 @@ export const tests = {
       rankTest([[3, 50], [5, 90], [5, 40], [3, 50]]),
       rankTest([[0, 0]]),
       rankTest(list(30000, () => [r(101), r(50)])),
+    ];
+  },
+  "count-sort"() {
+    const r = random(227);
+    return [
+      countTest([70, 100, 0, 70, 9]),
+      countTest([55]),
+      countTest([100, 0]),
+      countTest(list(40000, () => r(101))),
+      countTest(list(40000, () => 100)),
     ];
   },
 };

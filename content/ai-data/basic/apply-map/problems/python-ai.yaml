@@ -1,0 +1,86 @@
+- id: 1
+  type: blank
+  title: 값 하나씩, 줄 하나씩
+  prompt: |
+    두 열을 만드세요.
+
+    - `kind`: 코드를 이름으로 바꾼 것
+    - `label`: `tea x3`처럼 두 열을 이어 붙인 것
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "item": ["tea", "cake", "milk"],
+        "code": ["d", "f", "d"],
+        "count": [3, 1, 2],
+    })
+
+    df["kind"] = df["code"].⟦map⟧({"d": "drink", "f": "food"})
+    df["label"] = df.⟦apply⟧(lambda row: f"{row['item']} x{row['count']}", ⟦axis⟧=⟦1⟧)
+    print(*df["kind"])
+    print(*df["label"], sep=", ")
+  expected: |
+    drink food drink
+    tea x3, cake x1, milk x2
+  hints:
+    - "열 하나의 값을 딕셔너리로 바꾸는 메서드가 있습니다."
+    - "여러 열을 함께 보려면 함수가 **줄**을 받아야 합니다. 방향을 정하는 인자가 필요합니다."
+  explain: "`map`은 값 하나를, `apply(axis=1)`은 줄 하나를 함수에 넘깁니다."
+- id: 2
+  type: write
+  title: apply 없이 배송비 정하기
+  prompt: |
+    `fee` 열에 배송비를 담으세요. 위에서부터 먼저 맞는 규칙을 씁니다.
+
+    1. `total`이 50000 이상이면 `0`
+    2. `island`가 `True`면 `6000`
+    3. 나머지는 `3000`
+
+    줄이 많아도 빠르도록 `apply`, `map`, 반복문을 쓰지 말고 `np.select`로 하세요.
+  code: |
+    import numpy as np
+    import pandas as pd
+
+    df = pd.DataFrame({
+        "total": [50000, 12000, 49999, 80000, 3000],
+        "island": [False, True, False, True, True],
+    })
+
+    # <solve> df["fee"] = 3000
+    df["fee"] = np.select([df["total"] >= 50000, df["island"]], [0, 6000], default=3000)
+    # <end>
+    display(df)
+  suffix: |
+    print(*df["fee"])
+  expected: "0 6000 3000 0 6000"
+  hints:
+    - "`np.select(조건 목록, 값 목록, default=나머지)`"
+    - "앞에 적은 조건이 이깁니다. 규칙의 순서대로 적습니다."
+    - "`island`는 이미 참과 거짓이 담긴 열이라 그대로 조건이 됩니다."
+  explain: "조건이 하나면 `np.where`, 여러 개면 `np.select`입니다. 줄마다 파이썬 함수를 부르지 않아서 빠릅니다."
+- id: 3
+  type: fix
+  title: 사라진 지역 이름
+  prompt: |
+    줄임말만 바꾸고 **표에 없는 이름은 그대로** 두려고 합니다. 지금은 `nan`이 되어 버립니다. 고치세요.
+  buggy: |
+    import pandas as pd
+
+    df = pd.DataFrame({"city": ["SEL", "Jeju", "PUS", "Daegu"]})
+    names = {"SEL": "Seoul", "PUS": "Busan"}
+
+    df["city"] = df["city"].map(names)
+    print(*df["city"])
+  code: |
+    import pandas as pd
+
+    df = pd.DataFrame({"city": ["SEL", "Jeju", "PUS", "Daegu"]})
+    names = {"SEL": "Seoul", "PUS": "Busan"}
+
+    df["city"] = df["city"].map(names).fillna(df["city"])
+    print(*df["city"])
+  expected: "Seoul Jeju Busan Daegu"
+  hints:
+    - "`map`은 딕셔너리에 없는 값을 빈 값으로 만듭니다."
+    - "빈 자리를 원래 열의 값으로 채우거나, 있는 것만 바꾸는 메서드를 씁니다."
+  explain: "`df[\"city\"].replace(names)`로 써도 됩니다. 반대로 표에 없는 값이 **있으면 안 되는** 경우에는 `map`을 쓰고 `isna()`로 빠진 것을 찾는 편이 안전합니다."

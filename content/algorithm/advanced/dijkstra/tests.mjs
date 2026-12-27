@@ -41,6 +41,29 @@ function walk(g) {
 const deliveryTest = (n, roads) => test(delivery(n, roads), [n, roads.length], ...roads);
 const walkTest = (g) => test(walk(g), [g.length, g[0].length], ...g);
 
+/** 양 끝에서 최단 거리를 구해 두고, 반값으로 지날 길을 하나씩 정해 본다 */
+function halfTrip(n, roads) {
+  const from = (start) => {
+    const dist = list(n + 1, () => Infinity);
+    dist[start] = 0;
+    for (let changed = true; changed; ) {
+      changed = false;
+      for (const [a, b, c] of roads) {
+        if (dist[a] + c < dist[b]) [dist[b], changed] = [dist[a] + c, true];
+        if (dist[b] + c < dist[a]) [dist[a], changed] = [dist[b] + c, true];
+      }
+    }
+    return dist;
+  };
+  const [head, tail] = [from(1), from(n)];
+  const best = Math.min(
+    head[n],
+    ...roads.map(([a, b, c]) => Math.floor(c / 2) + Math.min(head[a] + tail[b], head[b] + tail[a])),
+  );
+  return best === Infinity ? -1 : best;
+}
+const ticketTest = (n, roads) => test(halfTrip(n, roads), [n, roads.length], ...roads);
+
 export const tests = {
   delivery() {
     const r = random(139);
@@ -60,6 +83,22 @@ export const tests = {
       walkTest([[1, 9, 1, 1, 1], [1, 9, 1, 9, 1], [1, 1, 1, 9, 1]]),
       walkTest(list(200, () => list(200, () => r(10)))),
       walkTest(list(200, (y) => list(200, (x) => (y % 4 === 1 && x !== 199) || (y % 4 === 3 && x !== 0) ? 9 : 0))),
+    ];
+  },
+  "half-ticket"() {
+    const r = random(257);
+    const road = (n) => () => {
+      const a = 1 + r(n);
+      return [a, 1 + ((a + r(n - 1)) % n), 1 + r(10000)];
+    };
+    return [
+      ticketTest(4, [[1, 2, 3], [2, 4, 3], [1, 3, 1], [3, 4, 9]]),
+      ticketTest(2, [[1, 2, 1]]),
+      ticketTest(3, [[1, 2, 5]]),
+      ticketTest(3, [[1, 2, 2], [2, 3, 2], [1, 3, 5], [3, 1, 7]]),
+      ticketTest(1000, [...list(999, (i) => [i + 1, i + 2, 1 + r(10000)]), ...list(4000, road(1000))]),
+      ticketTest(1000, list(999, (i) => [i + 1, i + 2, 10000])),
+      ticketTest(300, list(400, road(300))),
     ];
   },
 };

@@ -1,0 +1,97 @@
+- id: 1
+  type: blank
+  title: 구조체를 JSON으로
+  prompt: "라이브러리 없이 `{\"name\":\"kim\",\"age\":20}`을 만드세요. 배열을 넘지 않게 씁니다."
+  code: |
+    #include <stdio.h>
+
+    typedef struct {
+        const char *name;
+        int age;
+    } User;
+
+    int main(void) {
+        User u = {"kim", 20};
+        char json[64];
+        ⟦snprintf⟧(json, ⟦sizeof json⟧, "{⟦\"name\"⟧:\"%s\",\"age\":⟦%d⟧}", u.name, u.age);
+        puts(json);
+        return 0;
+    }
+  expected: '{"name":"kim","age":20}'
+  hints:
+    - "크기를 함께 받아서 넘치지 않게 적는 함수입니다."
+    - "문자열 안의 큰따옴표는 `\\\"`로 적습니다."
+  explain: "`snprintf`가 돌려준 값이 크기보다 크거나 같으면 뒤가 잘린 것입니다. 잘린 JSON은 쓸 수 없으니 확인해야 합니다."
+- id: 2
+  type: fix
+  title: 마지막 쉼표
+  prompt: "`[1,2,3]`이 나와야 하는데 `[1,2,3,]`이 나옵니다. JSON에서는 마지막 쉼표가 에러입니다. 고치세요. 빈 배열은 `[]`입니다."
+  buggy: |
+    #include <stdio.h>
+
+    void print_array(int n, const int *a) {
+        printf("[");
+        for (int i = 0; i < n; i++) printf("%d,", a[i]);
+        printf("]\n");
+    }
+
+    int main(void) {
+        int a[] = {1, 2, 3};
+        print_array(3, a);
+        print_array(0, a);
+        return 0;
+    }
+  code: |
+    #include <stdio.h>
+
+    void print_array(int n, const int *a) {
+        printf("[");
+        for (int i = 0; i < n; i++) printf("%s%d", i > 0 ? "," : "", a[i]);
+        printf("]\n");
+    }
+
+    int main(void) {
+        int a[] = {1, 2, 3};
+        print_array(3, a);
+        print_array(0, a);
+        return 0;
+    }
+  expected: |
+    [1,2,3]
+    []
+  hints:
+    - "쉼표를 값 **뒤**가 아니라, 첫 번째만 빼고 값 **앞**에 붙입니다."
+  explain: "마지막인지 확인하는 것보다 처음인지 확인하는 것이 쉽습니다. 개수를 몰라도 되기 때문입니다."
+- id: 3
+  type: write
+  title: 특별한 글자 바꾸기
+  prompt: "`print_quoted(s)`를 만드세요. 큰따옴표로 감싸 출력하고, 안의 `\"`는 `\\\"`, `\\`는 `\\\\`, 줄바꿈은 `\\n`으로 바꿉니다. 끝에 줄바꿈을 출력합니다."
+  code: |
+    #include <stdio.h>
+
+    void print_quoted(const char *s) {
+        // <solve> puts(s);
+        putchar('"');
+        for (; *s != '\0'; s++) {
+            if (*s == '"' || *s == '\\') printf("\\%c", *s);
+            else if (*s == '\n') printf("\\n");
+            else putchar(*s);
+        }
+        puts("\"");
+        // <end>
+    }
+
+    int main(void) {
+        print_quoted("kim \"K\"");
+        print_quoted("C:\\tmp");
+        print_quoted("a\nb");
+        return 0;
+    }
+  expected: |
+    "kim \"K\""
+    "C:\\tmp"
+    "a\nb"
+  hints:
+    - "한 글자씩 보면서 특별한 글자면 앞에 `\\`를 먼저 출력합니다."
+    - "C에서 역슬래시 하나를 출력하려면 `\"\\\\\"`로 적습니다."
+  explain: "사용자가 적은 이름을 그대로 넣으면 따옴표로 JSON의 모양을 바꿀 수 있습니다. 보안 문제가 되기도 합니다."

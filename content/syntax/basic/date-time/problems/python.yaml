@@ -1,0 +1,61 @@
+- id: 1
+  type: blank
+  title: 사흘 뒤
+  prompt: 2026년 1월 30일의 사흘 뒤 날짜와 그날의 요일을 출력하세요.
+  code: |
+    from datetime import date, ⟦timedelta⟧
+
+    day = ⟦date⟧(2026, 1, 30)
+    later = day + timedelta(⟦days=3⟧)
+    print(later)
+    print(later.⟦strftime⟧("%A"))
+  expected: |
+    2026-02-02
+    Monday
+  hints:
+    - "시간의 차이라는 뜻의 이름입니다."
+    - "글자로 바꾸는 메서드는 string format time을 줄인 이름입니다."
+  explain: "`date.today()`는 오늘입니다. `%A`는 요일 이름, `%Y-%m-%d`는 날짜입니다."
+- id: 2
+  type: fix
+  title: 달이 이상하다
+  prompt: "`2026-07-05`가 나와야 하는데 `2026-30-05`가 나옵니다. 고치세요."
+  buggy: |
+    from datetime import datetime
+
+    at = datetime(2026, 7, 5, 9, 30)
+    print(at.strftime("%Y-%M-%d"))
+  code: |
+    from datetime import datetime
+
+    at = datetime(2026, 7, 5, 9, 30)
+    print(at.strftime("%Y-%m-%d"))
+  expected: "2026-07-05"
+  requires:
+    - { pattern: 'strftime|isoformat', message: "`strftime`으로 바꾸세요." }
+  hints:
+    - "30은 어디서 왔을까요? 시각을 보세요."
+  explain: "`%m`은 달, `%M`은 분입니다. 읽을 때(`strptime`)도 같은 기호를 씁니다. 자바와는 대문자, 소문자가 반대입니다."
+- id: 3
+  type: write
+  title: 며칠 남았나
+  prompt: "`days_left(today, end)`를 만드세요. `2026-01-30` 모양 두 개를 받아 며칠 남았는지 돌려줍니다. 지났으면 음수입니다."
+  code: |
+    from datetime import date
+
+    def days_left(today: str, end: str) -> int:
+        # <solve> return -100
+        return (date.fromisoformat(end) - date.fromisoformat(today)).days
+        # <end>
+
+    print(days_left("2026-02-27", "2026-03-02"))
+    print(days_left("2028-02-27", "2028-03-02"))
+    print(days_left("2026-01-01", "2025-12-31"))
+  expected: |
+    3
+    4
+    -1
+  hints:
+    - "`date.fromisoformat`이 `yyyy-mm-dd`를 바로 읽습니다."
+    - "날짜끼리 빼면 `timedelta`가 나옵니다. 날 수는 `.days`입니다."
+  explain: "`datetime`끼리 뺀 값의 `.days`는 24시간이 안 되면 0입니다. 날짜로만 비교하려면 `.date()`로 바꿔 뺍니다."
