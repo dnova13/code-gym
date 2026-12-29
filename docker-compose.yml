@@ -1,10 +1,10 @@
 services:
   app:
-    build: { context: ., target: app }
+    build: { context: ., target: app, args: { BASE_PATH: "${BASE_PATH:-/}" } }
     restart: unless-stopped
     ports:
-      - "8081:4300" # 모든 주소(0.0.0.0)에서 접속
-      # - "127.0.0.1:8081:4300" # 이 컴퓨터에서만 접속. 쓰려면 윗줄을 주석으로 바꾼다
+      - "127.0.0.1:8081:4300" # 이 컴퓨터(nginx 포함)에서만 접속
+      # - "8081:4300" # 모든 주소(0.0.0.0)에서 접속. 쓰려면 윗줄을 주석으로 바꾼다
     environment:
       RUNNER_URL: http://runner:4301
       RUNNER_TOKEN: ${RUNNER_TOKEN:?.env에 RUNNER_TOKEN을 적어 주세요}

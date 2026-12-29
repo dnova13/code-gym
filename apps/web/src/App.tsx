@@ -69,7 +69,7 @@ export function App() {
   return (
     <LangOrder value={me.langOrder ?? LANGS}>
       <GuideDefault value={{ level: me.guideLevel, onSaved: (guideLevel) => setMe({ ...me, guideLevel }) }}>
-        <BrowserRouter>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
           <header className="top-nav">
             <NavLink to="/" className="brand">code-gym</NavLink>
             <nav>

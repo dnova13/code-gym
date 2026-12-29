@@ -14,6 +14,7 @@ COPY . .
 
 # 화면과 API
 FROM base AS app
+ARG BASE_PATH=/
 RUN npm run build && mkdir data && chown node data
 ENV NODE_ENV=production SERVER_HOST=0.0.0.0
 USER node
