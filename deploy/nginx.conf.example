@@ -27,9 +27,10 @@ server {
 }
 
 # 방법 2. 이미 있는 도메인의 /code/ 아래에 둔다. .env에 BASE_PATH=/code/ 를 적고 다시 빌드한 뒤
-# 아래 두 블록을 그 도메인의 server { } 안에 넣는다
+# 아래를 그 도메인의 server { } 안에 넣는다
 #
-#    location = /code { return 301 /code/; }
+#    # /code를 /code/로 보낼 때 nginx의 포트를 붙이지 않는다. 공유기가 18080 → 8080처럼 포트를 바꾸면 꼭 필요하다
+#    absolute_redirect off;
 #
 #    location /code/ {
 #        client_max_body_size 1m;

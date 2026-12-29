@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>my apps</title>
+<style>
+  * { box-sizing: border-box; min-width: 0; }
+  body {
+    margin: 0; min-height: 100svh; display: flex; flex-direction: column;
+    background: #fff; color: #15201c;
+    font: 17px/1.5 Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  }
+  header { padding: 22px clamp(20px, 4vw, 48px); }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+
+  main { flex: 1; display: flex; flex-wrap: wrap; }
+  a {
+    position: relative; overflow: hidden; flex: 1 1 340px; min-height: 340px; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: clamp(20px, 4vw, 48px); background: var(--bg); color: var(--ink); text-decoration: none;
+  }
+  a svg, .letter { position: absolute; top: 0; right: 0; width: 100%; height: calc(100% - 120px); transition: transform .35s ease; }
+  .letter { display: grid; place-items: center; font-size: clamp(150px, 26vw, 300px); font-weight: 800; line-height: 1; opacity: .25; }
+  a:hover svg, a:hover .letter { transform: translateY(-10px); }
+  a:focus-visible { outline: 5px solid var(--ink); outline-offset: -12px; }
+  h2 { margin: 0; font-size: clamp(34px, 5vw, 52px); line-height: 1.05; letter-spacing: -.035em; }
+  @media (prefers-reduced-motion: reduce) { a svg, .letter { transition: none; } }
+</style>
+</head>
+<body>
+<header><h1>my apps</h1></header>
+<main></main>
+
+<!-- 그림. id가 "art-앱이름"이면 그 앱에 쓰인다. 없으면 첫 글자가 나온다 -->
+<template id="art-ocr">
+  <svg viewBox="0 0 400 300" aria-hidden="true">
+    <g transform="rotate(-7 200 160)">
+      <path d="M112 44h190v240H112z" fill="#c99a00"/>
+      <path d="M100 32h190v240H100z" fill="#fff"/>
+      <g fill="#1d1a0e" font-family="sans-serif" font-weight="800">
+        <text x="156" y="103" font-size="42" text-anchor="middle">가나</text><text x="243" y="103" font-size="42" text-anchor="middle">Ab</text>
+        <text x="122" y="170" font-size="34">1,280</text>
+      </g>
+      <g fill="#d9d4c0"><path d="M122 200h146v9H122zM122 220h118v9H122zM122 240h134v9H122z"/></g>
+      <g fill="none" stroke="#e5383b" stroke-width="4"><path d="M112 60h88v58h-88zM210 60h66v58h-66zM114 138h104v44H114z"/></g>
+    </g>
+    <path d="M56 188h288" stroke="#e5383b" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+</template>
+<template id="art-code-gym">
+  <svg viewBox="0 0 400 300" aria-hidden="true">
+    <path d="M72 52h268v208H72z" fill="#08271f"/>
+    <path d="M60 40h268v208H60z" fill="#155746"/>
+    <path d="M60 40h268v30H60z" fill="#1d6d58"/>
+    <g fill="#7fe3bf"><circle cx="78" cy="55" r="5"/><circle cx="95" cy="55" r="5"/><circle cx="112" cy="55" r="5"/></g>
+    <g stroke-width="11" stroke-linecap="round" fill="none">
+      <path d="M84 98h34M106 162h30M106 194h96" stroke="#ff9d76"/>
+      <path d="M136 98h78M84 226h12" stroke="#e8fff6"/>
+      <path d="M106 130h52M156 162h74" stroke="#7fe3bf"/>
+    </g>
+    <path d="M176 114h112v32H176z" fill="#08271f" stroke="#7fe3bf" stroke-width="4" stroke-dasharray="9 7"/>
+    <path d="M190 121v18" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  </svg>
+</template>
+
+<script>
+  // 앱 추가는 여기에 한 줄만
+  const apps = [
+    ['ocr', '/ocr'],
+    ['code-gym', '/code/'],
+  ];
+
+  // 위에서부터 차례로 쓰는 [배경색, 글자색]
+  const colors = [
+    ['#ffc91f', '#1d1a0e'],
+    ['#0d3a2f', '#e8fff6'],
+    ['#ff6b4a', '#2a0d05'],
+    ['#2450d8', '#f0f4ff'],
+    ['#f3b6d3', '#34101f'],
+    ['#7a1f3d', '#ffeaf1'],
+  ];
+
+  apps.forEach(([name, url], i) => {
+    const [bg, ink] = colors[i % colors.length];
+    const a = document.createElement('a');
+    a.href = url;
+    a.style.setProperty('--bg', bg);
+    a.style.setProperty('--ink', ink);
+
+    const art = document.getElementById('art-' + name);
+    if (art) {
+      a.append(art.content.cloneNode(true));
+    } else {
+      const letter = document.createElement('span');
+      letter.className = 'letter';
+      letter.setAttribute('aria-hidden', 'true');
+      letter.textContent = name[0].toUpperCase();
+      a.append(letter);
+    }
+    const title = document.createElement('h2');
+    title.textContent = name;
+    a.append(title);
+    document.querySelector('main').append(a);
+  });
+</script>
+</body>
+</html>
