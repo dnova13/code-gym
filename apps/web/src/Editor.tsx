@@ -5,11 +5,12 @@ import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 import { classHighlighter } from "@lezer/highlight";
 import { useEffect, useRef, useState } from "react";
-import { get, message, post, type GuideLevel } from "./api.ts";
+import { ApiError, get, message, post, type GuideLevel } from "./api.ts";
 import { completionSource } from "./completions.ts";
 import { ghostText } from "./ghost.ts";
 import { useGuideLevel } from "./guideLevel.tsx";
 import { indentOf, languageExtension, load, save } from "./lang.ts";
+import { fixPythonIndent } from "./pythonIndent.ts";
 
 export interface Guide {
   codes: string[];
@@ -30,6 +31,22 @@ interface Props {
 
 const NO_CODES: string[] = [];
 
+const formatCode = async (lang: string, code: string) => (await post<{ code: string }>("/format", { lang, code })).code;
+
+/** 코드를 정리한다. 들여쓰기가 틀려서 거절된 Python 코드는 들여쓰기를 고쳐 한 번 더 해 본다 */
+async function tidyCode(lang: string, code: string): Promise<{ code: string; indented: boolean }> {
+  try {
+    return { code: await formatCode(lang, code), indented: false };
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 422 && lang.startsWith("python"))) throw e;
+    const fixed = fixPythonIndent(code);
+    if (fixed === null) throw new Error("들여쓰기가 어느 블록에 속하는지 알 수 없습니다. 직접 맞춘 뒤 다시 눌러 주세요");
+    if (fixed === code) throw e;
+    // 다른 문법 오류도 있으면 원래 코드의 오류를 보여준다
+    return { code: await formatCode(lang, fixed).catch(() => { throw e; }), indented: true };
+  }
+}
+
 /** 공백을 뺀 글자 수가 같은 자리를 찾는다. 정리한 뒤에도 커서를 같은 글자 옆에 두기 위해 쓴다 */
 function sameSpot(before: string, position: number, after: string): number {
   let left = before.slice(0, position).replace(/\s/g, "").length;
@@ -44,7 +61,7 @@ export function Editor({ lang, value, onChange, onRun, guide, readOnly = false }
   const onShown = guide?.onShown;
   const handlers = useRef({ onChange, onRun, onShown });
   handlers.current = { onChange, onRun, onShown };
-  const [format, setFormat] = useState<{ busy?: boolean; error?: string; code?: string }>({});
+  const [format, setFormat] = useState<{ busy?: boolean; error?: string; code?: string; indented?: boolean }>({});
   const formatting = useRef(false);
   const tidy = async () => {
     const editor = view.current;
@@ -54,7 +71,7 @@ export function Editor({ lang, value, onChange, onRun, guide, readOnly = false }
     formatting.current = true;
     setFormat({ busy: true });
     try {
-      const { code: after } = await post<{ code: string }>("/format", { lang, code: before });
+      const { code: after, indented } = await tidyCode(lang, before);
       // 기다리는 동안 고쳤거나 언어를 바꿨으면 덮어쓰지 않는다
       if (view.current !== editor || editor.state.doc.toString() !== before) return setFormat({});
       if (after !== before) {
@@ -64,7 +81,7 @@ export function Editor({ lang, value, onChange, onRun, guide, readOnly = false }
           scrollIntoView: true,
         });
       }
-      setFormat({ code: after });
+      setFormat({ code: after, indented });
     } catch (e) {
       setFormat({ error: message(e), code: before });
     } finally {
@@ -150,7 +167,7 @@ export function Editor({ lang, value, onChange, onRun, guide, readOnly = false }
       {!readOnly && (
         <div className="editor-foot">
           <button className="small" onClick={tidy} disabled={format.busy} title="Ctrl 또는 ⌘ + S">{format.busy ? "정리 중…" : "코드 정리"}</button>
-          <span className={fresh && format.error ? "error" : "muted"} role="status">{!fresh ? "Ctrl + S" : (format.error ?? "정리했습니다")}</span>
+          <span className={fresh && format.error ? "error" : "muted"} role="status">{!fresh ? "Ctrl + S" : (format.error ?? (format.indented ? "들여쓰기까지 고쳐 정리했습니다" : "정리했습니다"))}</span>
         </div>
       )}
     </>
